@@ -27,7 +27,7 @@ export function Hero() {
             <span aria-hidden className="h-px w-10 bg-gold/50" />
           </p>
 
-          <h1 data-intro id="top-title" className="display mt-5 text-[clamp(3.4rem,13.2vw,11.5rem)] text-papyrus">
+          <h1 data-intro id="top-title" className="display mt-5 text-[clamp(2.75rem,12.4vw,10.5rem)] whitespace-nowrap text-papyrus">
             <DecodeText text={site.event.wordmark} duration={1.8} delay={0.5} />
             <span className="ml-[0.12em] align-top text-[0.34em] text-gold">{site.event.edition}</span>
           </h1>

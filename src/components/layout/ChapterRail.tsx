@@ -25,8 +25,8 @@ export function ChapterRail() {
 
   return (
     <nav aria-label="Journey" className="fixed top-1/2 right-[max(1rem,calc(var(--shell-pad)*0.35))] z-30 hidden -translate-y-1/2 xl:block">
-      <ol className="relative flex flex-col gap-4">
-        <span aria-hidden className="absolute top-2 bottom-2 right-[0.6rem] w-px bg-papyrus/12">
+      <ol className="relative flex flex-col gap-4 pr-4">
+        <span aria-hidden className="absolute top-1 bottom-1 right-0 w-px bg-papyrus/15">
           <span ref={fill} className="absolute inset-0 origin-top scale-y-0 bg-gold/70" />
         </span>
         {chapters.map((c, i) => {
@@ -49,7 +49,7 @@ export function ChapterRail() {
                 </span>
                 <span
                   aria-hidden
-                  className={`relative grid size-5 place-items-center bg-night font-glyph text-[0.95rem] leading-none transition-colors duration-300 ${
+                  className={`grid w-5 place-items-center font-glyph text-[0.95rem] leading-none transition-colors duration-300 ${
                     current ? "text-gold" : "text-papyrus/35 group-hover:text-papyrus/80"
                   }`}
                 >
