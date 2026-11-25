@@ -123,6 +123,10 @@
     --scrim-rgb: 30 16 9;
   }
   @media (min-width: 64rem) {
+    /* Side scrims fade out top and bottom so neighbouring sections never meet in a seam. */
+    .scrim {
+      mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    }
     .scrim-left {
       background: linear-gradient(90deg, rgb(var(--scrim-rgb) / 0.78) 0%, rgb(var(--scrim-rgb) / 0.5) 38%, transparent 66%);
     }
@@ -134,6 +138,8 @@
     }
     .scrim-bottom {
       background: linear-gradient(0deg, rgb(var(--scrim-rgb) / 0.85) 0%, rgb(var(--scrim-rgb) / 0.45) 42%, transparent 70%);
+      /* Text sits low in these sections: keep the veil almost to the edge. */
+      mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 94%, transparent 100%);
     }
   }
 
