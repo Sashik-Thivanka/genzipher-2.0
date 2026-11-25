@@ -5,9 +5,28 @@ import { useEffect } from "react";
 import type * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import type { Quality } from "@/lib/quality";
+import { frame } from "./materials";
 import { rig } from "./rig";
 
 const TEXTURE_SLOTS = ["map", "bumpMap", "alphaMap"] as const;
+
+/** Every texture the scene's materials use, including shader-material uniforms. */
+function sceneTextures(scene: THREE.Scene) {
+  const found = new Set<THREE.Texture>();
+  scene.traverse((obj) => {
+    const mats = (obj as THREE.Mesh).material;
+    for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+      for (const key of TEXTURE_SLOTS) {
+        const tex = (m as unknown as Record<string, THREE.Texture | null>)[key];
+        if (tex?.isTexture) found.add(tex);
+      }
+      for (const u of Object.values((m as THREE.ShaderMaterial).uniforms ?? {})) {
+        if ((u.value as THREE.Texture | null)?.isTexture) found.add(u.value);
+      }
+    }
+  });
+  return [...found];
+}
 
 type Props = {
   quality: Quality;
@@ -18,7 +37,9 @@ type Props = {
  * Renders the scene from GSAP's ticker, right after Lenis has moved the page,
  * so the camera never lags a frame behind the text.
  *
- * - Shaders compile before the first frame, not mid-scroll.
+ * - Warm-up before the first frame: shaders compile in parallel (off the main
+ *   thread where the browser supports it), then textures upload one per
+ *   frame, so starting the world never freezes scrolling.
  * - Frame-time governor: when frames run long, render fewer pixels (the scene
  *   is fill-bound); give them back when there's headroom.
  * - Low tier: once the camera has settled, ambient motion (flames, dust)
@@ -41,6 +62,8 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
     let lastChange = 0;
     let ticks = 0;
     let first = true;
+    let cancelled = false;
+    let running = false;
     setDpr(base);
 
     const tick = (time: number, deltaMs: number) => {
@@ -50,25 +73,6 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
         if (!rig.still && !rig.moving && quality.tier === "low" && ticks % 2 === 1) return;
       }
 
-      if (first) {
-        // Compile every shader and upload every texture up front (all objects
-        // are still visible), so nothing stalls a frame mid-scroll the first
-        // time the camera meets it.
-        gl.compile(scene, camera);
-        scene.traverse((obj) => {
-          const mats = (obj as THREE.Mesh).material;
-          for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
-            for (const key of TEXTURE_SLOTS) {
-              const tex = (m as unknown as Record<string, THREE.Texture | null>)[key];
-              if (tex?.isTexture) gl.initTexture(tex);
-            }
-            const uniforms = (m as THREE.ShaderMaterial).uniforms ?? {};
-            for (const u of Object.values(uniforms)) {
-              if ((u.value as THREE.Texture | null)?.isTexture) gl.initTexture(u.value);
-            }
-          }
-        });
-      }
       advance(time);
       if (first) {
         first = false;
@@ -92,8 +96,26 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
       setDpr(base * scale);
     };
 
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
+    (async () => {
+      try {
+        await gl.compileAsync(scene, camera);
+      } catch {
+        gl.compile(scene, camera);
+      }
+      for (const tex of sceneTextures(scene)) {
+        if (cancelled) return;
+        gl.initTexture(tex);
+        await frame();
+      }
+      if (cancelled) return;
+      running = true;
+      gsap.ticker.add(tick);
+    })();
+
+    return () => {
+      cancelled = true;
+      if (running) gsap.ticker.remove(tick);
+    };
   }, [advance, setDpr, gl, scene, camera, quality, onFirstFrame]);
 
   return null;

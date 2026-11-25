@@ -85,20 +85,34 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     };
   }, [quality]);
 
+  // Build the world one part per frame (each part creates its own geometry),
+  // so mounting never holds the main thread for long. Rendering starts once
+  // everything is in place.
+  const [built, setBuilt] = useState(0);
+  const PARTS = 7;
+  useEffect(() => {
+    if (!materials || built >= PARTS) return;
+    const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
+    return () => cancelAnimationFrame(id);
+  }, [materials, built]);
+
   if (!materials) return null;
   const dpr = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, quality.maxDpr);
+  const parts = [
+    <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
+    <Desert key="desert" materials={materials} segments={quality.duneSegments} />,
+    <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
+    <Scale key="scale" materials={materials} />,
+    <Torches key="torches" materials={materials} lights={quality.torchLights} />,
+    <Beams key="beams" />,
+    still ? null : <Dust key="dust" count={quality.particles} dpr={dpr} />,
+  ];
   return (
     <>
       <CameraRig still={still} instant={instant} />
       <Atmosphere shadows={quality.shadows} />
-      <Sky stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />
-      <Desert materials={materials} segments={quality.duneSegments} />
-      <Temple materials={materials} radial={quality.tier === "high" ? 18 : 12} />
-      <Scale materials={materials} />
-      <Torches materials={materials} lights={quality.torchLights} />
-      <Beams />
-      {still ? null : <Dust count={quality.particles} dpr={dpr} />}
-      <FrameDriver quality={quality} onFirstFrame={onReady} />
+      {parts.slice(0, built)}
+      {built >= PARTS ? <FrameDriver quality={quality} onFirstFrame={onReady} /> : null}
     </>
   );
 }
