@@ -2,9 +2,12 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
+import type * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import type { Quality } from "@/lib/quality";
 import { rig } from "./rig";
+
+const TEXTURE_SLOTS = ["map", "bumpMap", "alphaMap"] as const;
 
 type Props = {
   quality: Quality;
@@ -15,6 +18,7 @@ type Props = {
  * Renders the scene from GSAP's ticker, right after Lenis has moved the page,
  * so the camera never lags a frame behind the text.
  *
+ * - Shaders compile before the first frame, not mid-scroll.
  * - Frame-time governor: when frames run long, render fewer pixels (the scene
  *   is fill-bound); give them back when there's headroom.
  * - Low tier: once the camera has settled, ambient motion (flames, dust)
@@ -25,6 +29,9 @@ type Props = {
 export function FrameDriver({ quality, onFirstFrame }: Props) {
   const advance = useThree((s) => s.advance);
   const setDpr = useThree((s) => s.setDpr);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
 
   useEffect(() => {
     const base = Math.min(window.devicePixelRatio || 1, quality.maxDpr);
@@ -43,6 +50,21 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
         if (!rig.still && !rig.moving && quality.tier === "low" && ticks % 2 === 1) return;
       }
 
+      if (first) {
+        // Compile every shader and upload every texture up front (all objects
+        // are still visible), so nothing stalls a frame mid-scroll the first
+        // time the camera meets it.
+        gl.compile(scene, camera);
+        scene.traverse((obj) => {
+          const mats = (obj as THREE.Mesh).material;
+          for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+            for (const key of TEXTURE_SLOTS) {
+              const tex = (m as unknown as Record<string, THREE.Texture | null>)[key];
+              if (tex?.isTexture) gl.initTexture(tex);
+            }
+          }
+        });
+      }
       advance(time);
       if (first) {
         first = false;
@@ -68,7 +90,7 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
 
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, [advance, setDpr, quality, onFirstFrame]);
+  }, [advance, setDpr, gl, scene, camera, quality, onFirstFrame]);
 
   return null;
 }

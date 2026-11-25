@@ -13,6 +13,7 @@ export type Quality = {
   tier: Exclude<Tier, "off">;
   /** Device pixel ratio cap before the frame-time governor adjusts it. */
   maxDpr: number;
+  /** MSAA, applied only below 1.5× pixel density (dense screens don't need it). */
   antialias: boolean;
   /** Carved reliefs catch the torchlight. */
   bump: boolean;

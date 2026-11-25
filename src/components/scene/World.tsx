@@ -37,7 +37,7 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
       frameloop="never"
       dpr={1}
       gl={{
-        antialias: quality.antialias,
+        antialias: quality.antialias && typeof window !== "undefined" && window.devicePixelRatio < 1.5,
         alpha: false,
         stencil: false,
         powerPreference: "high-performance",
@@ -47,6 +47,8 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
       camera={{ fov: first.fov, near: 0.3, far: 2600, position: [...first.p] }}
       onCreated={({ gl }) => {
         gl.setClearColor("#050c1f");
+        // Development only: lets perf scripts read draw calls and triangles.
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __gzRenderer: unknown }).__gzRenderer = gl;
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
           onLost();
