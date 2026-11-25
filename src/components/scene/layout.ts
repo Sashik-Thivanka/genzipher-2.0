@@ -25,7 +25,8 @@ export type Shot = {
 
 /** One composed shot per chapter, in page order (see `chapters` in content). */
 export const SHOTS: readonly Shot[] = [
-  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 10, tTall: [14, 18, -200] }, // 0 hero: temple and pyramids right of the title
+  // 0 hero: temple and pyramids right of the title; on phones, tilted down so they sit above it.
+  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -34, -200] },
   { p: [1.5, 4.6, 30], t: [-5, 8, -40], fov: 50, back: 8, tTall: [0.5, 9, -40] }, // 1 down the avenue of sphinxes
   { p: [-3, 4.6, -10], t: [5.5, 12.5, -40], fov: 50, back: 7, tTall: [0, 11.5, -40] }, // 2 before the pylon, gate left of the text
   { p: [0, 3.8, -74], t: [0, 4.6, -112], fov: 54, back: 6 }, // 3 inside the corridor of gates
