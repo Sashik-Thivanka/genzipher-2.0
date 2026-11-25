@@ -77,7 +77,10 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-5">
-          <RegisterCta size="sm" className="hidden sm:inline-flex" />
+          {/* A wrapper owns visibility: the cartouche's own inline-flex would beat `hidden`. */}
+          <span className="hidden sm:block">
+            <RegisterCta size="sm" />
+          </span>
           <button
             ref={menuButton}
             type="button"
