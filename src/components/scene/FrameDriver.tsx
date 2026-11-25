@@ -62,6 +62,10 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
               const tex = (m as unknown as Record<string, THREE.Texture | null>)[key];
               if (tex?.isTexture) gl.initTexture(tex);
             }
+            const uniforms = (m as THREE.ShaderMaterial).uniforms ?? {};
+            for (const u of Object.values(uniforms)) {
+              if ((u.value as THREE.Texture | null)?.isTexture) gl.initTexture(u.value);
+            }
           }
         });
       }

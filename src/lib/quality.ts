@@ -1,8 +1,8 @@
 /**
  * Render quality tiers. The scene is built for an average phone first: no
- * shadows, no post-processing, a few real lights and procedural geometry.
- * "high" adds resolution, antialiasing, carved-relief bump maps and more
- * particles. "off" skips WebGL entirely and keeps the painted poster.
+ * post-processing, a few real lights and procedural geometry. "high" adds
+ * resolution, antialiasing, carved-relief bump maps, moon and sun shadows and
+ * more particles. "off" skips WebGL entirely and keeps the painted poster.
  *
  * Override for testing with ?quality=high|low|off.
  */
@@ -17,6 +17,8 @@ export type Quality = {
   antialias: boolean;
   /** Carved reliefs catch the torchlight. */
   bump: boolean;
+  /** Moon and sun cast shadows (one shadow map, updated only when the light moves). */
+  shadows: boolean;
   /** Dust and sand grains around the camera. */
   particles: number;
   stars: number;
@@ -32,9 +34,10 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     maxDpr: 1.75,
     antialias: true,
     bump: true,
+    shadows: true,
     particles: 1400,
     stars: 2400,
-    torchLights: 4,
+    torchLights: 3,
     duneSegments: 160,
     textureSize: 1024,
   },
@@ -43,6 +46,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     maxDpr: 1.25,
     antialias: false,
     bump: false,
+    shadows: false,
     particles: 500,
     stars: 1100,
     torchLights: 2,

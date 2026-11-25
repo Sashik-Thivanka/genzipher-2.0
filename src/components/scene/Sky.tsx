@@ -14,13 +14,21 @@ export const SKY = {
   dawnHorizon: new THREE.Color("#e7975a"),
 };
 
-export const SUN_DIR = new THREE.Vector3(-0.04, 0.16, -1).normalize();
+/** Where the sun sits at full dawn; it climbs to here from below the horizon. */
+export const SUN_DIR = new THREE.Vector3(-0.04, 0.32, -1).normalize();
+/** The sun's direction for a given dawn (0 → 1): it rises out of the horizon between the pyramids. */
+export function sunDirAt(dawn: number, out = new THREE.Vector3()) {
+  return out.set(-0.04, -0.08 + dawn * 0.4, -1).normalize();
+}
+
+/**
+ * The moon sits in the hero shot's sky, above and left of the temple, and is
+ * also the night's key light: the scene is backlit, with long shadows
+ * reaching toward the visitor and fire warming the faces in front.
+ */
 const _sun = new THREE.Vector3();
 
-/** Placed to sit in the hero shot's sky, above and left of the temple. */
 export const MOON_DIR = new THREE.Vector3(-0.374, 0.292, -0.88).normalize();
-/** The key light at night: a cheat from front-left so faces toward the visitor read. */
-export const NIGHT_KEY_DIR = new THREE.Vector3(-0.55, 0.55, 0.62).normalize();
 
 const domeVertex = /* glsl */ `
   varying vec3 vDir;
@@ -36,17 +44,52 @@ const domeFragment = /* glsl */ `
   uniform vec3 uHorizon;
   uniform vec3 uSunDir;
   uniform float uDawn;
+  uniform sampler2D uSky;
   varying vec3 vDir;
   void main() {
-    float h = clamp(vDir.y, -0.2, 1.0);
+    vec3 d = normalize(vDir);
+    float h = clamp(d.y, -0.2, 1.0);
     vec3 col = mix(uHorizon, uTop, pow(smoothstep(-0.02, 0.62, h), 0.55));
+    float s = max(dot(d, uSunDir), 0.0);
     // Sun glow at dawn: a wide warm bloom and a tight core.
-    float s = max(dot(normalize(vDir), uSunDir), 0.0);
     col += vec3(1.0, 0.62, 0.32) * (pow(s, 6.0) * 0.55 + pow(s, 90.0) * 0.9) * uDawn;
     // A pale band hugging the horizon.
     col += vec3(0.08, 0.1, 0.16) * exp(-abs(h) * 26.0) * (1.0 - uDawn * 0.5);
+
+    // Milky Way (R) cut by its dust lane (B); cirrus (G) near the horizon.
+    vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+    vec4 tex = texture2D(uSky, uv);
+    float night = 1.0 - uDawn;
+    col += vec3(0.5, 0.56, 0.82) * tex.r * (1.0 - tex.b * 0.9) * 0.36 * night * smoothstep(-0.02, 0.3, d.y);
+    vec3 cloudNight = mix(uHorizon, uTop, 0.35) * 1.25;
+    vec3 cloudDawn = vec3(1.0, 0.56, 0.44) * (0.55 + 0.9 * pow(s, 3.0));
+    col = mix(col, mix(cloudNight, cloudDawn, uDawn), clamp(tex.g, 0.0, 1.0) * 0.8);
+
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
+  }
+`;
+
+const raysFragment = /* glsl */ `
+  uniform float uTime;
+  uniform float uStrength;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vUv - 0.5;
+    float r = length(p);
+    float a = atan(p.y, p.x);
+    float rays = 0.5 + 0.5 * sin(a * 23.0 + sin(a * 7.0 + uTime * 0.05) * 2.0);
+    rays *= 0.55 + 0.45 * sin(a * 41.0 - uTime * 0.03);
+    float fall = smoothstep(0.5, 0.04, r);
+    float alpha = rays * fall * fall * uStrength * 0.55 * smoothstep(0.01, 0.05, r);
+    gl_FragColor = vec4(vec3(1.0, 0.72, 0.42) * alpha, alpha);
+  }
+`;
+const raysVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
@@ -73,10 +116,10 @@ const starFragment = /* glsl */ `
   }
 `;
 
-type Props = { stars: number; dpr: number; glow: THREE.Texture };
+type Props = { stars: number; dpr: number; glow: THREE.Texture; sky: THREE.Texture; moon: THREE.Texture };
 
 /** Sky dome, stars, the moon and the rising sun. All drawn at infinity, none of it fogged. */
-export function Sky({ stars, dpr, glow }: Props) {
+export function Sky({ stars, dpr, glow, sky, moon: moonMap }: Props) {
   const dome = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -87,11 +130,12 @@ export function Sky({ stars, dpr, glow }: Props) {
         uniforms: {
           uTop: { value: SKY.nightTop.clone() },
           uHorizon: { value: SKY.nightHorizon.clone() },
-          uSunDir: { value: SUN_DIR },
+          uSunDir: { value: new THREE.Vector3() },
           uDawn: { value: 0 },
+          uSky: { value: sky },
         },
       }),
-    [],
+    [sky],
   );
 
   const starField = useMemo(() => {
@@ -119,7 +163,22 @@ export function Sky({ stars, dpr, glow }: Props) {
     return { g, mat };
   }, [stars, dpr]);
 
-  const moonMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#f4ead2", fog: false, transparent: true }), []);
+  const moonMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ map: moonMap, color: "#fff6e6", fog: false, transparent: true, toneMapped: false }),
+    [moonMap],
+  );
+  const raysMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: raysVertex,
+        fragmentShader: raysFragment,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uTime: { value: 0 }, uStrength: { value: 0 } },
+      }),
+    [],
+  );
   const haloMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -161,9 +220,9 @@ export function Sky({ stars, dpr, glow }: Props) {
       dome.dispose();
       starField.g.dispose();
       starField.mat.dispose();
-      [moonMat, haloMat, sunMat, sunHaloMat].forEach((mm) => mm.dispose());
+      [moonMat, haloMat, sunMat, sunHaloMat, raysMat].forEach((mm) => mm.dispose());
     },
-    [dome, starField, moonMat, haloMat, sunMat, sunHaloMat],
+    [dome, starField, moonMat, haloMat, sunMat, sunHaloMat, raysMat],
   );
 
   useFrame(({ camera }) => {
@@ -172,6 +231,7 @@ export function Sky({ stars, dpr, glow }: Props) {
     (u.uTop.value as THREE.Color).copy(SKY.nightTop).lerp(SKY.dawnTop, dawn);
     (u.uHorizon.value as THREE.Color).copy(SKY.nightHorizon).lerp(SKY.dawnHorizon, dawn);
     u.uDawn.value = dawn;
+    sunDirAt(dawn, u.uSunDir.value as THREE.Vector3);
 
     // The sky is centred on the camera, so the horizon never drifts as it travels.
     domeMesh.current?.position.copy(camera.position);
@@ -188,12 +248,13 @@ export function Sky({ stars, dpr, glow }: Props) {
       moon.current.visible = dawn < 0.99;
     }
     if (sun.current) {
-      // The sun climbs from below the horizon as dawn breaks.
-      const rise = -0.08 + dawn * 0.4;
-      sun.current.position.copy(camera.position).add(_sun.set(SUN_DIR.x * 800, rise * 800, -800));
+      // The sun climbs from below the horizon as dawn breaks, its rays fanning out behind the pyramids.
+      sun.current.position.copy(camera.position).addScaledVector(sunDirAt(dawn, _sun), 1500); // beyond the horizon cliffs
       sun.current.lookAt(camera.position);
       sunMat.opacity = Math.min(1, dawn * 1.6);
       sunHaloMat.opacity = 0.9 * dawn;
+      raysMat.uniforms.uTime.value = time;
+      raysMat.uniforms.uStrength.value = dawn;
       sun.current.visible = dawn > 0.01;
     }
   });
@@ -206,18 +267,21 @@ export function Sky({ stars, dpr, glow }: Props) {
       <points ref={starPoints} geometry={starField.g} material={starField.mat} renderOrder={-9} frustumCulled={false} />
       <group ref={moon} renderOrder={-8}>
         <mesh material={haloMat}>
-          <planeGeometry args={[150, 150]} />
+          <planeGeometry args={[170, 170]} />
         </mesh>
         <mesh material={moonMat}>
-          <circleGeometry args={[19, 48]} />
+          <circleGeometry args={[20, 48]} />
         </mesh>
       </group>
       <group ref={sun} renderOrder={-8}>
+        <mesh material={raysMat}>
+          <planeGeometry args={[1800, 1800]} />
+        </mesh>
         <mesh material={sunHaloMat}>
-          <planeGeometry args={[420, 420]} />
+          <planeGeometry args={[700, 700]} />
         </mesh>
         <mesh material={sunMat}>
-          <circleGeometry args={[26, 48]} />
+          <circleGeometry args={[43, 48]} />
         </mesh>
       </group>
     </group>

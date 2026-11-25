@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { QUALITY, type Quality } from "@/lib/quality";
 import { Atmosphere } from "./Atmosphere";
+import { Beams } from "./Beams";
 import { CameraRig } from "./CameraRig";
 import { Desert } from "./Desert";
 import { Dust } from "./Dust";
@@ -36,6 +37,7 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
     <Canvas
       frameloop="never"
       dpr={1}
+      shadows={quality.shadows ? "percentage" : false}
       gl={{
         antialias: quality.antialias && typeof window !== "undefined" && window.devicePixelRatio < 1.5,
         alpha: false,
@@ -47,6 +49,8 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
       camera={{ fov: first.fov, near: 0.3, far: 2600, position: [...first.p] }}
       onCreated={({ gl }) => {
         gl.setClearColor("#050c1f");
+        // The world is static: shadows re-render only when the key light moves (see Atmosphere).
+        gl.shadowMap.autoUpdate = false;
         // Development only: lets perf scripts read draw calls and triangles.
         if (process.env.NODE_ENV !== "production") (window as unknown as { __gzRenderer: unknown }).__gzRenderer = gl;
         gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -67,11 +71,13 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   useEffect(() => {
     let alive = true;
     let made: Materials | null = null;
-    loadTextureFonts().then(() => {
-      if (!alive) return;
-      made = createMaterials(quality);
-      setMaterials(made);
-    });
+    loadTextureFonts()
+      .then(() => createMaterials(quality))
+      .then((m) => {
+        made = m;
+        if (alive) setMaterials(m);
+        else disposeMaterials(m);
+      });
     return () => {
       alive = false;
       if (made) disposeMaterials(made);
@@ -83,12 +89,13 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   return (
     <>
       <CameraRig still={still} instant={instant} />
-      <Atmosphere />
-      <Sky stars={quality.stars} dpr={dpr} glow={materials.glow} />
+      <Atmosphere shadows={quality.shadows} />
+      <Sky stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />
       <Desert materials={materials} segments={quality.duneSegments} />
       <Temple materials={materials} radial={quality.tier === "high" ? 18 : 12} />
       <Scale materials={materials} />
       <Torches materials={materials} lights={quality.torchLights} />
+      <Beams />
       {still ? null : <Dust count={quality.particles} dpr={dpr} />}
       <FrameDriver quality={quality} onFirstFrame={onReady} />
     </>
