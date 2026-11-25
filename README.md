@@ -55,8 +55,8 @@ Measured on the production build (`next start`) in headless Chromium on an Intel
 | Payload (whole site, 16 requests) | Raw | gzip | brotli |
 | --- | --- | --- | --- |
 | Before the 3D world (HTML, CSS, JS, 4 fonts, icon) | 870 KB | 309 KB | 275 KB |
-| 3D world (three.js + scene, loaded after first paint) | 966 KB | 258 KB | 212 KB |
-| **Total** | **1.84 MB** | **566 KB** | **486 KB** |
+| 3D world (three.js + scene, loaded after first paint) | 975 KB | 260 KB | 214 KB |
+| **Total** | **1.85 MB** | **570 KB** | **489 KB** |
 
 | Load | Desktop, high tier | Phone, low tier |
 | --- | --- | --- |
@@ -67,8 +67,9 @@ Measured on the production build (`next start`) in headless Chromium on an Intel
 | Longest main-thread task | 175 ms | 135 ms |
 | Total blocking time (all after first paint) | 0.5 s | 0.17 s |
 
-Scrolling the whole page: about 49 fps on the high tier and 53 fps on the low tier at 1440×900 (median frame
-16.7 ms). A frame costs 15–45 draw calls.
+Scrolling the whole page: about 48 fps on the high tier and 52 fps on the low tier at 1440×900 (median frame
+16.7 ms; clean runs, the test machine has 3.5 GB of RAM and some runs stall on swap). A frame costs 15–47 draw
+calls.
 
 How it stays light:
 
@@ -91,6 +92,10 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
 - In development, `window.__gzRenderer` exposes the WebGL renderer for draw-call and memory stats.
 
 ## Credits
+
+- Aerial perspective (haze, forward scattering, low mist), the sun's air-mass colour and the turbulent fire
+  shader are adapted from [Athenaion](https://github.com/Leonxlnx/athenaion) by Leon Lin (MIT); see
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 - Fonts: Cinzel, Geist and Geist Mono (OFL, via `next/font`), and Noto Sans Egyptian Hieroglyphs (OFL,
   subset locally from `@fontsource`).
