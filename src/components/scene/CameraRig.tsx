@@ -14,6 +14,7 @@ const damp = (from: number, to: number, lambda: number, dt: number) => from + (t
 const _p = new THREE.Vector3();
 const _t = new THREE.Vector3();
 const _d = new THREE.Vector3();
+const _tt = new THREE.Vector3();
 
 type Props = {
   /** Reduced motion: cut between shots instead of travelling. */
@@ -36,7 +37,13 @@ export function CameraRig({ still, instant }: Props) {
   const curves = useMemo(() => {
     const p = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.p)), false, "catmullrom", 0.42);
     const t = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.t)), false, "catmullrom", 0.42);
-    return { p, t };
+    const tTall = new THREE.CatmullRomCurve3(
+      SHOTS.map((s) => new THREE.Vector3(...(s.tTall ?? s.t))),
+      false,
+      "catmullrom",
+      0.42,
+    );
+    return { p, t, tTall };
   }, []);
 
   const state = useMemo(() => ({ intro: instant || still ? 1 : 0, mx: 0, my: 0, tmx: 0, tmy: 0 }), [instant, still]);
@@ -81,9 +88,11 @@ export function CameraRig({ still, instant }: Props) {
     let fov = SHOTS[i].fov + (SHOTS[i + 1].fov - SHOTS[i].fov) * f;
     const back = SHOTS[i].back + (SHOTS[i + 1].back - SHOTS[i].back) * f;
 
-    // Tall screens: step back along the view axis and widen the lens.
+    // Tall screens: centre the subject, step back along the view axis, widen the lens.
     const nf = aspectFix(size.width / size.height);
     if (nf > 0) {
+      curves.tTall.getPoint(u, _tt);
+      _t.lerp(_tt, nf);
       _d.subVectors(_p, _t).normalize();
       _p.addScaledVector(_d, nf * back);
       fov *= 1 + nf * 0.36;
