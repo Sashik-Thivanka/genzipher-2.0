@@ -12,7 +12,7 @@ const METAL: Record<Prize["metal"], { color: string; name: string }> = {
 const PLACE = { 1: "First place", 2: "Second place", 3: "Third place" } as const;
 
 /** Podium heights: a stepped pyramid, Djoser style, first place on the summit. */
-const STEP = { 1: "lg:min-h-[23rem]", 2: "lg:min-h-[19rem]", 3: "lg:min-h-[16rem]" } as const;
+const STEP = { 1: "lg:min-h-[22rem]", 2: "lg:min-h-[18.5rem]", 3: "lg:min-h-[16rem]" } as const;
 
 /** Chapter 5: the Hall of Ma'at. The scale balances; the treasury is shown. */
 export function Prizes() {
@@ -25,14 +25,15 @@ export function Prizes() {
       <div className="shell relative">
         <SectionHeading id="prizes" index={5} kicker={c.kicker} title={c.title} lead={c.lead} />
 
-        <ol className="mt-20 grid items-end gap-4 lg:grid-cols-3 lg:gap-5">
+        {/* Kept to the left two-thirds on wide screens: the scale stands on the right. */}
+        <ol className="mt-20 grid items-end gap-4 lg:max-w-[58rem] lg:grid-cols-3 lg:gap-4">
           {podium.map((p) => {
             const metal = METAL[p.metal];
             return (
               <li
                 key={p.place}
                 data-reveal
-                className={`relative flex flex-col justify-end border border-gold/15 bg-night/72 px-7 pt-10 pb-8 max-lg:order-(--order) ${STEP[p.place]}`}
+                className={`relative flex flex-col justify-end border border-gold/15 bg-night/70 px-6 pt-10 pb-7 max-lg:order-(--order) ${STEP[p.place]}`}
                 style={{ "--order": p.place } as React.CSSProperties}
               >
                 {/* The metal's band along the top edge of the step. */}
@@ -41,9 +42,9 @@ export function Prizes() {
                   <span>{PLACE[p.place]}</span>
                   <span style={{ color: metal.color }}>{metal.name}</span>
                 </p>
-                <h3 className="display mt-6 text-[clamp(1.5rem,2.2vw,2rem)] text-papyrus">{p.title}</h3>
+                <h3 className="display mt-6 text-[clamp(1.375rem,1.8vw,1.75rem)] text-papyrus">{p.title}</h3>
                 <p
-                  className="mt-6 font-display text-[clamp(2.5rem,4.4vw,3.75rem)] leading-none font-semibold tabular"
+                  className="mt-6 font-display text-[clamp(2.25rem,3.4vw,3.25rem)] leading-none font-semibold tabular"
                   style={{ color: metal.color }}
                 >
                   <span className="text-[0.42em] tracking-[0.1em] align-[0.55em] text-papyrus/70">Rs </span>

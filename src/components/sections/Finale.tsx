@@ -10,7 +10,7 @@ export function Finale() {
   const c = site.finale;
   return (
     <Chapter id="register" index={8} className="flex min-h-svh items-center py-[18vh]">
-      <div aria-hidden className="scrim scrim-center" />
+      <div aria-hidden className="scrim scrim-center scrim-warm" />
       <div className="shell relative flex flex-col items-center text-center">
         <p data-reveal className="label flex items-center gap-3 text-gold">
           <span aria-hidden className="font-glyph text-lg leading-none tracking-normal">

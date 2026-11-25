@@ -8,7 +8,7 @@ export function Team() {
   const c = site.team;
   return (
     <Chapter id="team" index={7} className="flex min-h-[110svh] items-center py-[16vh]">
-      <div aria-hidden className="scrim scrim-left" />
+      <div aria-hidden className="scrim scrim-left scrim-warm" />
       <div className="shell relative">
         <SectionHeading id="team" index={7} kicker={c.kicker} title={c.title} lead={c.lead} />
 
@@ -16,7 +16,7 @@ export function Team() {
           {c.members.map((m) => {
             const first = m.name.split(" ")[0];
             return (
-              <li key={m.name} data-reveal className="flex flex-col border border-gold/15 bg-night/70 p-6">
+              <li key={m.name} data-reveal className="flex flex-col border border-gold/15 bg-[rgb(30_16_9/0.62)] p-6">
                 {/* The first name in a cartouche, like a royal name on a temple wall. */}
                 <span className="relative mr-3 inline-flex h-12 items-center self-start rounded-full border border-gold/45 px-4">
                   <span aria-hidden className="font-glyph text-[1.35rem] leading-none tracking-[0.08em] text-gold/90">
