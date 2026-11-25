@@ -36,13 +36,59 @@ export function progressFor(y: number, anchors: number[]): number {
 export const activeChapter = (progress: number, count: number) =>
   clamp(Math.round(progress), 0, Math.max(0, count - 1));
 
+/**
+ * Where a timeline gate "opens": its item's top crosses this fraction of the
+ * viewport. The DOM gate markers and the 3D camera both key off this line.
+ */
+export const GATE_LINE = 0.62;
+
+/** A point on the scroll → camera-progress curve. */
+export type Knot = { y: number; p: number };
+
+/**
+ * Merge chapter anchors with extra waypoints (scroll offset → progress) into
+ * one increasing curve. Chapter knots that fall inside the waypoints'
+ * progress range are dropped, so the waypoints alone shape that stretch.
+ */
+export function buildKnots(anchors: number[], waypoints: Knot[]): Knot[] {
+  const chapter = anchors.map((y, p) => ({ y, p }));
+  if (!waypoints.length) return chapter;
+  const lo = Math.min(...waypoints.map((w) => w.p));
+  const hi = Math.max(...waypoints.map((w) => w.p));
+  const merged = [...chapter.filter((k) => k.p <= lo || k.p >= hi || k.p === 0), ...waypoints].sort((a, b) => a.y - b.y);
+  const out: Knot[] = [];
+  for (const k of merged) {
+    const prev = out[out.length - 1];
+    if (prev && (k.y <= prev.y || k.p <= prev.p)) continue;
+    out.push(k);
+  }
+  return out;
+}
+
+/** Progress at a scroll offset: linear between knots, clamped at the ends. */
+export function progressAlong(y: number, knots: Knot[]): number {
+  if (!knots.length) return 0;
+  if (y <= knots[0].y) return knots[0].p;
+  for (let i = 0; i < knots.length - 1; i++) {
+    const a = knots[i];
+    const b = knots[i + 1];
+    if (y <= b.y) return a.p + ((y - a.y) / (b.y - a.y)) * (b.p - a.p);
+  }
+  return knots[knots.length - 1].p;
+}
+
 type Listener = () => void;
 
 /** Mutable singleton read every frame; plain fields so the render loop never allocates. */
 export const journey = {
-  /** Target progress from the current scroll position. */
+  /** Target camera progress from the current scroll position. */
   target: 0,
+  /** Scroll offset of each chapter's composed shot. */
   anchors: [0, 1] as number[],
+  /** The scroll → camera-progress curve: chapter anchors plus gate waypoints. */
+  knots: [{ y: 0, p: 0 }] as Knot[],
+  /** Camera progress at which the camera stands before each gate (set by the 3D scene). */
+  gateShots: [] as number[],
   count: 1,
   active: 0,
 };
@@ -73,13 +119,28 @@ export function measureJourney() {
     viewport,
     maxScroll,
   );
+  // Each timeline gate becomes a camera waypoint: the camera stands before
+  // gate N exactly when phase N opens on the page.
+  const gates = Array.from(document.querySelectorAll<HTMLElement>("[data-gate]"));
+  const waypoints =
+    journey.gateShots.length === gates.length
+      ? gates.map((el, i) => ({ y: el.getBoundingClientRect().top + scrollY - viewport * GATE_LINE, p: journey.gateShots[i] }))
+      : [];
+  journey.knots = buildKnots(journey.anchors, waypoints);
   updateJourney(scrollY);
 }
 
-/** Map the current scroll offset to progress; notifies when the active chapter changes. */
+/** The 3D scene registers where its camera meets each gate; the page re-measures. */
+export function setGateShots(progress: number[]) {
+  journey.gateShots = progress;
+  measureJourney();
+}
+
+/** Map the current scroll offset to camera progress; notifies when the active chapter changes. */
 export function updateJourney(scrollY: number) {
-  journey.target = progressFor(scrollY, journey.anchors);
-  const active = activeChapter(journey.target, journey.count);
+  journey.target = progressAlong(scrollY, journey.knots);
+  // The rail and header follow chapters, not the camera's finer waypoints.
+  const active = activeChapter(progressFor(scrollY, journey.anchors), journey.count);
   if (active !== journey.active) {
     journey.active = active;
     listeners.forEach((l) => l());
@@ -98,3 +159,6 @@ export function scrollForProgress(p: number, anchors: number[]): number {
 
 /** Scroll offset for a journey progress on the live page (review screenshots, jumps). */
 export const anchorFor = (progress: number) => scrollForProgress(progress, journey.anchors);
+
+// Development only: lets review scripts inspect anchors and knots.
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") Object.assign(window, { __gzJourney: journey });

@@ -3,9 +3,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { journey } from "@/lib/journey";
+import { journey, setGateShots } from "@/lib/journey";
 import { rig } from "./rig";
-import { aspectFix, SHOTS, smooth, zones } from "./layout";
+import { aspectFix, GATE_STANDOFF, GATE_Z, SHOTS, smooth, zones } from "./layout";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** Frame-rate independent exponential approach. */
@@ -45,6 +45,21 @@ export function CameraRig({ still, instant }: Props) {
     );
     return { p, t, tTall };
   }, []);
+
+  // Tell the page where the camera stands before each gate, so scrolling to
+  // phase N of the timeline brings the camera to gate N as its torches light.
+  useEffect(() => {
+    const N = SHOTS.length - 1;
+    const at = new THREE.Vector3();
+    const shots = GATE_Z.map((gz) => {
+      for (let p = 2; p <= 4; p += 0.002) {
+        if (curves.p.getPoint(p / N, at).z <= gz + GATE_STANDOFF) return p;
+      }
+      return 3;
+    });
+    setGateShots(shots);
+    return () => setGateShots([]);
+  }, [curves]);
 
   const state = useMemo(() => ({ intro: instant || still ? 1 : 0, mx: 0, my: 0, tmx: 0, tmy: 0 }), [instant, still]);
 

@@ -41,6 +41,13 @@ export const PYLON = { z: -40, towerW: 15, towerH: 23, depth: 7, door: 6, gateTo
 export const CORRIDOR = { zStart: -43.5, zEnd: -110, halfW: 8, height: 12.4, columnX: 5 } as const;
 /** One gate per timeline phase. */
 export const GATE_Z = [-52, -64, -76, -88, -100] as const;
+/**
+ * Metres before a gate where the camera stands when its timeline phase opens
+ * on the page; the gate's torches finish igniting there.
+ */
+export const GATE_STANDOFF = 11;
+/** The gate's torches and plate light over the last few metres of the approach. */
+export const gateIgnition = (gateZ: number, cameraZ: number) => smooth(gateZ + GATE_STANDOFF + 6, gateZ + GATE_STANDOFF - 1, cameraZ);
 export const CORRIDOR_COLUMN_Z = [-46, -58, -70, -82, -94, -106] as const;
 export const HALL = { zStart: -110, zEnd: -152, halfW: 22, height: 17.2, oculus: 3.6 } as const;
 export const HALL_COLUMN_X = [-16.5, -10.5, 10.5, 16.5] as const;

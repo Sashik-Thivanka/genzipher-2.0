@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { chapters } from "@/content/site";
-import { aspectFix, GATE_Z, SHOTS, smooth, TORCHES, zones } from "./layout";
+import { aspectFix, GATE_STANDOFF, GATE_Z, gateIgnition, SHOTS, smooth, TORCHES, zones } from "./layout";
 
 test("there is one camera shot per chapter", () => {
   expect(SHOTS).toHaveLength(chapters.length);
@@ -47,4 +47,11 @@ test("smooth clamps and eases", () => {
   expect(smooth(0, 1, -1)).toBe(0);
   expect(smooth(0, 1, 0.5)).toBe(0.5);
   expect(smooth(0, 1, 2)).toBe(1);
+});
+
+test("a gate is lit where the camera stands as its phase opens, and dark further back", () => {
+  for (const gz of GATE_Z) {
+    expect(gateIgnition(gz, gz + GATE_STANDOFF)).toBeGreaterThan(0.9);
+    expect(gateIgnition(gz, gz + GATE_STANDOFF + 8)).toBe(0);
+  }
 });

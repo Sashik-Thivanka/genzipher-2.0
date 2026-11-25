@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { BRAZIERS, GATE_Z, SCALE, smooth, TORCHES } from "./layout";
+import { BRAZIERS, GATE_Z, gateIgnition, SCALE, smooth, TORCHES } from "./layout";
 import type { Materials } from "./materials";
 import { rig } from "./rig";
 
@@ -240,7 +240,7 @@ export function Torches({ materials: m, lights }: Props) {
     const lit = shared.g.getAttribute("aLit") as THREE.InstancedBufferAttribute;
     const cz = camera.position.z;
     GATE_Z.forEach((gz, g) => {
-      const v = smooth(gz + 26, gz + 10, cz);
+      const v = gateIgnition(gz, cz);
       lit.setX(g * 2, v);
       lit.setX(g * 2 + 1, v);
     });

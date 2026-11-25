@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { activeChapter, computeAnchors, progressFor, scrollForProgress } from "./journey";
+import { activeChapter, buildKnots, computeAnchors, progressAlong, progressFor, scrollForProgress } from "./journey";
 
 const VIEWPORT = 800;
 
@@ -80,5 +80,37 @@ describe("scrollForProgress", () => {
   test("clamps outside the journey", () => {
     expect(scrollForProgress(-2, anchors)).toBe(0);
     expect(scrollForProgress(9, anchors)).toBe(3000);
+  });
+});
+
+describe("buildKnots and progressAlong", () => {
+  const anchors = [0, 1000, 2000, 3000, 4000];
+
+  test("without waypoints, matches the chapter mapping", () => {
+    const knots = buildKnots(anchors, []);
+    for (const y of [0, 500, 1500, 2999, 4000]) expect(progressAlong(y, knots)).toBeCloseTo(progressFor(y, anchors), 9);
+  });
+
+  test("waypoints reshape their stretch and replace chapter knots inside it", () => {
+    // Gates between chapters 1 and 3: the chapter-2 knot (y 2000) is dropped.
+    const knots = buildKnots(anchors, [
+      { y: 1200, p: 1.4 },
+      { y: 2600, p: 2.2 },
+    ]);
+    expect(knots.map((k) => k.p)).toEqual([0, 1, 1.4, 2.2, 3, 4]);
+    expect(progressAlong(1200, knots)).toBeCloseTo(1.4, 9);
+    expect(progressAlong(1900, knots)).toBeCloseTo(1.8, 9);
+    expect(progressAlong(2600, knots)).toBeCloseTo(2.2, 9);
+  });
+
+  test("stays increasing when a waypoint is out of order", () => {
+    const knots = buildKnots(anchors, [
+      { y: 1500, p: 1.5 },
+      { y: 1400, p: 1.6 },
+    ]);
+    for (let i = 1; i < knots.length; i++) {
+      expect(knots[i].y).toBeGreaterThan(knots[i - 1].y);
+      expect(knots[i].p).toBeGreaterThan(knots[i - 1].p);
+    }
   });
 });

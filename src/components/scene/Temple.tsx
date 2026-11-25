@@ -15,9 +15,9 @@ import {
   HALL_COLUMN_X,
   HALL_COLUMN_Z,
   MAST_X,
+  gateIgnition,
   PYLON,
   SCALE,
-  smooth,
 } from "./layout";
 import type { Materials } from "./materials";
 import { rig } from "./rig";
@@ -325,7 +325,7 @@ function GatePlates() {
 
   useFrame(({ camera }) => {
     plates.forEach((p, i) => {
-      const open = smooth(GATE_Z[i] + 22, GATE_Z[i] + 6, camera.position.z);
+      const open = gateIgnition(GATE_Z[i], camera.position.z);
       p.mat.color.setScalar(0.3 + open * 0.95);
     });
   });
