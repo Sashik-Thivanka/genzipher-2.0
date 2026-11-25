@@ -4,14 +4,23 @@ import { activeChapter, computeAnchors, progressFor } from "./journey";
 const VIEWPORT = 800;
 
 describe("computeAnchors", () => {
-  test("anchors the first chapter at 0, the last at the end, the rest at their centres", () => {
+  test("anchors the first chapter at 0 and the rest at their centres", () => {
     const sections = [
       { top: 0, height: 800 },
       { top: 800, height: 1000 },
       { top: 1800, height: 800 },
     ];
-    // centre of section 2 (1300) meets viewport centre (400) at 900
-    expect(computeAnchors(sections, VIEWPORT, 1800)).toEqual([0, 900, 1800]);
+    // Centre of section 2 (1300) meets the viewport centre (400) at 900; a
+    // footer below section 3 makes the page scroll further than its anchor.
+    expect(computeAnchors(sections, VIEWPORT, 2200)).toEqual([0, 900, 1800]);
+  });
+
+  test("clamps the last anchor to the end of the page", () => {
+    const sections = [
+      { top: 0, height: 800 },
+      { top: 800, height: 800 },
+    ];
+    expect(computeAnchors(sections, VIEWPORT, 600)).toEqual([0, 600]);
   });
 
   test("clamps to the scrollable range and stays strictly increasing", () => {

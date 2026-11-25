@@ -3,10 +3,11 @@
  *
  * Each chapter (a `[data-chapter]` section) is one composed camera shot. Its
  * anchor is the scroll offset where the section's centre meets the
- * viewport's centre; the first chapter anchors at 0 and the last at the end
- * of the page. Progress is a fractional chapter index: 2.5 means halfway
- * between the third and fourth shots. The 3D camera, the chapter rail and the
- * atmosphere all read from this one store.
+ * viewport's centre (clamped to the page); the first chapter anchors at 0.
+ * Past the last anchor (the footer) progress holds at the final shot.
+ * Progress is a fractional chapter index: 2.5 means halfway between the third
+ * and fourth shots. The 3D camera, the chapter rail and the atmosphere all
+ * read from this one store.
  */
 
 export type SectionBox = { top: number; height: number };
@@ -15,12 +16,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Scroll offsets at which each chapter's shot is fully composed. Strictly increasing. */
 export function computeAnchors(sections: SectionBox[], viewport: number, maxScroll: number): number[] {
-  const last = sections.length - 1;
-  const anchors = sections.map((s, i) => {
-    if (i === 0) return 0;
-    if (i === last) return maxScroll;
-    return clamp(s.top + s.height / 2 - viewport / 2, 0, maxScroll);
-  });
+  const anchors = sections.map((s, i) =>
+    i === 0 ? 0 : clamp(s.top + s.height / 2 - viewport / 2, 0, maxScroll),
+  );
   for (let i = 1; i < anchors.length; i++) anchors[i] = Math.max(anchors[i], anchors[i - 1] + 1);
   return anchors;
 }
