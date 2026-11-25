@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { rng } from "@/lib/random";
+import { ATMO } from "./air";
 import { rig } from "./rig";
 
 const BOX = new THREE.Vector3(56, 18, 56);
@@ -15,6 +16,8 @@ const vertex = /* glsl */ `
   uniform vec3 uBox;
   uniform vec3 uWind;
   uniform float uSize;
+  uniform vec3 uLightDir;
+  uniform float uGlow;
   varying float vAlpha;
   void main() {
     // Grains live in a box that travels with the camera and wraps around it,
@@ -26,6 +29,11 @@ const vertex = /* glsl */ `
     float dist = -mv.z;
     // Fade near the lens and toward the box edge.
     vAlpha = smoothstep(0.8, 3.0, dist) * (1.0 - smoothstep(14.0, 27.0, dist));
+    // Forward scattering: grains between the eye and the low sun (or the moon) blaze.
+    float mu = dot(normalize(p - cameraPosition), uLightDir);
+    float g = 0.7;
+    float phase = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * mu, 1e-4), 1.5);
+    vAlpha *= 1.0 + uGlow * phase * 0.25;
     gl_PointSize = uSize * (0.5 + aSeed) / max(dist, 0.5);
     gl_Position = projectionMatrix * mv;
   }
@@ -73,6 +81,8 @@ export function Dust({ count, dpr }: { count: number; dpr: number }) {
         uSize: { value: 26 * dpr },
         uColor: { value: NIGHT_SAND.clone() },
         uOpacity: { value: 0.5 },
+        uLightDir: { value: ATMO.gzLightDir.value },
+        uGlow: { value: 0 },
       },
     });
     return { geometry, material };
@@ -95,6 +105,7 @@ export function Dust({ count, dpr }: { count: number; dpr: number }) {
     (u.uWind.value as THREE.Vector3).set(1.6 * (1 - calm) + 0.08, 0.05 + 0.1 * calm, 0.4 * (1 - calm));
     (u.uColor.value as THREE.Color).copy(NIGHT_SAND).lerp(EMBER, calm).lerp(DAWN_SAND, rig.dawn);
     u.uOpacity.value = 0.42 + calm * 0.35;
+    u.uGlow.value = (0.6 * (1 - rig.dawn) + 2.4 * rig.dawn) * (1 - calm);
   });
 
   return <points geometry={geometry} material={material} frustumCulled={false} />;
