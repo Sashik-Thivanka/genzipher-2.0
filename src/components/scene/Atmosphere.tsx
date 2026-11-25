@@ -101,7 +101,7 @@ export function Atmosphere({ shadows }: Props) {
       hemi.current.color.copy(HEMI_NIGHT_SKY).lerp(HEMI_DAWN_SKY, dawn);
       hemi.current.groundColor.copy(HEMI_GROUND);
       // Indoors the fill all but disappears: firelight and moonbeams carry the scene.
-      hemi.current.intensity = (1.1 + dawn * 1.0) * (0.06 + 0.94 * outside);
+      hemi.current.intensity = (1.1 + dawn * 1.0) * (0.1 + 0.9 * outside);
     }
     gl.toneMappingExposure = (1.05 + 0.3 * inside) * (1 - 0.08 * dawn);
   });
