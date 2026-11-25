@@ -60,16 +60,34 @@ export const SPHINX_Z = [26, 14, 2, -10, -22] as const;
 export const SPHINX_X = 6.5;
 /** Obelisks: [x, z, height]. A pair before the pylon, a pair on the dawn terrace. */
 export const OBELISKS: readonly (readonly [number, number, number])[] = [
-  [-7.5, -30, 17],
-  [7.5, -30, 17],
+  [-8.8, -24, 18],
+  [8.8, -24, 18],
   [-8, -164, 15],
   [8, -164, 15],
 ];
 
-/** Torches: [x, y, z]. The rig lights the nearest few with real point lights. */
+/** Seated colossi: [x, z, scale, rotationY]. Two flank the pylon gate, two smaller sit inside the east door. */
+export const COLOSSI: readonly (readonly [number, number, number, number])[] = [
+  [-8.4, -33.9, 1, 0],
+  [8.4, -33.9, 1, 0],
+  [-8.6, -150.6, 0.55, 0],
+  [8.6, -150.6, 0.55, 0],
+];
+
+/** Flag masts in the pylon's niches (x), standing just proud of the battered face. */
+export const MAST_X = [-15.6, -5.2, 5.2, 15.6] as const;
+
+/** The Nile: a channel across the desert between the dawn terrace and the pyramids. */
+export const RIVER = { z: -232, halfW: 26, bed: -3.4, level: -1.5 } as const;
+
+/** Fire bowls on stands before the pylon. One light between them washes the facade. */
+export const BRAZIERS: readonly Vec3[] = [
+  [-4.9, 2.75, -30.6],
+  [4.9, 2.75, -30.6],
+];
+
+/** Interior torches: [x, y, z]. A small pool of point lights follows the camera to the nearest few. */
 export const TORCHES: readonly Vec3[] = [
-  [-4.6, 5.8, -35.6],
-  [4.6, 5.8, -35.6],
   ...GATE_Z.flatMap((z): Vec3[] => [
     [-3.4, 6.2, z + 1.1],
     [3.4, 6.2, z + 1.1],
@@ -82,6 +100,14 @@ export const TORCHES: readonly Vec3[] = [
   [20.9, 7, -146],
   [-7.1, 6.4, -150.6],
   [7.1, 6.4, -150.6],
+];
+
+/** Moonlight through roof slits in the corridor: [x, z] where each beam leaves the ceiling. */
+export const MOONBEAMS: readonly (readonly [number, number])[] = [
+  [-2.4, -57],
+  [-2.8, -69],
+  [-2.2, -81],
+  [-2.6, -93],
 ];
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

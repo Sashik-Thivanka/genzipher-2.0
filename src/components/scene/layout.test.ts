@@ -10,6 +10,11 @@ test("there is one gate per timeline phase, each lit by two torches", async () =
   const { site } = await import("@/content/site");
   expect(GATE_Z).toHaveLength(site.timeline.phases.length);
   for (const z of GATE_Z) expect(TORCHES.filter((t) => t[2] === z + 1.1)).toHaveLength(2);
+  // Torches are indexed by gate in Torches.tsx: gate g owns torches 2g and 2g + 1.
+  GATE_Z.forEach((z, g) => {
+    expect(TORCHES[2 * g][2]).toBe(z + 1.1);
+    expect(TORCHES[2 * g + 1][2]).toBe(z + 1.1);
+  });
 });
 
 describe("zones", () => {
