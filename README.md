@@ -49,18 +49,40 @@ runtime. The page downloads no models or images.
 
 ### Performance
 
-- three.js loads lazily (~250 KB gzipped) after the page is interactive. Until then, and on devices without
-  WebGL, the page shows a painted SVG poster of the same scene. Initial JavaScript is ~230 KB gzipped.
-- There are no real-time shadows and no post-processing. Torches share a small pool of point lights that follows
-  the camera. A frame costs 15–42 draw calls and about 66k triangles on the high tier.
-- Rendering runs from GSAP's ticker, right after Lenis scrolls. Shaders and textures are warmed before the first
-  frame. A governor lowers the resolution when frames run long. On the low tier, ambient motion drops to 30 fps
-  once the camera settles.
+Measured on the production build (`next start`) in headless Chromium on an Intel UHD (Tiger Lake) integrated GPU,
+2026-11-25. Medians of five runs; phone runs emulate 390×844 at 3× density.
+
+| Payload (whole site, 16 requests) | Raw | gzip | brotli |
+| --- | --- | --- | --- |
+| Before the 3D world (HTML, CSS, JS, 4 fonts, icon) | 870 KB | 309 KB | 275 KB |
+| 3D world (three.js + scene, loaded after first paint) | 966 KB | 258 KB | 212 KB |
+| **Total** | **1.84 MB** | **566 KB** | **486 KB** |
+
+| Load | Desktop, high tier | Phone, low tier |
+| --- | --- | --- |
+| First contentful paint | 0.48 s | 0.50 s |
+| Largest contentful paint | 1.15 s | 1.09 s |
+| Layout shift (CLS) | 0 | 0 |
+| 3D world on screen | 3.7 s | 3.9 s |
+| Longest main-thread task | 175 ms | 135 ms |
+| Total blocking time (all after first paint) | 0.5 s | 0.17 s |
+
+Scrolling the whole page: about 49 fps on the high tier and 53 fps on the low tier at 1440×900 (median frame
+16.7 ms). A frame costs 15–45 draw calls.
+
+How it stays light:
+
+- There are no model or image downloads. Every texture is painted on a canvas at runtime, a few stages per frame;
+  shaders compile in parallel; textures upload one per frame; the scene mounts one part per frame.
+- There is no post-processing. Torches share a small pool of point lights that follows the camera. High-tier
+  shadows come from one shadow map that re-renders only while the light moves.
+- A governor lowers the resolution when frames run long. On the low tier, ambient motion drops to 30 fps once
+  the camera settles.
 - `prefers-reduced-motion`: there is no smooth scroll, the camera cuts between shots behind a short fade, and all
   text is visible without animation.
 
-On an Intel UHD (Tiger Lake) integrated GPU, a full scroll of the page averaged about 56 fps at 1440×900 on the
-high tier. The phone profile (390×844, low tier, 4× CPU throttle) also averaged about 56 fps.
+Known issue: in headless Chromium with 3× device-pixel-ratio emulation, the page reloads once, a few seconds after
+load. It doesn't happen at 1×. The cause is not yet found, and it has not been checked on a real phone.
 
 ### Review helpers
 
