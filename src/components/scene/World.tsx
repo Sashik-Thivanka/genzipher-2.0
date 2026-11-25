@@ -17,6 +17,7 @@ import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { loadTextureFonts } from "./textures";
 import { Torches } from "./Torches";
+import { VisitorLamp } from "./VisitorLamp";
 import { SHOTS } from "./layout";
 
 type Props = {
@@ -51,12 +52,12 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
         toneMappingExposure: 1.05,
       }}
       camera={{ fov: first.fov, near: 0.3, far: 2600, position: [...first.p] }}
-      onCreated={({ gl, scene }) => {
+      onCreated={({ gl, scene, camera }) => {
         gl.setClearColor("#050c1f");
         // The world is static: shadows re-render only when the key light moves (see Atmosphere).
         gl.shadowMap.autoUpdate = false;
         // Development only: lets perf scripts read draw calls and triangles.
-        if (process.env.NODE_ENV !== "production") Object.assign(window, { __gzRenderer: gl, __gzScene: scene });
+        if (process.env.NODE_ENV !== "production") Object.assign(window, { __gzRenderer: gl, __gzScene: scene, __gzCamera: camera });
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
           onLost();
@@ -93,7 +94,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // so mounting never holds the main thread for long. Rendering starts once
   // everything is in place.
   const [built, setBuilt] = useState(0);
-  const PARTS = 7;
+  const PARTS = 8;
   useEffect(() => {
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
@@ -109,6 +110,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Scale key="scale" materials={materials} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,
+    <VisitorLamp key="lamp" />,
     still ? null : <Dust key="dust" count={quality.particles} dpr={dpr} />,
   ];
   return (

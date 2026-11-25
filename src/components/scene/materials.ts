@@ -12,7 +12,10 @@ import {
   skyTexture,
   starCeilingTexture,
 } from "./textures";
-import { withContactShade } from "./shaders";
+import { withTempleShading } from "./shaders";
+
+const CONTACT = { contact: true };
+const FLAT = { contact: false };
 
 /** Wait a frame: texture painting is split up so it never blocks scrolling for long. */
 export const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -52,8 +55,8 @@ export async function createMaterials(q: Quality) {
   const frond = frondTexture();
   const glow = glowTexture();
 
-  const stone = withContactShade(new THREE.MeshLambertMaterial({ map: wall.map, color: "#f4e4c6" }));
-  const friezeStone = withContactShade(new THREE.MeshLambertMaterial({ map: frieze.map, color: "#f4e4c6" }));
+  const stone = withTempleShading(new THREE.MeshLambertMaterial({ map: wall.map, color: "#f4e4c6" }), CONTACT);
+  const friezeStone = withTempleShading(new THREE.MeshLambertMaterial({ map: frieze.map, color: "#f4e4c6" }), CONTACT);
   if (wall.height && frieze.height) {
     stone.bumpMap = wall.height;
     stone.bumpScale = 2.2;
@@ -68,12 +71,12 @@ export async function createMaterials(q: Quality) {
   return {
     stone,
     frieze: friezeStone,
-    painted: withContactShade(new THREE.MeshLambertMaterial({ map: cornice })),
-    capital: withContactShade(new THREE.MeshLambertMaterial({ map: capital })),
-    granite: withContactShade(new THREE.MeshLambertMaterial({ map: sculpture, color: "#a8857c" })),
-    statue: withContactShade(new THREE.MeshLambertMaterial({ map: sculpture, color: "#e6c896" })),
-    ceiling: new THREE.MeshLambertMaterial({ map: stars }),
-    floor: new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }),
+    painted: withTempleShading(new THREE.MeshLambertMaterial({ map: cornice }), CONTACT),
+    capital: withTempleShading(new THREE.MeshLambertMaterial({ map: capital }), CONTACT),
+    granite: withTempleShading(new THREE.MeshLambertMaterial({ map: sculpture, color: "#a8857c" }), CONTACT),
+    statue: withTempleShading(new THREE.MeshLambertMaterial({ map: sculpture, color: "#e6c896" }), CONTACT),
+    ceiling: withTempleShading(new THREE.MeshLambertMaterial({ map: stars }), FLAT),
+    floor: withTempleShading(new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }), FLAT),
     wood: new THREE.MeshLambertMaterial({ map: sculpture, color: "#5a3e28" }),
     trunk: new THREE.MeshLambertMaterial({ map: sculpture, color: "#4a3523" }),
     frond: new THREE.MeshLambertMaterial({ map: frond, alphaTest: 0.45, side: THREE.DoubleSide }),

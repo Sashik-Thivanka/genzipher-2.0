@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ATMO } from "./air";
+import { LAMP, LAMP_GLSL, LAMP_UNIFORMS_GLSL } from "./lamp";
 
 /**
  * Small shader extensions on three's own Lambert material (so lights, fog
@@ -340,26 +341,36 @@ export function createPoolMaterial(color: THREE.ColorRepresentation, strength: n
 }
 
 /**
- * Contact shading for architecture and sculpture: stone darkens toward the
- * ground it stands on and, indoors, toward the ceiling it carries. A cheap
- * stand-in for ambient occlusion (no AO pass, a few ALU per pixel) that keeps
- * the firelit interior in chiaroscuro and grounds every wall and column.
- * Ceiling heights follow the corridor and hall in layout.ts.
+ * Shading for architecture and sculpture:
+ *
+ * - contact shading (optional): stone darkens toward the ground it stands on
+ *   and, indoors, toward the ceiling it carries. A cheap stand-in for ambient
+ *   occlusion that keeps the firelit interior in chiaroscuro. Ceiling heights
+ *   follow the corridor and hall in layout.ts.
+ * - the visitor's lamp: a shader-only light (see lamp.ts) that rakes across
+ *   carvings wherever the visitor points.
  */
-export function withContactShade<T extends THREE.Material>(mat: T) {
+export function withTempleShading<T extends THREE.Material>(mat: T, opts: { contact: boolean }) {
   mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, LAMP);
     withWorldPosition(shader);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <color_fragment>",
-      `#include <color_fragment>
-      {
-        vec3 w = vGzWorld;
-        float ground = mix(0.5, 1.0, smoothstep(0.0, 2.6, w.y));
-        float ceil = w.z < -43.5 && w.z > -110.0 ? 12.4 : (w.z <= -110.0 && w.z > -152.0 ? 17.2 : 1e4);
-        float roof = mix(0.62, 1.0, smoothstep(0.0, 3.0, ceil - w.y));
-        diffuseColor.rgb *= ground * roof;
-      }`,
-    );
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${LAMP_UNIFORMS_GLSL}`);
+    if (opts.contact) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        {
+          vec3 w = vGzWorld;
+          float ground = mix(0.5, 1.0, smoothstep(0.0, 2.6, w.y));
+          float ceil = w.z < -43.5 && w.z > -110.0 ? 12.4 : (w.z <= -110.0 && w.z > -152.0 ? 17.2 : 1e4);
+          float roof = mix(0.62, 1.0, smoothstep(0.0, 3.0, ceil - w.y));
+          diffuseColor.rgb *= ground * roof;
+        }`,
+      );
+    }
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${LAMP_GLSL}\n#include <opaque_fragment>`);
   };
+  // Contact shading changes the program; the lamp alone does not need a separate key.
+  mat.customProgramCacheKey = () => `gzTemple:${opts.contact ? 1 : 0}`;
   return mat;
 }

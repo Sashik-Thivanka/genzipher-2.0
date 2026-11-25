@@ -1,0 +1,37 @@
+import { describe, expect, test } from "bun:test";
+import * as THREE from "three";
+import { CORRIDOR, HALL } from "./layout";
+import { AISLE, lampDistance, roomAt } from "./lamp";
+
+const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+describe("roomAt", () => {
+  test("finds the corridor and the hall, and nothing outside", () => {
+    expect(roomAt(-70)?.max.y).toBe(CORRIDOR.height);
+    expect(roomAt(-130)?.max.y).toBe(HALL.height);
+    expect(roomAt(20)).toBeNull();
+    expect(roomAt(-170)).toBeNull();
+  });
+});
+
+describe("lampDistance", () => {
+  const corridor = roomAt(-70);
+
+  test("floats the lamp just short of the colonnade the ray meets", () => {
+    // From the corridor's centre line straight at the left columns' faces.
+    expect(lampDistance(v(0, 4, -70), v(-1, 0, 0), corridor)).toBeCloseTo(Math.max(1.5, AISLE.corridor - 1.4), 6);
+    expect(AISLE.corridor).toBeLessThan(CORRIDOR.columnX);
+  });
+
+  test("uses the nearest surface when the ray points into a corner", () => {
+    const dir = v(-1, -1, 0).normalize();
+    // The aisle side (3.9 m across) is met before the floor (4 m below).
+    expect(lampDistance(v(0, 4, -70), dir, corridor)).toBeCloseTo(AISLE.corridor * Math.SQRT2 - 1.4, 6);
+  });
+
+  test("clamps to the range it can light", () => {
+    expect(lampDistance(v(0, 4, -70), v(0, 0, -1), corridor)).toBe(9);
+    expect(lampDistance(v(3.8, 4, -70), v(1, 0, 0), corridor)).toBe(1.5);
+    expect(lampDistance(v(0, 4, 20), v(0, 0, -1), null)).toBe(9);
+  });
+});
