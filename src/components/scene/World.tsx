@@ -47,12 +47,12 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
         toneMappingExposure: 1.05,
       }}
       camera={{ fov: first.fov, near: 0.3, far: 2600, position: [...first.p] }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, scene }) => {
         gl.setClearColor("#050c1f");
         // The world is static: shadows re-render only when the key light moves (see Atmosphere).
         gl.shadowMap.autoUpdate = false;
         // Development only: lets perf scripts read draw calls and triangles.
-        if (process.env.NODE_ENV !== "production") (window as unknown as { __gzRenderer: unknown }).__gzRenderer = gl;
+        if (process.env.NODE_ENV !== "production") Object.assign(window, { __gzRenderer: gl, __gzScene: scene });
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
           onLost();
@@ -74,6 +74,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     loadTextureFonts()
       .then(() => createMaterials(quality))
       .then((m) => {
+        performance.mark("gz:textures-ready");
         made = m;
         if (alive) setMaterials(m);
         else disposeMaterials(m);

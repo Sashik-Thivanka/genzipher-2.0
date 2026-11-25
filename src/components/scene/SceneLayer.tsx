@@ -35,7 +35,10 @@ export function SceneLayer() {
     }
 
     // Let the page paint and hydrate before WebGL starts competing for the main thread.
-    const start = () => setTier(detectTier());
+    const start = () => {
+      performance.mark("gz:scene-start");
+      setTier(detectTier());
+    };
     // Safari has no requestIdleCallback; fall back to a short timeout.
     const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
     if (idle) {
@@ -59,8 +62,9 @@ export function SceneLayer() {
             instant={shot !== null}
             onReady={() => {
               setReady(true);
-              // Lets automated checks wait for the first live frame.
+              // Lets automated checks wait for the first live frame, and time it.
               document.documentElement.dataset.scene = "ready";
+              performance.mark("gz:scene-ready");
             }}
             onLost={() => {
               setReady(false);
