@@ -1,26 +1,141 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
+/*
+ * GenZipher 2.0 — palette from the research doc ("Palette and type").
+ * Gold is the only accent: actions, active state and progress. Everything
+ * else is lapis night and the warm papyrus/sandstone family.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --night: #050c1f;
+  --lapis: #0b1a3a;
+  --gold: #d4a73a;
+  --sandstone: #c9a46b;
+  --papyrus: #f1e6c8;
+  --carnelian: #b23a2a;
+
+  --shell-pad: clamp(1.25rem, 5vw, 5rem);
+  --header-h: 4.5rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-night: var(--night);
+  --color-lapis: var(--lapis);
+  --color-gold: var(--gold);
+  --color-sandstone: var(--sandstone);
+  --color-papyrus: var(--papyrus);
+  --color-carnelian: var(--carnelian);
+
+  --font-display: var(--font-cinzel);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-glyph: var(--font-hieroglyphs);
+
+  /* One easing for every entrance: strong ease-out, never ease-in. */
+  --ease-glide: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--night);
+    scrollbar-color: color-mix(in oklab, var(--gold) 45%, transparent) var(--night);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--night);
+    color: var(--papyrus);
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--gold);
+    color: var(--night);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
+  }
+
+  /* Anchor jumps land below the fixed header. */
+  [id] {
+    scroll-margin-top: var(--header-h);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Page column: one max width and side padding for every section. */
+  .shell {
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: var(--shell-pad);
+  }
+
+  /* Small technical label above headings and on metadata. */
+  .label {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .display {
+    font-family: var(--font-cinzel), serif;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Latin in Cinzel; hieroglyphs fall through to Noto per glyph. */
+  .decode {
+    font-family: var(--font-cinzel), var(--font-hieroglyphs), serif;
+  }
+  .decode:not([data-decoding]) > .decode-overlay {
+    visibility: hidden;
+  }
+  .decode[data-decoding] > .decode-real {
+    color: transparent;
+  }
+
+  /*
+   * Hero intro: an inline head script adds .js-motion before first paint
+   * (motion allowed), so the intro never flashes in and out. If the bundle
+   * never runs, the fallback animation shows it anyway after 2.5s. The hero
+   * adds .intro-ready the moment GSAP takes over.
+   */
+  .js-motion:not(.intro-ready) [data-intro] {
+    opacity: 0;
+    animation: intro-fallback 0.6s var(--ease-glide) 2.5s forwards;
+  }
+}
+
+@keyframes intro-fallback {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
