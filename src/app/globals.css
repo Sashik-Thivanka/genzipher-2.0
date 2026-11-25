@@ -100,6 +100,38 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /*
+   * Scrims keep text legible over the live scene without boxing it in glass.
+   * Phones get an even veil (text spans the width); wide screens darken only
+   * the side the text sits on, leaving the scene open on the other.
+   */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgb(5 12 31 / 0.62) 18%,
+      rgb(5 12 31 / 0.62) 82%,
+      transparent 100%
+    );
+  }
+  @media (min-width: 64rem) {
+    .scrim-left {
+      background: linear-gradient(90deg, rgb(5 12 31 / 0.78) 0%, rgb(5 12 31 / 0.5) 38%, transparent 66%);
+    }
+    .scrim-right {
+      background: linear-gradient(270deg, rgb(5 12 31 / 0.78) 0%, rgb(5 12 31 / 0.5) 38%, transparent 66%);
+    }
+    .scrim-center {
+      background: radial-gradient(ellipse 70% 60% at 50% 55%, rgb(5 12 31 / 0.66) 0%, rgb(5 12 31 / 0.25) 60%, transparent 85%);
+    }
+    .scrim-bottom {
+      background: linear-gradient(0deg, rgb(5 12 31 / 0.85) 0%, rgb(5 12 31 / 0.45) 42%, transparent 70%);
+    }
+  }
+
   /* Latin in Cinzel; hieroglyphs fall through to Noto per glyph. */
   .decode {
     font-family: var(--font-cinzel), var(--font-hieroglyphs), serif;
@@ -120,6 +152,15 @@
   .js-motion:not(.intro-ready) [data-intro] {
     opacity: 0;
     animation: intro-fallback 0.6s var(--ease-glide) 2.5s forwards;
+  }
+}
+
+@keyframes descend {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(270%);
   }
 }
 
