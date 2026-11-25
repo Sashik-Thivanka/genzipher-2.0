@@ -32,7 +32,7 @@ export const SHOTS: readonly Shot[] = [
   { p: [0, 3.8, -74], t: [0, 4.6, -112], fov: 54, back: 6 }, // 3 inside the corridor of gates
   { p: [-3, 5.6, -112], t: [-9, 6.6, -134], fov: 56, back: 3, tTall: [-2, 6.6, -134] }, // 4 entering the Hall of Ma'at, scale to the right
   { p: [-9, 4.6, -125], t: [-4.2, 6.2, -136], fov: 50, back: 5, tTall: [-1.5, 6, -135] }, // 5 at the scale, right of the podium
-  { p: [6.5, 6.4, -127], t: [-2, 7, -152], fov: 52, back: 4 }, // 6 past the scale toward the east door
+  { p: [4.5, 6.4, -126.5], t: [-2, 7, -152], fov: 52, back: 4 }, // 6 past the scale toward the east door
   { p: [0, 3.4, -161], t: [0, 15, -420], fov: 52, back: 2 }, // 7 through the door at first light
   { p: [0, 15, -174], t: [0, 34, -520], fov: 50, back: 2 }, // 8 sunrise over the pyramids
 ];
@@ -46,7 +46,7 @@ export const HALL = { zStart: -110, zEnd: -152, halfW: 22, height: 17.2, oculus:
 export const HALL_COLUMN_X = [-16.5, -10.5, 10.5, 16.5] as const;
 export const HALL_COLUMN_Z = [-116, -123, -130, -137, -144] as const;
 export const SCALE = { x: 0, z: -134.5 } as const;
-export const EAST_DOOR = { z: -152, halfW: 4, height: 13 } as const;
+export const EAST_DOOR = { z: -152, halfW: 5.5, height: 13 } as const;
 
 /** Distant pyramids: [x, z, base radius (corner), height]. */
 export const PYRAMIDS: readonly (readonly [number, number, number, number])[] = [
@@ -80,8 +80,8 @@ export const TORCHES: readonly Vec3[] = [
   [20.9, 7, -132],
   [-20.9, 7, -146],
   [20.9, 7, -146],
-  [-5.6, 6.4, -150.6],
-  [5.6, 6.4, -150.6],
+  [-7.1, 6.4, -150.6],
+  [7.1, 6.4, -150.6],
 ];
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

@@ -179,10 +179,10 @@ function WingedSuns() {
         <planeGeometry args={[6.2, 1.16]} />
       </mesh>
       <mesh position={[0, 15.1, HALL.zEnd + 0.02]} material={mat}>
-        <planeGeometry args={[6.4, 1.2]} />
+        <planeGeometry args={[8.6, 1.6]} />
       </mesh>
       <mesh position={[0, 15.1, HALL.zEnd - 1.02]} rotation={[0, Math.PI, 0]} material={mat}>
-        <planeGeometry args={[6.4, 1.2]} />
+        <planeGeometry args={[8.6, 1.6]} />
       </mesh>
     </group>
   );
