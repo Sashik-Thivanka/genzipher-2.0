@@ -1,27 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Cinzel,
-  Geist,
-  Geist_Mono,
-  Noto_Sans_Egyptian_Hieroglyphs,
-} from "next/font/google";
+import { Cinzel, Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { site } from "@/content/site";
 import "./globals.css";
 
 const cinzel = Cinzel({
   variable: "--font-cinzel",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "600",
 });
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-const hieroglyphs = Noto_Sans_Egyptian_Hieroglyphs({
+/** Noto Sans Egyptian Hieroglyphs (OFL), cut down to the signs the site uses: `bun run fonts`. */
+const hieroglyphs = localFont({
+  src: "../fonts/hieroglyphs-subset.woff2",
   variable: "--font-hieroglyphs",
-  subsets: ["egyptian-hieroglyphs"],
   weight: "400",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
