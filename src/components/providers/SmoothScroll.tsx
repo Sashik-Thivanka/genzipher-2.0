@@ -20,6 +20,13 @@ export function scrollToTarget(target: string | number, opts: { immediate?: bool
   window.scrollTo({ top, behavior: opts.immediate || prefersReducedMotion() ? "auto" : "smooth" });
 }
 
+/** Freeze page scrolling (e.g. under the mobile menu) and release it again. */
+export function setScrollLocked(locked: boolean) {
+  document.documentElement.style.overflow = locked ? "hidden" : "";
+  if (locked) lenis?.stop();
+  else lenis?.start();
+}
+
 /**
  * One clock for the whole page: GSAP's ticker drives Lenis, then maps the
  * scroll offset to journey progress. The 3D scene renders from the same
