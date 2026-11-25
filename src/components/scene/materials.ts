@@ -1,40 +1,70 @@
 import * as THREE from "three";
 import type { Quality } from "@/lib/quality";
-import { floorTexture, glowTexture, reliefTexture, starCeilingTexture } from "./textures";
+import {
+  capitalTexture,
+  corniceTexture,
+  floorTexture,
+  frondTexture,
+  glowTexture,
+  moonTexture,
+  reliefTextures,
+  sculptureTexture,
+  skyTexture,
+  starCeilingTexture,
+} from "./textures";
+
+/** Wait a frame: texture painting is split up so it never blocks scrolling for long. */
+const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 /**
- * The world's few materials, created once and shared. Lambert for stone and
- * sand (cheap, matte, right for sandstone); Phong only where metal must
- * catch light. Bump maps reuse the colour textures, so they cost no memory.
+ * The world's materials, created once and shared. Lambert for stone, sand
+ * and sculpture (cheap, matte, right for sandstone and granite); Phong only
+ * where metal must catch light. Height maps exist on the high tier only.
  */
-export function createMaterials(q: Quality) {
-  const relief = reliefTexture(q.textureSize, "wall");
-  const frieze = reliefTexture(q.textureSize, "frieze");
-  const stars = starCeilingTexture(q.textureSize / 2);
-  const floor = floorTexture(q.textureSize / 2);
+export async function createMaterials(q: Quality) {
+  const size = q.textureSize;
+  const wall = reliefTextures(size, "wall", q.bump);
+  await frame();
+  const frieze = reliefTextures(size, "frieze", q.bump);
+  await frame();
+  const cornice = corniceTexture(size / 2);
+  const capital = capitalTexture(size / 2);
+  const sculpture = sculptureTexture(size / 2);
+  await frame();
+  const floor = floorTexture(size / 2);
+  const stars = starCeilingTexture(size / 2);
+  await frame();
+  const sky = skyTexture(size);
+  const moon = moonTexture();
+  const frond = frondTexture();
   const glow = glowTexture();
 
-  const stone = new THREE.MeshLambertMaterial({ map: relief, color: "#f3e2c2" });
-  const friezeStone = new THREE.MeshLambertMaterial({ map: frieze, color: "#f3e2c2" });
-  if (q.bump) {
-    stone.bumpMap = relief;
-    stone.bumpScale = 1.4;
-    friezeStone.bumpMap = frieze;
-    friezeStone.bumpScale = 1.6;
+  const stone = new THREE.MeshLambertMaterial({ map: wall.map, color: "#f4e4c6" });
+  const friezeStone = new THREE.MeshLambertMaterial({ map: frieze.map, color: "#f4e4c6" });
+  if (wall.height && frieze.height) {
+    stone.bumpMap = wall.height;
+    stone.bumpScale = 2.2;
+    friezeStone.bumpMap = frieze.height;
+    friezeStone.bumpScale = 2.4;
   }
+
+  const textures = [wall.map, wall.height, frieze.map, frieze.height, cornice, capital, sculpture, floor, stars, sky, moon, frond, glow].filter(
+    (t): t is THREE.CanvasTexture => t !== null,
+  );
 
   return {
     stone,
     frieze: friezeStone,
+    painted: new THREE.MeshLambertMaterial({ map: cornice }),
+    capital: new THREE.MeshLambertMaterial({ map: capital }),
+    granite: new THREE.MeshLambertMaterial({ map: sculpture, color: "#c4877a" }),
+    statue: new THREE.MeshLambertMaterial({ map: sculpture, color: "#e6c896" }),
     ceiling: new THREE.MeshLambertMaterial({ map: stars }),
-    floor: new THREE.MeshLambertMaterial({ map: floor, color: "#d8c3a2" }),
-    plain: new THREE.MeshLambertMaterial({ color: "#c49d68" }),
-    gold: new THREE.MeshPhongMaterial({
-      color: "#c9982c",
-      specular: "#ffe7a8",
-      shininess: 70,
-      emissive: "#3b2405",
-    }),
+    floor: new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }),
+    wood: new THREE.MeshLambertMaterial({ map: sculpture, color: "#5a3e28" }),
+    trunk: new THREE.MeshLambertMaterial({ map: sculpture, color: "#4a3523" }),
+    frond: new THREE.MeshLambertMaterial({ map: frond, alphaTest: 0.45, side: THREE.DoubleSide }),
+    gold: new THREE.MeshPhongMaterial({ color: "#c9982c", specular: "#ffe7a8", shininess: 70, emissive: "#3b2405" }),
     carnelian: new THREE.MeshPhongMaterial({
       color: "#a8301f",
       specular: "#ffb39a",
@@ -42,14 +72,18 @@ export function createMaterials(q: Quality) {
       emissive: "#2a0603",
       flatShading: true,
     }),
+    sky,
+    moon,
     glow,
-    textures: [relief, frieze, stars, floor, glow],
+    textures,
   };
 }
 
-export type Materials = ReturnType<typeof createMaterials>;
+export type Materials = Awaited<ReturnType<typeof createMaterials>>;
 
 export function disposeMaterials(m: Materials) {
   m.textures.forEach((t) => t.dispose());
-  [m.stone, m.frieze, m.ceiling, m.floor, m.plain, m.gold, m.carnelian].forEach((mat) => mat.dispose());
+  Object.values(m).forEach((v) => {
+    if (v instanceof THREE.Material) v.dispose();
+  });
 }
