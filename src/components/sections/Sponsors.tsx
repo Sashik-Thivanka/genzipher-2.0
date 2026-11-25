@@ -3,7 +3,7 @@ import { CartoucheLink } from "@/components/ui/CartoucheLink";
 import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-const COLS = { 1: "sm:grid-cols-1", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" } as Record<number, string>;
+const COLS = { 1: "grid-cols-1", 3: "grid-cols-3", 4: "grid-cols-2 lg:grid-cols-4" } as Record<number, string>;
 
 /** Chapter 6: past the scale, toward the east door. Patrons, or the slots waiting for them. */
 export function Sponsors() {
@@ -23,7 +23,7 @@ export function Sponsors() {
               return (
                 <section key={tier.name} data-reveal aria-label={tier.name}>
                   <h3 className="label text-gold">{tier.name}</h3>
-                  <ul className={`mt-4 grid grid-cols-2 gap-3 ${COLS[slots] ?? "sm:grid-cols-3"}`}>
+                  <ul className={`mt-4 grid gap-3 ${COLS[slots] ?? "grid-cols-2 sm:grid-cols-3"}`}>
                     {tier.sponsors.length
                       ? tier.sponsors.map((s) => (
                           <li key={s.name} className="grid aspect-[5/2] place-items-center border border-gold/20 bg-night/60 p-4">
@@ -39,15 +39,16 @@ export function Sponsors() {
                       : Array.from({ length: slots }, (_, i) => (
                           <li
                             key={i}
-                            className={`grid place-items-center border border-dashed border-gold/25 bg-night/45 p-4 ${
-                              slots === 1 ? "col-span-2 aspect-[5/1] sm:col-span-1" : "aspect-[5/2]"
+                            className={`grid place-items-center border border-dashed border-gold/25 bg-night/45 p-3 ${
+                              slots === 1 ? "aspect-[5/1]" : "aspect-[5/2]"
                             }`}
                           >
                             <span className="flex items-center gap-2.5 text-sandstone/75">
                               <span aria-hidden className="font-glyph text-xl leading-none text-gold/45">
                                 𓍷
                               </span>
-                              <span className="label text-[0.625rem]">Open slot</span>
+                              <span className="label hidden text-[0.625rem] sm:inline">Open slot</span>
+                              <span className="sr-only sm:hidden">Open slot</span>
                             </span>
                           </li>
                         ))}
