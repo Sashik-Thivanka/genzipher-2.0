@@ -69,7 +69,7 @@ export async function createMaterials(q: Quality) {
     frieze: friezeStone,
     painted: new THREE.MeshLambertMaterial({ map: cornice }),
     capital: new THREE.MeshLambertMaterial({ map: capital }),
-    granite: new THREE.MeshLambertMaterial({ map: sculpture, color: "#c4877a" }),
+    granite: new THREE.MeshLambertMaterial({ map: sculpture, color: "#a8857c" }),
     statue: new THREE.MeshLambertMaterial({ map: sculpture, color: "#e6c896" }),
     ceiling: new THREE.MeshLambertMaterial({ map: stars }),
     floor: new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }),
