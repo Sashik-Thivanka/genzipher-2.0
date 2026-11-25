@@ -62,9 +62,28 @@ function finish(c: HTMLCanvasElement, opts: { repeat?: boolean; srgb?: boolean }
 type RGB = readonly [number, number, number];
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
+/** A tile of random grain, drawn as a repeating pattern: per-pixel texture at GPU cost. */
+let grainTile: HTMLCanvasElement | null = null;
+function grainPattern(ctx: CanvasRenderingContext2D) {
+  if (!grainTile) {
+    const { c, ctx: g } = canvas(128, 128);
+    const img = g.createImageData(128, 128);
+    const rand = rng(5150);
+    for (let i = 0; i < 128 * 128; i++) {
+      const v = rand() * 255;
+      img.data.set([v, v, v, 255], i * 4);
+    }
+    g.putImageData(img, 0, 0);
+    grainTile = c;
+  }
+  return ctx.createPattern(grainTile, "repeat")!;
+}
+
 /**
  * Fill a canvas from two noise fields: `base` blends between two colours,
- * `stain` darkens in broad patches, plus per-pixel grain.
+ * `stain` darkens in broad patches, plus grain. The fields are smooth, so
+ * large canvases compute them at half resolution and let the canvas scale
+ * them up; the grain then restores per-pixel detail.
  */
 function paintField(
   ctx: CanvasRenderingContext2D,
@@ -75,22 +94,34 @@ function paintField(
   light: RGB,
   opts: { cells?: number; stain?: number; grain?: number } = {},
 ) {
-  const base = fbmField(w, h, seed, opts.cells ?? 6, 5, 0.55);
-  const stain = fbmField(w, h, seed + 101, 3, 3, 0.5);
-  const rand = rng(seed + 7);
-  const img = ctx.createImageData(w, h);
+  const k2 = w > 512 ? 2 : 1;
+  const fw = w / k2;
+  const fh = h / k2;
+  const base = fbmField(fw, fh, seed, opts.cells ?? 6, 5, 0.55);
+  const stain = fbmField(fw, fh, seed + 101, 3, 3, 0.5);
+  const target = k2 === 1 ? { c: ctx.canvas, ctx } : canvas(fw, fh);
+  const img = target.ctx.createImageData(fw, fh);
   const s = opts.stain ?? 0.22;
-  const g = opts.grain ?? 14;
-  for (let i = 0; i < w * h; i++) {
+  for (let i = 0; i < fw * fh; i++) {
     const k = Math.min(1, Math.max(0, (base[i] - 0.2) * 1.6));
     const shade = 1 - s * Math.max(0, stain[i] - 0.45) * 2;
-    const n = (rand() - 0.5) * g;
-    img.data[i * 4] = (dark[0] + (light[0] - dark[0]) * k) * shade + n;
-    img.data[i * 4 + 1] = (dark[1] + (light[1] - dark[1]) * k) * shade + n;
-    img.data[i * 4 + 2] = (dark[2] + (light[2] - dark[2]) * k) * shade + n;
+    img.data[i * 4] = (dark[0] + (light[0] - dark[0]) * k) * shade;
+    img.data[i * 4 + 1] = (dark[1] + (light[1] - dark[1]) * k) * shade;
+    img.data[i * 4 + 2] = (dark[2] + (light[2] - dark[2]) * k) * shade;
     img.data[i * 4 + 3] = 255;
   }
-  ctx.putImageData(img, 0, 0);
+  target.ctx.putImageData(img, 0, 0);
+  if (k2 !== 1) {
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(target.c, 0, 0, w, h);
+  }
+  // Grain: light and dark specks in equal measure, centred on the stone colour.
+  ctx.save();
+  ctx.globalAlpha = ((opts.grain ?? 14) / 255) * 1.6;
+  ctx.globalCompositeOperation = "overlay";
+  ctx.fillStyle = grainPattern(ctx);
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------ stone walls */
@@ -182,11 +213,14 @@ function layoutRelief(size: number, variant: "wall" | "frieze"): ReliefLayout {
   return { size, blocks, streaks, chips, bands, dividers, marks, frieze, dado };
 }
 
-function drawMarks(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "color" | "height") {
+/** Sunken reliefs, drawn in chunks so a frame never waits on thousands of glyphs at once. */
+function* drawMarks(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "color" | "height") {
   const font = fonts().glyph;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  let n = 0;
   for (const g of L.marks) {
+    if (++n % 700 === 0) yield;
     ctx.font = `${g.size}px ${font}`;
     const d = Math.max(1, g.size * 0.035);
     if (mode === "height") {
@@ -208,19 +242,23 @@ function drawMarks(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "color"
   }
 }
 
-function paintRelief(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "color" | "height", seed: number) {
+function* paintRelief(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "color" | "height", seed: number) {
   const { size } = L;
   const m = size / 8;
   if (mode === "color") paintField(ctx, size, size, seed, hex("#9a7246"), hex("#d6b27b"), { cells: 5 });
   else {
-    const f = fbmField(size, size, seed, 8, 4);
-    const img = ctx.createImageData(size, size);
-    for (let i = 0; i < size * size; i++) {
+    const half = size / 2;
+    const f = fbmField(half, half, seed, 8, 4);
+    const tmp = canvas(half, half);
+    const img = tmp.ctx.createImageData(half, half);
+    for (let i = 0; i < half * half; i++) {
       const v = 150 + f[i] * 60;
       img.data.set([v, v, v, 255], i * 4);
     }
-    ctx.putImageData(img, 0, 0);
+    tmp.ctx.putImageData(img, 0, 0);
+    ctx.drawImage(tmp.c, 0, 0, size, size);
   }
+  yield;
 
   // Ashlar: each block a slightly different stone, joints cut and lit.
   for (const b of L.blocks) {
@@ -293,19 +331,25 @@ function paintRelief(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "colo
     });
   }
 
-  drawMarks(ctx, L, mode);
+  yield;
+  yield* drawMarks(ctx, L, mode);
 }
 
-/** Carved sandstone wall (or the hall's frieze) and its matching height map. One tile = 8 m. */
-export function reliefTextures(size: number, variant: "wall" | "frieze", withHeight: boolean) {
+/**
+ * Carved sandstone wall (or the hall's frieze) and its matching height map.
+ * One tile = 8 m. A generator: it yields between stages so the caller can
+ * spread the work over several frames.
+ */
+export function* reliefTextures(size: number, variant: "wall" | "frieze", withHeight: boolean) {
   const L = layoutRelief(size, variant);
   const seed = variant === "wall" ? 17 : 23;
   const color = canvas(size, size);
-  paintRelief(color.ctx, L, "color", seed);
+  yield* paintRelief(color.ctx, L, "color", seed);
   let height: THREE.CanvasTexture | null = null;
   if (withHeight) {
+    yield;
     const h = canvas(size, size);
-    paintRelief(h.ctx, L, "height", seed);
+    yield* paintRelief(h.ctx, L, "height", seed);
     height = finish(h.c, { repeat: true, srgb: false });
   }
   return { map: finish(color.c, { repeat: true }), height };

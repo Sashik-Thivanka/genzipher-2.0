@@ -14,7 +14,17 @@ import {
 } from "./textures";
 
 /** Wait a frame: texture painting is split up so it never blocks scrolling for long. */
-const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+export const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+/** Run a painter generator, one stage per frame. */
+async function staged<T>(gen: Generator<void, T, void>) {
+  let step = gen.next();
+  while (!step.done) {
+    await frame();
+    step = gen.next();
+  }
+  return step.value;
+}
 
 /**
  * The world's materials, created once and shared. Lambert for stone, sand
@@ -23,18 +33,20 @@ const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
  */
 export async function createMaterials(q: Quality) {
   const size = q.textureSize;
-  const wall = reliefTextures(size, "wall", q.bump);
+  const wall = await staged(reliefTextures(size, "wall", q.bump));
   await frame();
-  const frieze = reliefTextures(size, "frieze", q.bump);
+  const frieze = await staged(reliefTextures(size, "frieze", q.bump));
   await frame();
   const cornice = corniceTexture(size / 2);
   const capital = capitalTexture(size / 2);
+  await frame();
   const sculpture = sculptureTexture(size / 2);
   await frame();
   const floor = floorTexture(size / 2);
+  await frame();
   const stars = starCeilingTexture(size / 2);
   await frame();
-  const sky = skyTexture(size);
+  const sky = skyTexture(size / 2);
   const moon = moonTexture();
   const frond = frondTexture();
   const glow = glowTexture();
