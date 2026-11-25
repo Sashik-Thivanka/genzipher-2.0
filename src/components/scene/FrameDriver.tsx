@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import type { Quality } from "@/lib/quality";
+import { patchAtmosphere } from "./air";
 import { frame } from "./materials";
 import { rig } from "./rig";
 
@@ -97,6 +98,7 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
     };
 
     (async () => {
+      patchAtmosphere(scene);
       try {
         await gl.compileAsync(scene, camera);
       } catch {

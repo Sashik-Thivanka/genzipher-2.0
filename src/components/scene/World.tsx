@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { QUALITY, type Quality } from "@/lib/quality";
 import { Atmosphere } from "./Atmosphere";
+import { installAtmosphere } from "./air";
 import { Beams } from "./Beams";
 import { CameraRig } from "./CameraRig";
 import { Desert } from "./Desert";
@@ -25,6 +26,9 @@ type Props = {
   onReady: () => void;
   onLost: () => void;
 };
+
+// Swap three's fog for the aerial-perspective atmosphere before anything compiles.
+installAtmosphere();
 
 /**
  * The live world: one fixed canvas behind the page. Loaded only on the

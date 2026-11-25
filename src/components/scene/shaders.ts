@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ATMO } from "./air";
 
 /**
  * Small shader extensions on three's own Lambert material (so lights, fog
@@ -54,11 +55,15 @@ export function createSandMaterial() {
         `#include <normal_fragment_maps>
         {
           float dist = length(vGzWorld - cameraPosition);
-          float warp = sin(gzP.x * 0.043 + sin(gzP.y * 0.031) * 2.0) * 2.4 + sin(gzP.y * 0.057 + gzP.x * 0.011) * 1.4;
+          // Ripples curve around the dunes: the phase is bent by two slow swirls.
+          float warp = sin(gzP.x * 0.043 + sin(gzP.y * 0.031) * 2.0) * 3.4 + sin(gzP.y * 0.057 + gzP.x * 0.011) * 2.2
+            + sin(gzP.x * 0.17 + gzP.y * 0.09) * 0.6;
           vec2 dirA = vec2(0.86, 0.51);
           // Ripple strength wanders across the dunes so the pattern never reads as stripes.
           float gzPatch = 0.35 + 0.65 * smoothstep(-0.4, 0.8, sin(gzP.x * 0.013 + gzP.y * 0.021) * sin(gzP.y * 0.017 - gzP.x * 0.009 + 1.3));
-          float a = cos(dot(gzP, dirA) * 2.3 + warp) * 0.17 * gzPatch * (1.0 - smoothstep(30.0, 180.0, dist));
+          // Asymmetric profile (gentle windward slope, steep lee face) like real wind ripples.
+          float ph = dot(gzP, dirA) * 2.3 + warp;
+          float a = (cos(ph) + 0.55 * cos(2.0 * ph)) * 0.13 * gzPatch * (1.0 - smoothstep(30.0, 180.0, dist));
           vec2 dirB = vec2(0.55, 0.83);
           float b = cos(dot(gzP, dirB) * 6.8 + warp * 1.7) * 0.07 * gzPatch * (1.0 - smoothstep(8.0, 48.0, dist));
           vec3 bumpW = vec3(dirA.x * a + dirB.x * b, 0.0, dirA.y * a + dirB.y * b);
@@ -120,21 +125,25 @@ export function createPyramidMaterial(casingFrom: number) {
 export function createWaterMaterial() {
   return new THREE.ShaderMaterial({
     fog: true,
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      {
-        uTime: { value: 0 },
-        uTop: { value: new THREE.Color() },
-        uHorizon: { value: new THREE.Color() },
-        uSunDir: { value: new THREE.Vector3(0, 0.2, -1) },
-        uMoonDir: { value: new THREE.Vector3(0, 0.3, -1) },
-        uDawn: { value: 0 },
-      },
-    ]),
+    uniforms: {
+      ...THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        {
+          uTime: { value: 0 },
+          uTop: { value: new THREE.Color() },
+          uHorizon: { value: new THREE.Color() },
+          uSunDir: { value: new THREE.Vector3(0, 0.2, -1) },
+          uMoonDir: { value: new THREE.Vector3(0, 0.3, -1) },
+          uDawn: { value: 0 },
+        },
+      ]),
+      ...ATMO,
+    },
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
       #include <fog_pars_vertex>
       void main() {
+        vec3 transformed = position;
         vec4 w = modelMatrix * vec4(position, 1.0);
         vWorld = w.xyz;
         vec4 mvPosition = viewMatrix * w;
@@ -226,7 +235,10 @@ export function createPennantMaterial() {
   return new THREE.ShaderMaterial({
     fog: true,
     side: THREE.DoubleSide,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
+    uniforms: {
+      ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
+      ...ATMO,
+    },
     vertexShader: /* glsl */ `
       attribute float aAlong;
       attribute float aPhase;
@@ -242,6 +254,7 @@ export function createPennantMaterial() {
         p.y += -aAlong * aAlong * 0.6 + sin(aAlong * 4.0 - uTime * 2.1 + aPhase) * 0.12 * aAlong;
         vColor = color;
         vShade = 0.72 + 0.28 * cos(aAlong * 7.0 - uTime * 3.2 + aPhase);
+        vec3 transformed = p;
         vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -324,4 +337,29 @@ export function createPoolMaterial(color: THREE.ColorRepresentation, strength: n
       }
     `,
   });
+}
+
+/**
+ * Contact shading for architecture and sculpture: stone darkens toward the
+ * ground it stands on and, indoors, toward the ceiling it carries. A cheap
+ * stand-in for ambient occlusion (no AO pass, a few ALU per pixel) that keeps
+ * the firelit interior in chiaroscuro and grounds every wall and column.
+ * Ceiling heights follow the corridor and hall in layout.ts.
+ */
+export function withContactShade<T extends THREE.Material>(mat: T) {
+  mat.onBeforeCompile = (shader) => {
+    withWorldPosition(shader);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      {
+        vec3 w = vGzWorld;
+        float ground = mix(0.5, 1.0, smoothstep(0.0, 2.6, w.y));
+        float ceil = w.z < -43.5 && w.z > -110.0 ? 12.4 : (w.z <= -110.0 && w.z > -152.0 ? 17.2 : 1e4);
+        float roof = mix(0.62, 1.0, smoothstep(0.0, 3.0, ceil - w.y));
+        diffuseColor.rgb *= ground * roof;
+      }`,
+    );
+  };
+  return mat;
 }

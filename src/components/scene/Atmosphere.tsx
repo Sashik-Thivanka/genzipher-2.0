@@ -3,24 +3,29 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { ATMO, sunColorForElevation } from "./air";
 import { rig } from "./rig";
 import { MOON_DIR, SKY, sunDirAt } from "./Sky";
 
-const INSIDE_FOG = new THREE.Color("#120a05");
+const INSIDE_HAZE = new THREE.Color("#140a04");
 const MOON = new THREE.Color("#9fb8ff");
-const SUN = new THREE.Color("#ffa35c");
 const HEMI_NIGHT_SKY = new THREE.Color("#3d5aa6");
 const HEMI_DAWN_SKY = new THREE.Color("#ffbf8f");
 const HEMI_GROUND = new THREE.Color("#4a3018");
+const NIGHT_MIST = new THREE.Color("#22386e");
+const DAWN_MIST = new THREE.Color("#f0b08a");
+const AMBER = new THREE.Color(1.0, 0.62, 0.4);
 
 type Props = { shadows: boolean };
 
 /**
- * Fog, the key light and exposure follow the journey. At night the moon is
- * the key: it stands behind the temple, so stone and sculpture are rimmed in
- * cold light, shadows run long toward the visitor, and the braziers' fire
- * warms the faces in front. Inside, firelight and moonbeams only. At dawn the
- * low sun backlights the pyramids across the Nile.
+ * The air and the two big lights follow the journey. At night the moon is
+ * the key: it stands behind the temple, so stone is rimmed in cold light,
+ * shadows run toward the visitor, the haze glows around the moon and a thin
+ * mist lies in the dune hollows. Inside: warm, dark, still air; firelight and
+ * moonbeams only. At dawn the low sun, its colour set by the air mass it
+ * shines through, backlights the pyramids and sets the haze and the river
+ * mist alight.
  *
  * Shadows (high tier) come from one directional shadow map that re-renders
  * only when the light actually moves (the dawn transition), never per frame.
@@ -28,14 +33,24 @@ type Props = { shadows: boolean };
 export function Atmosphere({ shadows }: Props) {
   const scene = useThree((s) => s.scene);
   const gl = useThree((s) => s.gl);
-  const fog = useMemo(() => new THREE.FogExp2(SKY.nightHorizon.clone(), 0.0016), []);
   const target = useMemo(() => new THREE.Object3D(), []);
   const key = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
-  const tmp = useMemo(() => ({ dir: new THREE.Vector3(), sun: new THREE.Vector3(), last: new THREE.Vector3(), at: -1 }), []);
+  const tmp = useMemo(
+    () => ({
+      dir: new THREE.Vector3(),
+      sun: new THREE.Vector3(),
+      sunColor: new THREE.Color(),
+      inside: new THREE.Vector3(0.026, 1e4, 0),
+      last: new THREE.Vector3(),
+      at: -1,
+    }),
+    [],
+  );
 
   useEffect(() => {
-    scene.fog = fog;
+    // Only defines USE_FOG for the materials; the atmosphere chunk ignores its values.
+    scene.fog = new THREE.Fog(0xffffff, 1, 2);
     scene.background = null;
     target.position.set(0, 0, -200);
     scene.add(target);
@@ -43,21 +58,39 @@ export function Atmosphere({ shadows }: Props) {
       scene.fog = null;
       scene.remove(target);
     };
-  }, [scene, fog, target]);
+  }, [scene, target]);
 
   useFrame(() => {
     const { inside, dawn } = rig;
     const outside = 1 - inside;
+    const night = 1 - dawn;
 
-    fog.color.copy(SKY.nightHorizon).lerp(SKY.dawnHorizon, dawn * 0.75).lerp(INSIDE_FOG, inside);
-    fog.density = 0.0016 * outside * (1 - dawn * 0.35) + 0.03 * inside;
+    // The sun's colour from its elevation: deep amber at the horizon, golden higher up.
+    sunDirAt(dawn, tmp.sun);
+    sunColorForElevation((Math.asin(THREE.MathUtils.clamp(tmp.sun.y, -1, 1)) * 180) / Math.PI, tmp.sunColor);
+
+    // Air: haze and mist, and the light they scatter.
+    const A = ATMO;
+    A.gzLightDir.value.copy(MOON_DIR).lerp(tmp.sun, dawn).normalize();
+    // Scattered sunlight reads amber, not yellow: a pure sun colour added after
+    // tone mapping turns greenish against the rose sky.
+    A.gzLightColor.value
+      .copy(MOON)
+      .multiplyScalar(0.3 * night)
+      .lerp(tmp.sunColor.clone().multiply(AMBER), dawn)
+      .multiplyScalar(outside);
+    A.gzHaze.value.set(0.0017 * night + 0.0012 * dawn, 160, 0).lerp(tmp.inside, inside);
+    A.gzHazeColor.value.copy(SKY.nightHorizon).lerp(SKY.dawnHorizon, dawn * 0.85).lerp(INSIDE_HAZE, inside);
+    A.gzMist.value.set((0.007 * night + 0.016 * dawn) * outside, 3.5 + 1.5 * night, -1.8);
+    A.gzMistColor.value.copy(NIGHT_MIST).lerp(DAWN_MIST, dawn);
+    A.gzMie.value.set(0.76, 0.45 + 0.2 * dawn, 0.6 + 0.25 * dawn);
 
     const l = key.current;
     if (l) {
-      tmp.dir.copy(MOON_DIR).lerp(sunDirAt(dawn, tmp.sun), dawn).normalize();
+      tmp.dir.copy(MOON_DIR).lerp(tmp.sun, dawn).normalize();
       l.position.copy(target.position).addScaledVector(tmp.dir, 700);
-      l.color.copy(MOON).lerp(SUN, dawn);
-      l.intensity = (2.4 + dawn * 2.2) * (shadows ? 0.35 + 0.65 * outside : 0.06 + 0.94 * outside);
+      l.color.copy(MOON).lerp(tmp.sunColor, dawn);
+      l.intensity = (2.4 + dawn * 2.4) * (shadows ? 0.35 + 0.65 * outside : 0.06 + 0.94 * outside);
       if (shadows && (tmp.at < 0 || (tmp.dir.angleTo(tmp.last) > 0.004 && rig.time - tmp.at > 0.2))) {
         gl.shadowMap.needsUpdate = true;
         tmp.last.copy(tmp.dir);
@@ -67,10 +100,10 @@ export function Atmosphere({ shadows }: Props) {
     if (hemi.current) {
       hemi.current.color.copy(HEMI_NIGHT_SKY).lerp(HEMI_DAWN_SKY, dawn);
       hemi.current.groundColor.copy(HEMI_GROUND);
-      hemi.current.intensity = (1.1 + dawn * 1.0) * (0.1 + 0.9 * outside);
+      // Indoors the fill all but disappears: firelight and moonbeams carry the scene.
+      hemi.current.intensity = (1.1 + dawn * 1.0) * (0.06 + 0.94 * outside);
     }
-    // A touch more exposure in the firelit interior; a touch less in the glare of dawn.
-    gl.toneMappingExposure = (1.05 + 0.25 * inside) * (1 - 0.08 * dawn);
+    gl.toneMappingExposure = (1.05 + 0.3 * inside) * (1 - 0.08 * dawn);
   });
 
   return (
