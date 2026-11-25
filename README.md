@@ -77,6 +77,11 @@ How it stays light:
   shaders compile in parallel; textures upload one per frame; the scene mounts one part per frame.
 - There is no post-processing. Torches share a small pool of point lights that follows the camera. High-tier
   shadows come from one shadow map that re-renders only while the light moves.
+- The visitor's lamp is a light that exists only in the stone shaders: inside the temple it floats just short of
+  the surface the pointer aims at (the centre of the view on touch screens). It has no shadow and needs no extra
+  three.js light.
+- In the corridor, each timeline gate is also a camera waypoint. The camera reaches gate N, and its torches
+  light, exactly as phase N opens on the page.
 - A governor lowers the resolution when frames run long. On the low tier, ambient motion drops to 30 fps once
   the camera settles.
 - `prefers-reduced-motion`: there is no smooth scroll, the camera cuts between shots behind a short fade, and all
