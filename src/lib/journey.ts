@@ -86,5 +86,15 @@ export function updateJourney(scrollY: number) {
   }
 }
 
-/** Scroll offset of a chapter's composed shot (for review screenshots and jumps). */
-export const anchorFor = (index: number) => journey.anchors[clamp(index, 0, journey.anchors.length - 1)] ?? 0;
+/** Inverse of progressFor: the scroll offset where progress equals `p` (fractions allowed). */
+export function scrollForProgress(p: number, anchors: number[]): number {
+  if (!anchors.length) return 0;
+  const last = anchors.length - 1;
+  const c = clamp(p, 0, last);
+  const i = Math.min(Math.floor(c), Math.max(0, last - 1));
+  if (last === 0) return anchors[0];
+  return anchors[i] + (anchors[i + 1] - anchors[i]) * (c - i);
+}
+
+/** Scroll offset for a journey progress on the live page (review screenshots, jumps). */
+export const anchorFor = (progress: number) => scrollForProgress(progress, journey.anchors);

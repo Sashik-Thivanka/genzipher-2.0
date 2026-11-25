@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { activeChapter, computeAnchors, progressFor } from "./journey";
+import { activeChapter, computeAnchors, progressFor, scrollForProgress } from "./journey";
 
 const VIEWPORT = 800;
 
@@ -65,5 +65,20 @@ describe("activeChapter", () => {
     expect(activeChapter(1.5, 4)).toBe(2);
     expect(activeChapter(7, 4)).toBe(3);
     expect(activeChapter(-1, 4)).toBe(0);
+  });
+});
+
+describe("scrollForProgress", () => {
+  const anchors = [0, 1000, 1500, 3000];
+
+  test("inverts progressFor, fractions included", () => {
+    for (const y of [0, 250, 1000, 1250, 2999, 3000]) {
+      expect(scrollForProgress(progressFor(y, anchors), anchors)).toBeCloseTo(y, 6);
+    }
+  });
+
+  test("clamps outside the journey", () => {
+    expect(scrollForProgress(-2, anchors)).toBe(0);
+    expect(scrollForProgress(9, anchors)).toBe(3000);
   });
 });
