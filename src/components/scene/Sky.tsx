@@ -192,9 +192,17 @@ export function Sky({ stars, dpr, glow, sky, moon: moonMap }: Props) {
       }),
     [glow],
   );
-  // Untone-mapped so the disc is the brightest thing in the sky, not a grey coin on its own glow.
+  // Additive and untone-mapped: the disc can only brighten its own glow, never sit in it as a grey coin.
   const sunMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: "#fff6e4", fog: false, transparent: true, toneMapped: false }),
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#fff6e4",
+        fog: false,
+        transparent: true,
+        toneMapped: false,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
     [],
   );
   const sunHaloMat = useMemo(
