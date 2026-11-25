@@ -1,0 +1,45 @@
+import { describe, expect, test } from "bun:test";
+import { chapters } from "@/content/site";
+import { aspectFix, GATE_Z, SHOTS, smooth, TORCHES, zones } from "./layout";
+
+test("there is one camera shot per chapter", () => {
+  expect(SHOTS).toHaveLength(chapters.length);
+});
+
+test("there is one gate per timeline phase, each lit by two torches", async () => {
+  const { site } = await import("@/content/site");
+  expect(GATE_Z).toHaveLength(site.timeline.phases.length);
+  for (const z of GATE_Z) expect(TORCHES.filter((t) => t[2] === z + 1.1)).toHaveLength(2);
+});
+
+describe("zones", () => {
+  test("night in the desert, inside the temple mid-journey, dawn at the end", () => {
+    expect(zones(0)).toEqual({ inside: 0, dawn: 0, night: 1 });
+    expect(zones(4.5).inside).toBe(1);
+    expect(zones(4.5).dawn).toBe(0);
+    expect(zones(8).inside).toBe(0);
+    expect(zones(8).dawn).toBe(1);
+  });
+
+  test("changes smoothly", () => {
+    for (let p = 0; p < 8; p += 0.05) {
+      const a = zones(p);
+      const b = zones(p + 0.05);
+      expect(Math.abs(a.inside - b.inside)).toBeLessThan(0.2);
+      expect(Math.abs(a.dawn - b.dawn)).toBeLessThan(0.2);
+    }
+  });
+});
+
+describe("aspectFix", () => {
+  test("is 0 on landscape and 1 on an upright phone", () => {
+    expect(aspectFix(16 / 9)).toBe(0);
+    expect(aspectFix(390 / 844)).toBe(1);
+  });
+});
+
+test("smooth clamps and eases", () => {
+  expect(smooth(0, 1, -1)).toBe(0);
+  expect(smooth(0, 1, 0.5)).toBe(0.5);
+  expect(smooth(0, 1, 2)).toBe(1);
+});
