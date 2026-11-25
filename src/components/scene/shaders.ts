@@ -1,0 +1,327 @@
+import * as THREE from "three";
+
+/**
+ * Small shader extensions on three's own Lambert material (so lights, fog
+ * and shadows keep working) plus a few bespoke materials. Everything here is
+ * a handful of ALU per pixel: detail comes from maths, not textures.
+ */
+
+const WORLD_VARYING_VERTEX = [
+  "#include <common>",
+  "varying vec3 vGzWorld;",
+];
+const HASH = /* glsl */ `
+  float gzHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+`;
+
+function withWorldPosition(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", WORLD_VARYING_VERTEX.join("\n"))
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vGzWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+      #else
+        vGzWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      #endif`,
+    );
+  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vGzWorld;\n${HASH}`);
+}
+
+/**
+ * Desert sand: two sets of wind ripples bent across the dunes (a bump in the
+ * lighting, fading with distance so it never shimmers), broad colour drift,
+ * and grains that glint at the moon or the sun as the camera moves.
+ */
+export function createSandMaterial() {
+  const uniforms = { uGlint: { value: new THREE.Color(0, 0, 0) } };
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    withWorldPosition(shader);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uGlint;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec2 gzP = vGzWorld.xz;
+        float gzDrift = 0.5 + 0.25 * sin(gzP.x * 0.021 + sin(gzP.y * 0.017) * 2.0) + 0.25 * sin(gzP.y * 0.027 + sin(gzP.x * 0.011) * 1.6);
+        diffuseColor.rgb *= 0.86 + 0.24 * gzDrift;`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        {
+          float dist = length(vGzWorld - cameraPosition);
+          float warp = sin(gzP.x * 0.043 + sin(gzP.y * 0.031) * 2.0) * 2.4 + sin(gzP.y * 0.057 + gzP.x * 0.011) * 1.4;
+          vec2 dirA = vec2(0.86, 0.51);
+          // Ripple strength wanders across the dunes so the pattern never reads as stripes.
+          float gzPatch = 0.35 + 0.65 * smoothstep(-0.4, 0.8, sin(gzP.x * 0.013 + gzP.y * 0.021) * sin(gzP.y * 0.017 - gzP.x * 0.009 + 1.3));
+          float a = cos(dot(gzP, dirA) * 2.3 + warp) * 0.17 * gzPatch * (1.0 - smoothstep(30.0, 180.0, dist));
+          vec2 dirB = vec2(0.55, 0.83);
+          float b = cos(dot(gzP, dirB) * 6.8 + warp * 1.7) * 0.07 * gzPatch * (1.0 - smoothstep(8.0, 48.0, dist));
+          vec3 bumpW = vec3(dirA.x * a + dirB.x * b, 0.0, dirA.y * a + dirB.y * b);
+          normal = normalize(normal - (viewMatrix * vec4(bumpW, 0.0)).xyz);
+        }`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `{
+          float dist = length(vGzWorld - cameraPosition);
+          vec2 cell = floor(gzP * 40.0);
+          vec3 v = normalize(cameraPosition - vGzWorld);
+          float twinkle = gzHash(cell + floor(v.xz * 60.0));
+          float g = step(0.9975, gzHash(cell)) * step(0.5, twinkle) * (1.0 - smoothstep(3.0, 26.0, dist));
+          outgoingLight += uGlint * g;
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  return { mat, uniforms };
+}
+
+/**
+ * Pyramid stone: 1.4 m courses with staggered joints close up, weathered
+ * bands from afar, and the surviving pale casing near the summit.
+ */
+export function createPyramidMaterial(casingFrom: number) {
+  const mat = new THREE.MeshLambertMaterial({ color: "#d3ad74", flatShading: true });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uCasing = { value: casingFrom };
+    withWorldPosition(shader);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uCasing;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        {
+          float dist = length(vGzWorld - cameraPosition);
+          float y = vGzWorld.y;
+          float near = 1.0 - smoothstep(140.0, 380.0, dist);
+          float row = floor(y / 1.4);
+          float c = fract(y / 1.4);
+          float joint = smoothstep(0.0, 0.09, c) * smoothstep(1.0, 0.88, c);
+          float along = (vGzWorld.x + vGzWorld.z) / 2.6 + gzHash(vec2(row, 3.0));
+          float b = fract(along);
+          float vjoint = smoothstep(0.0, 0.05, b) * smoothstep(1.0, 0.95, b);
+          float tint = 0.86 + 0.26 * gzHash(vec2(row, floor(along)));
+          float far = 0.9 + 0.1 * sin(y * 0.31 + sin((vGzWorld.x - vGzWorld.z) * 0.04) * 2.0);
+          diffuseColor.rgb *= mix(far, tint * mix(0.58, 1.0, joint * vjoint), near);
+          float cap = smoothstep(uCasing - 5.0, uCasing + 2.0, y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.87, 0.72), cap * 0.7);
+        }`,
+      );
+  };
+  return mat;
+}
+
+/** Reflects the sky gradient, the moon and a glittering path under the rising sun. */
+export function createWaterMaterial() {
+  return new THREE.ShaderMaterial({
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        uTime: { value: 0 },
+        uTop: { value: new THREE.Color() },
+        uHorizon: { value: new THREE.Color() },
+        uSunDir: { value: new THREE.Vector3(0, 0.2, -1) },
+        uMoonDir: { value: new THREE.Vector3(0, 0.3, -1) },
+        uDawn: { value: 0 },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      varying vec3 vWorld;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vWorld = w.xyz;
+        vec4 mvPosition = viewMatrix * w;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uTop;
+      uniform vec3 uHorizon;
+      uniform vec3 uSunDir;
+      uniform vec3 uMoonDir;
+      uniform float uDawn;
+      varying vec3 vWorld;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 v = normalize(vWorld - cameraPosition);
+        vec2 p = vWorld.xz;
+        float t = uTime;
+        // Five wave trains crossing at odd angles: chop, not stripes. Fine waves fade with distance.
+        float fine = 1.0 - smoothstep(60.0, 260.0, length(vWorld - cameraPosition));
+        vec2 grad = vec2(0.0);
+        grad += normalize(vec2(1.0, 0.22)) * 0.025 * cos(dot(p, normalize(vec2(1.0, 0.22))) * 0.21 + t * 0.6);
+        grad += normalize(vec2(0.3, 1.0)) * 0.022 * cos(dot(p, normalize(vec2(0.3, 1.0))) * 0.37 - t * 0.8);
+        grad += normalize(vec2(-0.7, 0.6)) * 0.019 * cos(dot(p, normalize(vec2(-0.7, 0.6))) * 0.63 + t * 1.1);
+        grad += normalize(vec2(0.8, -0.5)) * 0.016 * fine * cos(dot(p, normalize(vec2(0.8, -0.5))) * 1.1 - t * 1.5);
+        grad += normalize(vec2(-0.2, -1.0)) * 0.015 * fine * cos(dot(p, normalize(vec2(-0.2, -1.0))) * 1.9 + t * 2.1);
+        vec3 n = normalize(vec3(-grad.x, 1.0, -grad.y));
+        vec3 r = reflect(v, n);
+        float h = clamp(r.y, 0.0, 1.0);
+        vec3 sky = mix(uHorizon, uTop, pow(smoothstep(0.0, 0.6, h), 0.55));
+        float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 5.0);
+        vec3 col = mix(vec3(0.015, 0.04, 0.05), sky, fres);
+        col += vec3(1.0, 0.72, 0.42) * pow(max(dot(r, uSunDir), 0.0), 180.0) * 7.0 * uDawn;
+        col += vec3(0.75, 0.82, 1.0) * pow(max(dot(r, uMoonDir), 0.0), 380.0) * 2.5 * (1.0 - uDawn);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * The far horizon: two rings of mesa cliffs. Unlit and unfogged; their
+ * colour is set per frame so they read as layered silhouettes at night and
+ * catch rose light at dawn. `aFar` (0 near ring, 1 far ring) and `aLit`
+ * (0 foot, 1 rim) shade each vertex.
+ */
+export function createHorizonMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uNear: { value: new THREE.Color() },
+      uFar: { value: new THREE.Color() },
+      uRim: { value: new THREE.Color() },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aFar;
+      attribute float aLit;
+      varying float vFar;
+      varying float vLit;
+      void main() {
+        vFar = aFar;
+        vLit = aLit;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uNear;
+      uniform vec3 uFar;
+      uniform vec3 uRim;
+      varying float vFar;
+      varying float vLit;
+      void main() {
+        vec3 col = mix(uNear, uFar, vFar);
+        col += uRim * pow(vLit, 6.0);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/** Pennants: streamers that ripple along their length in the wind. Lit by a per-frame tint. */
+export function createPennantMaterial() {
+  return new THREE.ShaderMaterial({
+    fog: true,
+    side: THREE.DoubleSide,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) } }]),
+    vertexShader: /* glsl */ `
+      attribute float aAlong;
+      attribute float aPhase;
+      attribute vec3 color;
+      uniform float uTime;
+      varying vec3 vColor;
+      varying float vShade;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 p = position;
+        float w = sin(aAlong * 7.0 - uTime * 3.2 + aPhase) * aAlong;
+        p.z += w * 0.55;
+        p.y += -aAlong * aAlong * 0.6 + sin(aAlong * 4.0 - uTime * 2.1 + aPhase) * 0.12 * aAlong;
+        vColor = color;
+        vShade = 0.72 + 0.28 * cos(aAlong * 7.0 - uTime * 3.2 + aPhase);
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uLight;
+      varying vec3 vColor;
+      varying float vShade;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main() {
+        gl_FragColor = vec4(vColor * uLight * vShade, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * A shaft of light: additive, fading at both ends and toward its edges, with
+ * slow drifting dust. `uv.y` runs along the beam, `uv.x` across it.
+ */
+export function createBeamMaterial(color: THREE.ColorRepresentation, strength: number) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uStrength: { value: strength }, uOn: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform float uStrength;
+      uniform float uOn;
+      varying vec2 vUv;
+      void main() {
+        float along = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+        float across = smoothstep(0.0, 0.35, vUv.x) * smoothstep(1.0, 0.65, vUv.x);
+        float dust = 0.7 + 0.3 * sin(vUv.y * 38.0 - uTime * 0.6 + sin(vUv.x * 9.0) * 2.0);
+        float a = along * across * dust * uStrength * uOn;
+        gl_FragColor = vec4(uColor * a, a);
+      }
+    `,
+  });
+}
+
+/** A soft pool of light on the floor where a beam lands. */
+export function createPoolMaterial(color: THREE.ColorRepresentation, strength: number) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uColor: { value: new THREE.Color(color) }, uStrength: { value: strength }, uOn: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uStrength;
+      uniform float uOn;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float a = smoothstep(1.0, 0.2, length(p)) * uStrength * uOn;
+        gl_FragColor = vec4(uColor * a, a);
+      }
+    `,
+  });
+}
