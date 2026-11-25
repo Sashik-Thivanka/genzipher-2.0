@@ -104,10 +104,10 @@
   .decode {
     font-family: var(--font-cinzel), var(--font-hieroglyphs), serif;
   }
-  .decode:not([data-decoding]) > .decode-overlay {
+  .decode:not([data-decoding]) .decode-overlay {
     visibility: hidden;
   }
-  .decode[data-decoding] > .decode-real {
+  .decode[data-decoding] .decode-real {
     color: transparent;
   }
 
