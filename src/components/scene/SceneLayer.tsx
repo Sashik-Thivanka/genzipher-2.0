@@ -1,0 +1,108 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "@/lib/gsap";
+import { anchorFor, journey, measureJourney, subscribeActive } from "@/lib/journey";
+import { detectTier, type Tier } from "@/lib/quality";
+import { scrollToTarget } from "@/components/providers/SmoothScroll";
+import { rig } from "./rig";
+import { ScenePoster } from "./ScenePoster";
+
+// three.js is the heaviest part of the page: load it only on the client, after first paint.
+const World = dynamic(() => import("./World"), { ssr: false });
+
+/**
+ * The fixed backdrop: the painted poster first, then the live world fading
+ * in over it once its first frame is drawn. Owns the quality decision, the
+ * WebGL fallback and, with reduced motion, the fade-through-dark cuts.
+ */
+export function SceneLayer() {
+  const still = useReducedMotion();
+  const [tier, setTier] = useState<Tier | null>(null);
+  const [ready, setReady] = useState(false);
+  // ?shot=N jumps straight to chapter N's composed shot (for review screenshots).
+  const [shot] = useState(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("shot"),
+  );
+
+  useEffect(() => {
+    if (shot !== null) {
+      requestAnimationFrame(() => {
+        measureJourney();
+        scrollToTarget(anchorFor(Number(shot) || 0), { immediate: true });
+      });
+    }
+
+    // Let the page paint and hydrate before WebGL starts competing for the main thread.
+    const start = () => setTier(detectTier());
+    // Safari has no requestIdleCallback; fall back to a short timeout.
+    const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
+    if (idle) {
+      const id = idle(start, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(start, 400);
+    return () => window.clearTimeout(id);
+  }, [shot]);
+
+  const live = tier !== null && tier !== "off";
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night">
+      <ScenePoster className={`transition-opacity duration-[1400ms] ${ready ? "opacity-0" : "opacity-100"}`} />
+      {live ? (
+        <div className={`absolute inset-0 transition-opacity duration-[1400ms] ${ready ? "opacity-100" : "opacity-0"}`}>
+          <World
+            tier={tier}
+            still={still}
+            instant={shot !== null}
+            onReady={() => {
+              setReady(true);
+              // Lets automated checks wait for the first live frame.
+              document.documentElement.dataset.scene = "ready";
+            }}
+            onLost={() => {
+              setReady(false);
+              setTier("off");
+              document.documentElement.dataset.scene = "lost";
+            }}
+          />
+        </div>
+      ) : null}
+      {live && still ? <CutOverlay /> : null}
+      {/* Vignette and a fixed film grain: static layers, no blend modes. */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_90%_at_50%_45%,transparent_55%,rgb(3_8_22/0.6)_100%)]" />
+      <div className="grain absolute inset-0 opacity-[0.06]" />
+    </div>
+  );
+}
+
+/**
+ * Reduced motion: instead of flying between shots, the view dips to dark,
+ * the camera cuts to the new chapter's shot, and the view returns.
+ */
+function CutOverlay() {
+  const veil = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let timer = 0;
+    rig.shot = journey.active;
+    const unsubscribe = subscribeActive(() => {
+      const el = veil.current;
+      if (!el) return;
+      el.style.opacity = "1";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        rig.shot = journey.active;
+        timer = window.setTimeout(() => {
+          el.style.opacity = "0";
+        }, 120);
+      }, 260);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return <div ref={veil} className="cut-veil absolute inset-0 bg-night opacity-0" />;
+}

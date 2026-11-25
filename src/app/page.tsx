@@ -2,6 +2,7 @@ import { ChapterRail } from "@/components/layout/ChapterRail";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
+import { SceneLayer } from "@/components/scene/SceneLayer";
 import { AboutCssl } from "@/components/sections/AboutCssl";
 import { Finale } from "@/components/sections/Finale";
 import { Hero } from "@/components/sections/Hero";
@@ -22,6 +23,7 @@ export default function Home() {
         Skip to content
       </a>
       <SmoothScroll />
+      <SceneLayer />
       <SiteHeader />
       <ChapterRail />
       <main id="main" className="relative">

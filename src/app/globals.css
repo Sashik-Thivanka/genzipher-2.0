@@ -43,8 +43,8 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* No body background: it would paint over the fixed scene layer (z-index -10). */
   body {
-    background: var(--night);
     color: var(--papyrus);
     text-rendering: optimizeLegibility;
   }
@@ -106,29 +106,34 @@
    * the side the text sits on, leaving the scene open on the other.
    */
   .scrim {
+    --scrim-rgb: 5 12 31;
     position: absolute;
     inset: 0;
     pointer-events: none;
     background: linear-gradient(
       180deg,
       transparent 0%,
-      rgb(5 12 31 / 0.62) 18%,
-      rgb(5 12 31 / 0.62) 82%,
+      rgb(var(--scrim-rgb) / 0.62) 18%,
+      rgb(var(--scrim-rgb) / 0.62) 82%,
       transparent 100%
     );
   }
+  /* At dawn a navy veil over the sunrise turns it grey-green; use warm dark instead. */
+  .scrim-warm {
+    --scrim-rgb: 30 16 9;
+  }
   @media (min-width: 64rem) {
     .scrim-left {
-      background: linear-gradient(90deg, rgb(5 12 31 / 0.78) 0%, rgb(5 12 31 / 0.5) 38%, transparent 66%);
+      background: linear-gradient(90deg, rgb(var(--scrim-rgb) / 0.78) 0%, rgb(var(--scrim-rgb) / 0.5) 38%, transparent 66%);
     }
     .scrim-right {
-      background: linear-gradient(270deg, rgb(5 12 31 / 0.78) 0%, rgb(5 12 31 / 0.5) 38%, transparent 66%);
+      background: linear-gradient(270deg, rgb(var(--scrim-rgb) / 0.78) 0%, rgb(var(--scrim-rgb) / 0.5) 38%, transparent 66%);
     }
     .scrim-center {
-      background: radial-gradient(ellipse 70% 60% at 50% 55%, rgb(5 12 31 / 0.66) 0%, rgb(5 12 31 / 0.25) 60%, transparent 85%);
+      background: radial-gradient(ellipse 70% 60% at 50% 55%, rgb(var(--scrim-rgb) / 0.66) 0%, rgb(var(--scrim-rgb) / 0.25) 60%, transparent 85%);
     }
     .scrim-bottom {
-      background: linear-gradient(0deg, rgb(5 12 31 / 0.85) 0%, rgb(5 12 31 / 0.45) 42%, transparent 70%);
+      background: linear-gradient(0deg, rgb(var(--scrim-rgb) / 0.85) 0%, rgb(var(--scrim-rgb) / 0.45) 42%, transparent 70%);
     }
   }
 
@@ -170,6 +175,12 @@
   }
 }
 
+/* Static film grain for the scene backdrop (an SVG noise tile, rasterised once). */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -179,4 +190,9 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Reduced-motion cuts are a cross-fade, not motion: keep their fade. */
+.cut-veil {
+  transition: opacity 240ms linear !important;
 }
