@@ -23,12 +23,20 @@ const hieroglyphs = localFont({
 });
 
 export const metadata: Metadata = {
-  title: `${site.event.name} — ${site.event.tagline}`,
+  // Share images need absolute URLs. Vercel supplies the address itself; elsewhere set SITE_URL.
+  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
+  title: `${site.event.name} · ${site.event.tagline}`,
   description: site.event.description,
   openGraph: {
     title: site.event.name,
     description: site.event.description,
     type: "website",
+  },
+  // The share image itself is src/app/opengraph-image.jpg (and twitter-image.jpg), a frame of the hero.
+  twitter: {
+    card: "summary_large_image",
+    title: site.event.name,
+    description: site.event.description,
   },
 };
 
