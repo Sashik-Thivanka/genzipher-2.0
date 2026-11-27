@@ -10,9 +10,14 @@ import { Wordmark } from "./Wordmark";
 /** Chapters worth a header link (the hero and finale have the logo and CTA). */
 const NAV = chapters.filter((c) => ["hackathon", "timeline", "prizes", "sponsors", "team"].includes(c.id));
 
+/**
+ * The header floats in the scene: no panel, the haze below it (.haze-top)
+ * thins the text that rises underneath. On phones the call to action joins
+ * it once the hero's own button has scrolled away.
+ */
 export function SiteHeader() {
   const active = useActiveChapter();
-  const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -21,7 +26,7 @@ export function SiteHeader() {
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setScrolled(window.scrollY > 32));
+      frame = requestAnimationFrame(() => setPastHero(window.scrollY > window.innerHeight * 0.55));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -47,14 +52,10 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color] duration-300 ${
-        scrolled || open ? "border-b border-gold/12 bg-night/88" : "border-b border-transparent"
-      }`}
-    >
+    <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color] duration-300 ${open ? "bg-night" : ""}`}>
       <div className="shell flex h-(--header-h) items-center justify-between gap-6">
         <a href="#top" className="shrink-0" aria-label={`${site.event.name}, back to top`}>
-          <Wordmark />
+          <Wordmark compact={pastHero && !open} />
         </a>
 
         <nav aria-label="Sections" className="hidden lg:block">
@@ -76,9 +77,9 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           {/* A wrapper owns visibility: the cartouche's own inline-flex would beat `hidden`. */}
-          <span className="hidden sm:block">
+          <span className={pastHero && !open ? "hidden min-[360px]:block" : "hidden sm:block"}>
             <RegisterCta size="sm" />
           </span>
           <button
@@ -87,9 +88,9 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="site-menu"
             onClick={() => setOpen((v) => !v)}
-            className="label flex h-10 items-center gap-3 text-papyrus lg:hidden"
+            className="label flex h-11 min-w-11 items-center justify-center gap-3 text-papyrus lg:hidden"
           >
-            <span>{open ? "Close" : "Menu"}</span>
+            <span className="max-sm:sr-only">{open ? "Close" : "Menu"}</span>
             <span aria-hidden className="relative block h-3 w-5">
               <span
                 className={`absolute left-0 h-px w-full bg-current transition-transform duration-200 ${open ? "top-1.5 rotate-45" : "top-0.5"}`}

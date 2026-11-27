@@ -1,14 +1,19 @@
 /**
  * Scroll → journey progress.
  *
- * Each chapter (a `[data-chapter]` section) is one composed camera shot. Its
+ * Each chapter (a `[data-chapter]` section) composes one camera shot. Its
  * anchor is the scroll offset where the section's centre meets the
  * viewport's centre (clamped to the page); the first chapter anchors at 0.
  * Past the last anchor (the footer) progress holds at the final shot.
- * Progress is a fractional chapter index: 2.5 means halfway between the third
- * and fourth shots. The 3D camera, the chapter rail and the atmosphere all
- * read from this one store.
+ *
+ * Two units live here. Chapter progress (2.5 = halfway between the third and
+ * fourth chapters) drives the rail and header. Camera progress counts shots
+ * along the camera path, which has more shots than there are chapters
+ * (CHAPTER_SHOTS maps one to the other). The 3D camera, the scene lighting
+ * and the page's light all read camera progress from this one store.
  */
+import { CHAPTER_SHOTS } from "@/components/scene/layout";
+
 
 export type SectionBox = { top: number; height: number };
 
@@ -46,12 +51,14 @@ export const GATE_LINE = 0.62;
 export type Knot = { y: number; p: number };
 
 /**
- * Merge chapter anchors with extra waypoints (scroll offset → progress) into
- * one increasing curve. Chapter knots that fall inside the waypoints'
- * progress range are dropped, so the waypoints alone shape that stretch.
+ * Merge chapter anchors with extra waypoints (scroll offset → camera
+ * progress) into one increasing curve. Chapter i lands on camera shot
+ * `shots[i]` (its index when no map is given). Chapter knots that fall inside
+ * the waypoints' progress range are dropped, so the waypoints alone shape
+ * that stretch.
  */
-export function buildKnots(anchors: number[], waypoints: Knot[]): Knot[] {
-  const chapter = anchors.map((y, p) => ({ y, p }));
+export function buildKnots(anchors: number[], waypoints: Knot[], shots: readonly number[] = []): Knot[] {
+  const chapter = anchors.map((y, i) => ({ y, p: shots[i] ?? i }));
   if (!waypoints.length) return chapter;
   const lo = Math.min(...waypoints.map((w) => w.p));
   const hi = Math.max(...waypoints.map((w) => w.p));
@@ -89,6 +96,8 @@ export const journey = {
   knots: [{ y: 0, p: 0 }] as Knot[],
   /** Camera progress at which the camera stands before each gate (set by the 3D scene). */
   gateShots: [] as number[],
+  /** Camera shot each chapter composes. */
+  chapterShots: CHAPTER_SHOTS,
   count: 1,
   active: 0,
 };
@@ -126,7 +135,7 @@ export function measureJourney() {
     journey.gateShots.length === gates.length
       ? gates.map((el, i) => ({ y: el.getBoundingClientRect().top + scrollY - viewport * GATE_LINE, p: journey.gateShots[i] }))
       : [];
-  journey.knots = buildKnots(journey.anchors, waypoints);
+  journey.knots = buildKnots(journey.anchors, waypoints, journey.chapterShots);
   updateJourney(scrollY);
 }
 
@@ -157,7 +166,13 @@ export function scrollForProgress(p: number, anchors: number[]): number {
   return anchors[i] + (anchors[i + 1] - anchors[i]) * (c - i);
 }
 
-/** Scroll offset for a journey progress on the live page (review screenshots, jumps). */
+/** The camera shot a chapter composes (reduced motion cuts straight to it). */
+export const shotForChapter = (chapter: number) => journey.chapterShots[chapter] ?? chapter;
+
+/** Camera progress at the last chapter's shot: the end of the journey. */
+export const lastShot = () => journey.chapterShots[journey.chapterShots.length - 1] ?? journey.count - 1;
+
+/** Scroll offset for a chapter progress on the live page (review screenshots, jumps). */
 export const anchorFor = (progress: number) => scrollForProgress(progress, journey.anchors);
 
 // Development only: lets review scripts inspect anchors and knots.

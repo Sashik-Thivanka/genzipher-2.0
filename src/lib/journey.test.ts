@@ -114,3 +114,16 @@ describe("buildKnots and progressAlong", () => {
     }
   });
 });
+
+describe("buildKnots with a chapter → shot map", () => {
+  test("lands each chapter on its shot, so the camera passes unmapped shots between chapters", () => {
+    const knots = buildKnots([0, 1000, 2000], [], [0, 1, 3]);
+    expect(knots.map((k) => k.p)).toEqual([0, 1, 3]);
+    // Halfway between chapters 1 and 2 the camera is at shot 2, the one no chapter composes.
+    expect(progressAlong(1500, knots)).toBe(2);
+  });
+
+  test("falls back to the chapter index without a map", () => {
+    expect(buildKnots([0, 1000], []).map((k) => k.p)).toEqual([0, 1]);
+  });
+});

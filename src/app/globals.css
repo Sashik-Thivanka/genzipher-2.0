@@ -16,6 +16,11 @@
 
   --shell-pad: clamp(1.25rem, 5vw, 5rem);
   --header-h: 4.5rem;
+
+  /* The scene's light, rewritten every frame by lib/stage (these are the desert-at-night values). */
+  --scene-glow: 150 176 255;
+  --glow-a: 0.14;
+  --veil-rgb: 5 12 31;
 }
 
 @theme inline {
@@ -47,6 +52,12 @@
   body {
     color: var(--papyrus);
     text-rendering: optimizeLegibility;
+    /* Receding text scales past the edge for a moment; never let it widen the page. */
+    overflow-x: clip;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
@@ -79,21 +90,30 @@
     padding-inline: var(--shell-pad);
   }
 
-  /* Small technical label above headings and on metadata. */
+  /* Small technical label for metadata: modes, durations, roles. 12px is the floor. */
   .label {
     font-family: var(--font-geist-mono), ui-monospace, monospace;
-    font-size: 0.6875rem;
-    line-height: 1.2;
-    letter-spacing: 0.22em;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
   }
 
+  /* Display type catches the scene's light: moonlight outside, torchlight in the temple, sunrise at the end. */
   .display {
     font-family: var(--font-cinzel), serif;
     font-weight: 600;
     letter-spacing: 0.02em;
     line-height: 0.95;
     text-wrap: balance;
+    text-shadow: 0 0 0.55em rgb(var(--scene-glow) / var(--glow-a));
+  }
+
+  /* The chapter rail sits in the right margin on wide screens; content that reaches that edge stops short of it. */
+  @media (min-width: 80rem) {
+    .clear-rail {
+      padding-right: 7rem;
+    }
   }
 
   .tabular {
@@ -101,51 +121,134 @@
   }
 
   /*
-   * Scrims keep text legible over the live scene without boxing it in glass.
+   * The veil keeps text legible over the live scene. It is one fixed layer,
+   * like a lens, not a band per section: lib/stage weights each kind by how
+   * much of its section is on screen and tints it with the scene's light.
    * Phones get an even veil (text spans the width); wide screens darken only
-   * the side the text sits on, leaving the scene open on the other.
+   * the side the text sits on and leave the scene open on the other.
    */
-  .scrim {
-    --scrim-rgb: 5 12 31;
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: -5;
+    pointer-events: none;
+  }
+  .veil > * {
     position: absolute;
     inset: 0;
+  }
+  .veil-even {
+    background: rgb(var(--veil-rgb) / 0.62);
+    /* Without JS this is the only veil, at full strength. */
+    opacity: var(--veil-even, 1);
+  }
+  .veil-bottom {
+    background: linear-gradient(0deg, rgb(var(--veil-rgb) / 0.88) 0%, rgb(var(--veil-rgb) / 0.5) 45%, transparent 75%);
+    opacity: var(--veil-bottom, 0);
+  }
+  .veil-left,
+  .veil-right,
+  .veil-center {
+    display: none;
+  }
+  @media (min-width: 64rem) {
+    .stage-live .veil-even {
+      display: none;
+    }
+    .veil-left,
+    .veil-right,
+    .veil-center {
+      display: block;
+    }
+    .veil-left {
+      background: linear-gradient(90deg, rgb(var(--veil-rgb) / 0.8) 0%, rgb(var(--veil-rgb) / 0.52) 38%, transparent 66%);
+      opacity: var(--veil-left, 0);
+    }
+    .veil-right {
+      background: linear-gradient(270deg, rgb(var(--veil-rgb) / 0.8) 0%, rgb(var(--veil-rgb) / 0.52) 38%, transparent 66%);
+      opacity: var(--veil-right, 0);
+    }
+    .veil-center {
+      background: radial-gradient(ellipse 72% 64% at 50% 55%, rgb(var(--veil-rgb) / 0.7) 0%, rgb(var(--veil-rgb) / 0.3) 60%, transparent 88%);
+      opacity: var(--veil-center, 0);
+    }
+    .veil-bottom {
+      background: linear-gradient(0deg, rgb(var(--veil-rgb) / 0.85) 0%, rgb(var(--veil-rgb) / 0.45) 42%, transparent 70%);
+    }
+  }
+
+  /* Haze under the header: text thins into the dark as it rises, so the header needs no panel. */
+  .haze-top {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 30;
+    height: calc(var(--header-h) + 3rem);
     pointer-events: none;
     background: linear-gradient(
       180deg,
-      transparent 0%,
-      rgb(var(--scrim-rgb) / 0.62) 18%,
-      rgb(var(--scrim-rgb) / 0.62) 82%,
+      rgb(var(--veil-rgb) / 0.94) 0%,
+      rgb(var(--veil-rgb) / 0.78) 48%,
       transparent 100%
     );
   }
-  /* At dawn a navy veil over the sunrise turns it grey-green; use warm dark instead. */
-  .scrim-warm {
-    --scrim-rgb: 30 16 9;
+
+  /*
+   * Depth: lib/stage writes --d-in (0 → 1 rising out of the haze) and --d-out
+   * (0 → 1 passing the camera). Blocks come from far and soft, and leave
+   * larger and soft, like the world on either side of the camera. Without JS
+   * or with reduced motion neither variable is set and every block is plain.
+   */
+  [data-depth] {
+    opacity: calc(var(--d-in, 1) * (1 - var(--d-out, 0)));
+    transform: translate3d(0, calc((1 - var(--d-in, 1)) * 2rem - var(--d-out, 0) * 1.75rem), 0)
+      scale(calc(0.96 + var(--d-in, 1) * 0.04 + var(--d-out, 0) * 0.045));
+    transform-origin: 50% 60%;
   }
-  @media (min-width: 64rem) {
-    /* Side scrims fade out top and bottom so neighbouring sections never meet in a seam. */
-    .scrim {
-      mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
-    }
-    .scrim-left {
-      background: linear-gradient(90deg, rgb(var(--scrim-rgb) / 0.78) 0%, rgb(var(--scrim-rgb) / 0.5) 38%, transparent 66%);
-    }
-    .scrim-right {
-      background: linear-gradient(270deg, rgb(var(--scrim-rgb) / 0.78) 0%, rgb(var(--scrim-rgb) / 0.5) 38%, transparent 66%);
-    }
-    .scrim-center {
-      background: radial-gradient(ellipse 70% 60% at 50% 55%, rgb(var(--scrim-rgb) / 0.66) 0%, rgb(var(--scrim-rgb) / 0.25) 60%, transparent 85%);
-    }
-    .scrim-bottom {
-      background: linear-gradient(0deg, rgb(var(--scrim-rgb) / 0.85) 0%, rgb(var(--scrim-rgb) / 0.45) 42%, transparent 70%);
-      /* Text sits low in these sections: keep the veil almost to the edge. */
-      mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 94%, transparent 100%);
-    }
+  [data-depth-moving] {
+    will-change: transform, opacity;
+  }
+  /* Depth of field on capable GPUs only; phones get the cheaper fade and drift. */
+  html[data-tier="high"] [data-depth-moving] {
+    filter: blur(calc((1 - var(--d-in, 1)) * 7px + var(--d-out, 0) * 6px));
+    will-change: transform, opacity, filter;
+  }
+  html.stage-measuring [data-depth] {
+    transform: none !important;
+  }
+  /* Keyboard focus always brings a block fully into view. */
+  [data-depth]:focus-within {
+    --d-in: 1 !important;
+    --d-out: 0 !important;
+    filter: none !important;
+  }
+
+  /*
+   * The painted poster follows the journey too (Data Saver, no WebGL, or
+   * before the 3D world loads): torchlit stone inside the temple, then sunrise.
+   */
+  .poster-inside {
+    opacity: var(--inside, 0);
+    background:
+      radial-gradient(ellipse 26% 42% at 10% 52%, rgb(255 146 58 / 0.32), transparent 70%),
+      radial-gradient(ellipse 26% 42% at 90% 52%, rgb(255 146 58 / 0.32), transparent 70%),
+      radial-gradient(ellipse 9% 60% at 46% 30%, rgb(170 190 255 / 0.12), transparent 75%),
+      linear-gradient(180deg, #0c0807 0%, #1b120c 52%, #0b0706 100%);
+  }
+  .poster-dawn {
+    opacity: var(--dawn, 0);
+    background:
+      radial-gradient(circle at 50% 70%, rgb(255 236 186) 0 1.6%, rgb(255 196 120 / 0.55) 2.4%, transparent 24%),
+      linear-gradient(180deg, #1d1630 0%, #6a3a3c 38%, #d9824e 62%, #f3b46a 70%, #2b1a12 71%, #140b07 100%);
   }
 
   /* Latin in Cinzel; hieroglyphs fall through to Noto per glyph. */
   .decode {
     font-family: var(--font-cinzel), var(--font-hieroglyphs), serif;
+  }
+  /* Each word is an inline-block, which would inherit a heading's first-line indent. */
+  .decode span {
+    text-indent: 0;
   }
   .decode:not([data-decoding]) .decode-overlay {
     visibility: hidden;
@@ -185,6 +288,19 @@
 .grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
+}
+
+/* Paper has no scroll: print every block plainly. */
+@media print {
+  [data-depth] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .veil,
+  .haze-top {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

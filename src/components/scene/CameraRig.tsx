@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { journey, setGateShots } from "@/lib/journey";
+import { journey, setGateShots, shotForChapter } from "@/lib/journey";
 import { rig } from "./rig";
 import { aspectFix, GATE_STANDOFF, GATE_Z, SHOTS, smooth, zones } from "./layout";
 
@@ -24,7 +24,7 @@ type Props = {
 };
 
 /**
- * Drives the camera along one continuous path through the nine shots.
+ * Drives the camera along one continuous path through the shots.
  * Scroll sets the target progress; the rig eases toward it, so wheel ticks
  * and flicks become a glide. Adds a slow opening dolly, a little pointer
  * parallax on desktop, and steps back on tall screens so subjects stay in
@@ -65,7 +65,7 @@ export function CameraRig({ still, instant }: Props) {
 
   useEffect(() => {
     rig.still = still;
-    if (still) rig.shot = journey.active;
+    if (still) rig.shot = shotForChapter(journey.active);
     if (instant || still) rig.progress = still ? rig.shot : journey.target;
   }, [instant, still]);
 

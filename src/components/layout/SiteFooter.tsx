@@ -13,6 +13,15 @@ export function SiteFooter() {
           <p className="max-w-[28rem] text-sm leading-relaxed text-sandstone">
             {site.event.tagline}. Organised by the {site.event.presenter}.
           </p>
+          <p className="text-sm text-papyrus/80">
+            Sponsorship and questions:{" "}
+            <a
+              href={`mailto:${site.sponsors.cta.email}`}
+              className="underline decoration-gold/40 hover:text-gold hover:decoration-gold"
+            >
+              {site.sponsors.cta.email}
+            </a>
+          </p>
           <a
             href={site.contact.mapUrl}
             target="_blank"
@@ -55,7 +64,7 @@ export function SiteFooter() {
         <p>
           © {year} {site.event.presenter}
         </p>
-        <p>The temple is built in code: no tracking, no third-party scripts.</p>
+        <p>This site uses no trackers or third-party scripts. Its temple is drawn in code.</p>
       </div>
     </footer>
   );

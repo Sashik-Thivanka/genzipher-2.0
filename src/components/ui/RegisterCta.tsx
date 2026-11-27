@@ -7,31 +7,36 @@ type Props = {
   className?: string;
 };
 
+/** Registration only counts as open once it has a form to point at. */
+function currentStatus() {
+  const r = site.registration;
+  return r.status === "open" && r.url === "" ? "soon" : r.status;
+}
+
 /**
  * The registration call to action. Its label and target follow
- * `site.registration`: the form when open, a follow link while registration
- * is not open yet, and a plain notice once it has closed.
+ * `site.registration`: the form when open, Instagram while registration is
+ * not open yet and after it has closed. The label always says what the
+ * button does; RegisterStatus says why.
  */
 export function RegisterCta({ variant = "solid", size = "md", className }: Props) {
   const r = site.registration;
-
-  if (r.status === "closed") {
-    return (
-      <p className={`label inline-flex h-13 items-center text-sandstone ${className ?? ""}`}>Registration closed</p>
-    );
-  }
-
-  const open = r.status === "open" && r.url !== "";
+  const status = currentStatus();
   return (
     <CartoucheLink
-      href={open ? r.url : r.notifyUrl}
+      href={status === "open" ? r.url : r.notifyUrl}
       external
       variant={variant}
       size={size}
       className={className}
-      srSuffix={open ? "(opens the registration form)" : `(registration opens soon; follow us ${r.notifyLabel})`}
+      srSuffix={`(${r.destinations[status]})`}
     >
-      {open ? "Register your team" : "Get notified"}
+      {r.labels[status]}
     </CartoucheLink>
   );
+}
+
+/** The visible line beside a call to action: where registration stands and what happens next. */
+export function RegisterStatus({ className = "" }: { className?: string }) {
+  return <p className={`text-sm leading-snug text-papyrus/75 ${className}`}>{site.registration.statuses[currentStatus()]}</p>;
 }

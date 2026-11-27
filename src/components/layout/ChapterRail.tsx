@@ -4,12 +4,13 @@ import { useEffect, useRef } from "react";
 import { chapters } from "@/content/site";
 import { numeral } from "@/lib/glyphs";
 import { gsap } from "@/lib/gsap";
-import { journey } from "@/lib/journey";
+import { journey, lastShot } from "@/lib/journey";
 import { useActiveChapter } from "@/lib/useActiveChapter";
 
 /**
- * The journey's progress, counted in Egyptian numerals down the right edge.
- * The gold line fills with scroll; the active chapter shows its name.
+ * The journey's progress, counted in Egyptian numerals down the right edge,
+ * matching each chapter heading's numeral (the eye of Horus marks the start).
+ * The gold line fills with the camera; the active chapter shows its name.
  * Desktop only: on small screens the header menu does this job.
  */
 export function ChapterRail() {
@@ -18,7 +19,7 @@ export function ChapterRail() {
 
   useEffect(() => {
     const set = gsap.quickSetter(fill.current, "scaleY");
-    const tick = () => set(journey.target / Math.max(1, journey.count - 1));
+    const tick = () => set(journey.target / Math.max(1, lastShot()));
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
   }, []);
@@ -39,7 +40,7 @@ export function ChapterRail() {
                 className="group flex items-center gap-3"
               >
                 <span
-                  className={`label transition-[opacity,transform,color] duration-300 ease-glide ${
+                  className={`label [text-shadow:0_0_10px_rgb(var(--veil-rgb)),0_0_2px_rgb(var(--veil-rgb))] transition-[opacity,transform,color] duration-300 ease-glide ${
                     current
                       ? "translate-x-0 text-gold opacity-100"
                       : "translate-x-1 text-papyrus/70 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -50,10 +51,10 @@ export function ChapterRail() {
                 <span
                   aria-hidden
                   className={`grid w-5 place-items-center font-glyph text-[0.95rem] leading-none transition-colors duration-300 ${
-                    current ? "text-gold" : "text-papyrus/35 group-hover:text-papyrus/80"
+                    current ? "text-gold" : "text-papyrus/55 group-hover:text-papyrus/85"
                   }`}
                 >
-                  {numeral(i + 1)}
+                  {i === 0 ? "𓂀" : numeral(i)}
                 </span>
               </a>
             </li>

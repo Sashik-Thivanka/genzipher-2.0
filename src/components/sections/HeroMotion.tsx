@@ -19,9 +19,10 @@ export function HeroMotion() {
     mm.add(MOTION_OK, () => {
       const items = hero.querySelectorAll("[data-intro]");
       // Take over from the CSS fallback in the same frame, so nothing flashes.
-      gsap.set(items, { autoAlpha: 0, y: 24 });
+      // Opacity only: hidden visibility would take the links out of the tab order.
+      gsap.set(items, { opacity: 0, y: 24 });
       html.classList.add("intro-ready");
-      gsap.to(items, { autoAlpha: 1, y: 0, duration: 1.3, ease: EASE, stagger: 0.1, delay: 0.45 });
+      gsap.to(items, { opacity: 1, y: 0, duration: 1.3, ease: EASE, stagger: 0.1, delay: 0.45 });
     });
     return () => html.classList.remove("intro-ready");
   });

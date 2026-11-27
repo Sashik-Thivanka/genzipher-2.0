@@ -1,0 +1,223 @@
+/**
+ * The page as part of the scene. Runs every frame on the camera's clock
+ * (SmoothScroll's ticker) and writes CSS variables, so React never
+ * re-renders while you scroll.
+ *
+ * - Depth: blocks marked `data-depth` rise out of the haze as they come into
+ *   view and pass the camera as they leave, the way the 3D world moves.
+ *   `data-depth-enter` and `data-depth-exit` move the lines where that happens
+ *   (fractions of the viewport from the top); the timeline uses them so each
+ *   gate's details leave as the camera walks through that gate.
+ *   `data-depth-lag` delays items in a row, one step per index.
+ * - Light: the scene's light (moon, torches, sunrise) tints the text glow,
+ *   the veil and stone surfaces through `--scene-glow` and `--veil-rgb`.
+ * - Veil: one fixed veil darkens the side of the view the text sits on. Each
+ *   `data-veil` section adds its kind, weighted by how much of it is on screen.
+ *
+ * Reduced motion keeps the light and the veil but turns depth off: every
+ * block stays put and fully visible.
+ */
+import { zones } from "@/components/scene/layout";
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+/** A block is fully in once its top rises to this fraction of the viewport. */
+export const ENTER_LINE = 0.78;
+/** A block starts to recede once its bottom rises above this fraction of the viewport. */
+export const EXIT_LINE = 0.34;
+/** How much of the viewport a block's bottom travels while it recedes. */
+export const EXIT_SPAN = 0.28;
+/** Each lag step delays a block's entrance by this fraction of the viewport. */
+const LAG_STEP = 0.05;
+/**
+ * Above this viewport height depth stays off and every block is plain. No
+ * screen is this tall; renderers that lay the whole page out at once (search
+ * crawlers, full-page captures) are, and would otherwise see blocks fading.
+ */
+export const DEPTH_MAX_VIEWPORT = 2400;
+
+/** 0 → 1 as a block rises from the bottom edge to its enter line. `top` is viewport-relative. */
+export function depthIn(top: number, vh: number, enter = ENTER_LINE, lag = 0) {
+  const start = vh * (1 - lag * LAG_STEP);
+  const end = vh * (enter - lag * LAG_STEP);
+  return ease(clamp01((start - top) / (start - end)));
+}
+
+/** 0 → 1 as a block's bottom rises from its exit line toward the top edge. */
+export function depthOut(bottom: number, vh: number, exit = EXIT_LINE) {
+  const start = vh * exit;
+  const end = vh * Math.max(0.02, exit - EXIT_SPAN);
+  return ease(clamp01((start - bottom) / (start - end)));
+}
+
+/** Share of the viewport a box covers (0 → 1). `top` is a page offset. */
+export function coverage(top: number, height: number, scrollY: number, vh: number) {
+  const overlap = Math.min(top + height, scrollY + vh) - Math.max(top, scrollY);
+  return clamp01(overlap / vh);
+}
+
+/** A veil reaches full strength once its section fills a little under half the view. */
+export const veilWeight = (cover: number) => ease(clamp01(cover / 0.45));
+
+type RGB = readonly [number, number, number];
+const mix = (a: RGB, b: RGB, t: number): RGB => [
+  Math.round(a[0] + (b[0] - a[0]) * t),
+  Math.round(a[1] + (b[1] - a[1]) * t),
+  Math.round(a[2] + (b[2] - a[2]) * t),
+];
+
+const MOON_GLOW: RGB = [150, 176, 255];
+const TORCH_GLOW: RGB = [255, 156, 72];
+const SUN_GLOW: RGB = [255, 182, 120];
+const NIGHT_VEIL: RGB = [5, 12, 31];
+const STONE_VEIL: RGB = [17, 11, 8];
+const DAWN_VEIL: RGB = [30, 16, 9];
+
+/**
+ * The page's light for a point on the journey: the glow text catches and the
+ * colour of the dark behind it. Moonlit navy outside, torchlit umber inside
+ * the temple, warm dark at dawn (a navy veil over the sunrise turns it grey).
+ */
+export function lightAt(cameraProgress: number) {
+  const { inside, dawn } = zones(cameraProgress);
+  return {
+    inside,
+    dawn,
+    glow: mix(mix(MOON_GLOW, TORCH_GLOW, inside), SUN_GLOW, dawn),
+    glowAlpha: 0.14 + 0.12 * inside + 0.1 * dawn,
+    veil: mix(mix(NIGHT_VEIL, STONE_VEIL, inside), DAWN_VEIL, dawn),
+  };
+}
+
+export const VEIL_KINDS = ["left", "right", "center", "bottom"] as const;
+export type VeilKind = (typeof VEIL_KINDS)[number];
+
+type Block = {
+  el: HTMLElement;
+  top: number;
+  height: number;
+  enter: number;
+  exit: number;
+  lag: number;
+  inV: string;
+  outV: string;
+  moving: boolean;
+};
+type Zone = { top: number; height: number; kind: VeilKind };
+
+const num = (v: string | undefined, fallback: number) => {
+  const n = Number(v);
+  return v !== undefined && Number.isFinite(n) ? n : fallback;
+};
+
+let blocks: Block[] = [];
+let zonesOnPage: Zone[] = [];
+let depthOn = false;
+let lastCamera = 0;
+const written = new Map<string, string>();
+
+function setRootVar(name: string, value: string) {
+  if (written.get(name) === value) return;
+  written.set(name, value);
+  document.documentElement.style.setProperty(name, value);
+}
+
+/** Start syncing. Depth only runs when motion is allowed. */
+export function initStage(motion: boolean) {
+  depthOn = motion;
+  document.documentElement.classList.add("stage-live");
+  measureStage();
+}
+
+/** Re-measure blocks and sections. Call after layout changes (resize, fonts). */
+export function measureStage() {
+  if (typeof document === "undefined") return;
+  const html = document.documentElement;
+  const y = window.scrollY;
+  // Measure without the depth transforms, or receding blocks would report shifted boxes.
+  html.classList.add("stage-measuring");
+  const vh = window.innerHeight;
+  blocks = depthOn
+    ? Array.from(document.querySelectorAll<HTMLElement>("[data-depth]")).map((el) => {
+        const r = el.getBoundingClientRect();
+        const top = r.top + y;
+        return {
+          el,
+          top,
+          height: r.height,
+          enter: num(el.dataset.depthEnter, ENTER_LINE),
+          exit: restingExit(num(el.dataset.depthExit, EXIT_LINE), top + r.height, vh),
+          lag: num(el.dataset.depthLag, 0),
+          inV: "",
+          outV: "",
+          moving: false,
+        };
+      })
+    : [];
+  html.classList.remove("stage-measuring");
+  zonesOnPage = Array.from(document.querySelectorAll<HTMLElement>("[data-veil]")).map((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top + y, height: r.height, kind: (el.dataset.veil as VeilKind) ?? "center" };
+  });
+  updateStage(y, lastCamera);
+}
+
+/**
+ * A block that starts on screen (the hero) must not begin the page already
+ * receding: on a tall phone its bottom can sit above its exit line before
+ * any scrolling. Its exit line drops to just above where it rests, so it
+ * leaves as soon as the visitor scrolls, and not before.
+ */
+export function restingExit(exit: number, bottomOnPage: number, vh: number) {
+  return bottomOnPage < vh ? Math.min(exit, bottomOnPage / vh - 0.01) : exit;
+}
+
+const fixed3 = (v: number) => v.toFixed(3);
+
+/** Apply depth, veil and light for a scroll offset and camera progress. */
+export function updateStage(scrollY: number, cameraProgress: number) {
+  lastCamera = cameraProgress;
+  const vh = window.innerHeight;
+  const depthLive = vh <= DEPTH_MAX_VIEWPORT;
+
+  for (const b of blocks) {
+    const top = b.top - scrollY;
+    const i = depthLive ? fixed3(depthIn(top, vh, b.enter, b.lag)) : "1.000";
+    const o = depthLive ? fixed3(depthOut(top + b.height, vh, b.exit)) : "0.000";
+    if (i !== b.inV) {
+      b.el.style.setProperty("--d-in", i);
+      b.inV = i;
+    }
+    if (o !== b.outV) {
+      b.el.style.setProperty("--d-out", o);
+      b.outV = o;
+    }
+    // Mid-transition only: hidden and settled blocks need no layer or blur.
+    const iv = Number(i);
+    const ov = Number(o);
+    const moving = (iv > 0 && iv < 1) || (ov > 0 && ov < 1);
+    if (moving !== b.moving) {
+      b.el.toggleAttribute("data-depth-moving", moving);
+      b.moving = moving;
+    }
+  }
+
+  const sums: Record<VeilKind, number> = { left: 0, right: 0, center: 0, bottom: 0 };
+  for (const z of zonesOnPage) sums[z.kind] += coverage(z.top, z.height, scrollY, vh);
+  let side = 0;
+  for (const kind of VEIL_KINDS) {
+    const w = veilWeight(sums[kind]);
+    if (kind !== "bottom") side = Math.max(side, w);
+    setRootVar(`--veil-${kind}`, fixed3(w));
+  }
+  // Phones stack text across the full width: one even veil stands in for the side veils.
+  setRootVar("--veil-even", fixed3(side));
+
+  const light = lightAt(cameraProgress);
+  setRootVar("--inside", fixed3(light.inside));
+  setRootVar("--dawn", fixed3(light.dawn));
+  setRootVar("--scene-glow", light.glow.join(" "));
+  setRootVar("--glow-a", light.glowAlpha.toFixed(2));
+  setRootVar("--veil-rgb", light.veil.join(" "));
+}

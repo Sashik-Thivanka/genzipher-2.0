@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
-import { anchorFor, journey, measureJourney, subscribeActive } from "@/lib/journey";
+import { anchorFor, journey, measureJourney, shotForChapter, subscribeActive } from "@/lib/journey";
 import { detectTier, type Tier } from "@/lib/quality";
 import { scrollToTarget } from "@/components/providers/SmoothScroll";
 import { rig } from "./rig";
@@ -37,7 +37,10 @@ export function SceneLayer() {
     // Let the page paint and hydrate before WebGL starts competing for the main thread.
     const start = () => {
       performance.mark("gz:scene-start");
-      setTier(detectTier());
+      const t = detectTier();
+      // The page's depth-of-field blur keys off this (see globals.css).
+      document.documentElement.dataset.tier = t;
+      setTier(t);
     };
     // Safari has no requestIdleCallback; fall back to a short timeout.
     const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
@@ -53,7 +56,12 @@ export function SceneLayer() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night">
-      <ScenePoster className={`transition-opacity duration-[1400ms] ${ready ? "opacity-0" : "opacity-100"}`} />
+      {/* The poster follows the journey's light too: torchlit stone inside, then sunrise. */}
+      <div className={`absolute inset-0 transition-opacity duration-[1400ms] ${ready ? "opacity-0" : "opacity-100"}`}>
+        <ScenePoster />
+        <div className="poster-inside absolute inset-0" />
+        <div className="poster-dawn absolute inset-0" />
+      </div>
       {live ? (
         <div className={`absolute inset-0 transition-opacity duration-[1400ms] ${ready ? "opacity-100" : "opacity-0"}`}>
           <World
@@ -69,6 +77,7 @@ export function SceneLayer() {
             onLost={() => {
               setReady(false);
               setTier("off");
+              document.documentElement.dataset.tier = "off";
               document.documentElement.dataset.scene = "lost";
             }}
           />
@@ -90,14 +99,14 @@ function CutOverlay() {
   const veil = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let timer = 0;
-    rig.shot = journey.active;
+    rig.shot = shotForChapter(journey.active);
     const unsubscribe = subscribeActive(() => {
       const el = veil.current;
       if (!el) return;
       el.style.opacity = "1";
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        rig.shot = journey.active;
+        rig.shot = shotForChapter(journey.active);
         timer = window.setTimeout(() => {
           el.style.opacity = "0";
         }, 120);

@@ -1,9 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { chapters } from "@/content/site";
-import { aspectFix, GATE_STANDOFF, GATE_Z, gateIgnition, SHOTS, smooth, TORCHES, zones } from "./layout";
+import { aspectFix, CHAPTER_SHOTS, GATE_STANDOFF, GATE_Z, gateIgnition, SHOTS, smooth, TORCHES, zones } from "./layout";
 
-test("there is one camera shot per chapter", () => {
-  expect(SHOTS).toHaveLength(chapters.length);
+test("every chapter composes a camera shot, in page order, ending on the last", () => {
+  expect(CHAPTER_SHOTS).toHaveLength(chapters.length);
+  expect(CHAPTER_SHOTS[0]).toBe(0);
+  expect(CHAPTER_SHOTS[CHAPTER_SHOTS.length - 1]).toBe(SHOTS.length - 1);
+  for (let i = 1; i < CHAPTER_SHOTS.length; i++) expect(CHAPTER_SHOTS[i]).toBeGreaterThan(CHAPTER_SHOTS[i - 1]);
+});
+
+test("the timeline chapter is the corridor shot the gates are searched from", () => {
+  const timeline = chapters.findIndex((c) => c.id === "timeline");
+  // CameraRig looks for each gate between camera progress 2 and 4.
+  expect(CHAPTER_SHOTS[timeline]).toBeGreaterThanOrEqual(2);
+  expect(CHAPTER_SHOTS[timeline]).toBeLessThanOrEqual(4);
 });
 
 test("there is one gate per timeline phase, each lit by two torches", async () => {

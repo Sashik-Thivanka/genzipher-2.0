@@ -23,7 +23,11 @@ export type Shot = {
   tTall?: Vec3;
 };
 
-/** One composed shot per chapter, in page order (see `chapters` in content). */
+/**
+ * The camera path, in page order. Most shots are a chapter's composed view
+ * (see CHAPTER_SHOTS); shot 4, the hall entrance, is a waypoint the camera
+ * passes between the last gate and the prizes.
+ */
 export const SHOTS: readonly Shot[] = [
   // 0 hero: temple and pyramids right of the title; on phones, tilted down so they sit above it.
   { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -34, -200] },
@@ -36,6 +40,9 @@ export const SHOTS: readonly Shot[] = [
   { p: [0, 3.4, -161], t: [0, 15, -420], fov: 52, back: 2 }, // 7 through the door at first light
   { p: [0, 15, -174], t: [0, 34, -520], fov: 50, back: 2 }, // 8 sunrise over the pyramids
 ];
+
+/** The shot each chapter composes, by chapter index. Shot 4 (the hall entrance) is passed through. */
+export const CHAPTER_SHOTS: readonly number[] = [0, 1, 2, 3, 5, 6, 7, 8];
 
 export const PYLON = { z: -40, towerW: 15, towerH: 23, depth: 7, door: 6, gateTop: 16 } as const;
 export const CORRIDOR = { zStart: -43.5, zEnd: -110, halfW: 8, height: 12.4, columnX: 5 } as const;

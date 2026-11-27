@@ -6,11 +6,13 @@
  * - Format, team size, rounds and the CSSL/UCSC description match the first
  *   edition and are expected to carry over.
  * - Phase dates for 2.0 are not announced, so every date is `null` (renders as
- *   "TBA"). The first edition's dates are noted beside each phase.
+ *   "Date TBA"). The first edition's dates are noted beside each phase.
  * - Prize amounts and the organising team are the first edition's. Confirm both.
- * - No sponsors are confirmed yet; the sponsors section shows open slots.
+ * - No sponsors are confirmed yet; the sponsors section shows open places.
  * - Set `registration.url` and `registration.status = "open"` to switch every
- *   call to action from "Get notified" to "Register your team".
+ *   call to action from "Follow for dates" to "Register your team".
+ * - `confirmed: false` on prizes and the team shows them as provisional.
+ *   Flip it once the 2.0 figures and organisers are announced.
  */
 
 export type RegistrationStatus = "soon" | "open" | "closed";
@@ -19,7 +21,7 @@ export type Phase = {
   /** Gate numeral shown on the timeline and on the 3D gate. */
   numeral: string;
   title: string;
-  /** ISO date or a short range label; `null` renders as "TBA". */
+  /** ISO date or a short range label; `null` renders as "Date TBA". */
   date: string | null;
   mode: "Online" | "On-site";
   /** Duration or format note, e.g. "8 hours". */
@@ -27,15 +29,10 @@ export type Phase = {
   summary: string;
 };
 
-export type Stat = {
-  /** Numeric part animates on scroll; keep it a plain number. */
-  value: number;
-  prefix?: string;
-  suffix?: string;
-  /** Shown instead of the number when set (e.g. "3–4"). */
-  display?: string;
+/** A fact a team needs before entering; `null` renders as "To be announced". */
+export type Essential = {
   label: string;
-  note: string;
+  value: string | null;
 };
 
 export type Prize = {
@@ -48,8 +45,9 @@ export type Prize = {
 
 export type SponsorTier = {
   name: string;
-  /** Confirmed sponsors; an empty list renders open slots. */
+  /** Confirmed sponsors, listed by name. */
   sponsors: readonly { name: string; url?: string; logo?: string }[];
+  /** Places still open in this tier. Lower it as sponsors sign. */
   openSlots: number;
 };
 
@@ -66,9 +64,13 @@ export const site = {
     edition: "2.0",
     tagline: "Decoding the future of innovation",
     description:
-      "GenZipher 2.0 is the signature hackathon of the CSSL GenZ Chapter of UCSC: a cipher hunt that hides the theme, then a build sprint to answer it.",
+      "GenZipher 2.0 is a hackathon for undergraduates at any Sri Lankan university, run by the CSSL GenZ Chapter of UCSC. A cipher hunt hides the theme, and a 24-hour build answers it.",
+    /** The hero's one-line offer, after the tagline. */
+    pitch: "A cipher hunt hides the theme; a 24-hour build answers it.",
+    /** Who it is for and who runs it, under the offer. */
+    audience: "A hackathon for undergraduates at any Sri Lankan university, run by the CSSL GenZ Chapter of UCSC.",
     presenter: "CSSL GenZ Chapter of UCSC",
-    facts: ["Teams of 3–4", "Online qualifier", "24-hour final"],
+    facts: ["Any Sri Lankan university", "Teams of 3–4", "Online initial round", "24-hour final"],
   },
 
   registration: {
@@ -77,16 +79,26 @@ export const site = {
     url: "",
     /** ISO date-time; when set, a countdown appears in the hero. */
     closesAt: null as string | null,
-    /** Where "Get notified" points while registration is not open. */
+    /** Where the call to action points while registration is not open. */
     notifyUrl: "https://www.instagram.com/cssl_ucsc",
-    notifyLabel: "on Instagram",
+    /** Button label for each status. */
+    labels: { soon: "Follow for dates", open: "Register your team", closed: "Follow the final" },
+    /** The visible line beside the button, so nobody has to guess what it does. */
+    statuses: {
+      soon: "Registration opens soon. Dates go out on Instagram.",
+      open: "Registration is open.",
+      closed: "Registration has closed. Follow the final on Instagram.",
+    },
+    /** Screen-reader note on where the button goes. */
+    destinations: { soon: "opens Instagram", open: "opens the registration form", closed: "opens Instagram" },
+    /** What the journey's last chapter is called in the menu and rail. */
+    navLabels: { soon: "Updates", open: "Register", closed: "Finale" },
   },
 
   intro: {
-    kicker: "The hackathon",
     title: "Read the riddle. Then build the answer.",
-    lead: "GenZipher starts as a knowledge hunt. Teams decode mythic clues and digital riddles in CTF-style challenges, and the clues reveal the real development theme.",
-    body: "Then the build begins: AI-assisted development, security thinking and a real-world problem, solved in a single round with any stack you like.",
+    lead: "GenZipher starts with a hunt. Teams decode mythic clues and digital riddles in capture-the-flag (CTF) challenges, and the clues reveal the development theme.",
+    body: "Then the build begins. In a single round, your team solves a real-world problem with any stack you like. Use AI tools, and think about security as you build.",
     pillars: [
       {
         glyph: "𓂀",
@@ -96,32 +108,27 @@ export const site = {
       {
         glyph: "𓋹",
         title: "Build",
-        text: "The top teams take a real problem through a full product cycle in a 24-hour final.",
+        text: "The top 10 teams take a real problem through a full product cycle in a 24-hour final.",
       },
       {
         glyph: "𓆣",
         title: "Learn",
-        text: "Online workshops on CTF methods and AI agents get every team ready before the first gate.",
+        text: "Two online workshops, one on CTF methods and one on AI agents, get every team ready for the initial round.",
       },
     ],
   },
 
   cssl: {
-    kicker: "Who we are",
     title: "The CSSL GenZ Chapter of UCSC",
     lead: "The Computer Society of Sri Lanka (CSSL) is the professional body for IT professionals in Sri Lanka.",
-    body: "Its GenZ Chapter, established by the University of Colombo School of Computing (UCSC), extends CSSL to undergraduates: a place to learn continuously, build boldly and work directly with industry experts.",
-    marks: [
-      { label: "Organised by", value: "CSSL GenZ Chapter" },
-      { label: "Established by", value: "UCSC" },
-      { label: "Parent body", value: "Computer Society of Sri Lanka" },
-    ],
+    body: "Its GenZ Chapter, established by the University of Colombo School of Computing (UCSC), brings CSSL to undergraduates. Members learn and build alongside industry experts.",
   },
 
   timeline: {
-    kicker: "The five gates",
     title: "Five gates stand between you and the dawn",
-    lead: "Each gate opens in turn. Pass the online rounds and your team walks into the final.",
+    lead: "The gates open one at a time. Pass the online initial round and your team walks into the final.",
+    /** Shown once under the lead while every phase date is still unset. */
+    datesPending: "Dates for 2.0 are still to be announced.",
     phases: [
       {
         numeral: "I",
@@ -129,21 +136,21 @@ export const site = {
         date: null, // first edition: Dec 20
         mode: "Online",
         summary:
-          "Structure, rules and expectations, plus cybersecurity fundamentals, CTF methodology and problem-solving strategy.",
+          "Learn the format, the rules and what we expect of teams. Then cover cybersecurity basics, CTF methods and problem-solving strategy.",
       },
       {
         numeral: "II",
         title: "Workshop: capture the flag",
         date: null, // first edition: Dec 27
         mode: "Online",
-        summary: "Hands-on CTF techniques before the hunt begins.",
+        summary: "Practise CTF techniques hands-on before the hunt begins.",
       },
       {
         numeral: "III",
         title: "Workshop: AI agents",
         date: null, // first edition: Jan 2
         mode: "Online",
-        summary: "Building with AI agents, ready for the build round.",
+        summary: "Learn to build with AI agents before the final round.",
       },
       {
         numeral: "IV",
@@ -152,7 +159,7 @@ export const site = {
         mode: "Online",
         meta: "8 hours",
         summary:
-          "Competitive programming and CTF challenges for teams of 3–4. Only the top 10 teams advance.",
+          "Teams of 3–4 take on competitive programming and CTF challenges. Only the top 10 teams advance.",
       },
       {
         numeral: "V",
@@ -161,57 +168,18 @@ export const site = {
         mode: "On-site",
         meta: "24 hours",
         summary:
-          "Decipher the clues to uncover the theme, then take a real-world problem through a full product cycle. Any stack, AI tools included.",
+          "Decipher the clues to uncover the theme. Then take a real-world problem through a full product cycle, with any stack and any AI tools.",
       },
     ] satisfies readonly Phase[],
   },
 
-  stats: {
-    kicker: "By the numbers",
-    title: "The measure of the hunt",
-    items: [
-      {
-        value: 100000,
-        prefix: "Rs ",
-        label: "Prize pool",
-        note: "Shared by the top three teams",
-      },
-      {
-        value: 24,
-        suffix: " h",
-        label: "Final round",
-        note: "One continuous build, on-site",
-      },
-      {
-        value: 10,
-        prefix: "Top ",
-        label: "Finalist teams",
-        note: "Advance from the initial round",
-      },
-      {
-        value: 4,
-        display: "3–4",
-        label: "Members per team",
-        note: "Small enough to move fast",
-      },
-      {
-        value: 8,
-        suffix: " h",
-        label: "Initial round",
-        note: "Online, CTF and programming",
-      },
-      {
-        value: 2,
-        label: "Workshops",
-        note: "CTF and AI agents, online",
-      },
-    ] satisfies readonly Stat[],
-  },
 
   prizes: {
-    kicker: "The weighing of the heart",
     title: "Weighed against the feather",
-    lead: "In the Hall of Ma'at, every heart meets the scale. Here, the work does. The top three teams take the treasury.",
+    lead: "In the Hall of Ma'at, Anubis weighed each heart against the feather of truth. Here, the judges weigh your work, and the top three teams share the prize pool.",
+    /** False while the amounts are the first edition's. */
+    confirmed: false,
+    provisional: "Provisional: these are the first edition's amounts. 2.0 prizes are still to be confirmed.",
     items: [
       {
         place: 1,
@@ -238,9 +206,8 @@ export const site = {
   },
 
   sponsors: {
-    kicker: "Patrons of the temple",
     title: "Raise the temple with us",
-    lead: "Partner with GenZipher 2.0 to meet Sri Lanka's sharpest undergraduate builders and security minds.",
+    lead: "Sponsor GenZipher 2.0 to meet undergraduate developers and security students, from the first workshop to the final.",
     tiers: [
       { name: "Title patron", sponsors: [], openSlots: 1 },
       { name: "Gold patrons", sponsors: [], openSlots: 3 },
@@ -248,14 +215,19 @@ export const site = {
     ] satisfies readonly SponsorTier[],
     cta: {
       label: "Become a patron",
-      href: "mailto:hansaja.dev101@gmail.com?subject=GenZipher%202.0%20sponsorship",
+      email: "hansaja.dev101@gmail.com",
+      subject: "GenZipher 2.0 sponsorship",
     },
+    /** Shown beside the button with the address, for desktops without a mail app. */
+    packages: "Ask for the title, gold and partner packages at",
   },
 
   team: {
-    kicker: "The scribes",
     title: "The people behind the gates",
     lead: "Questions about the rules, the rounds or partnering with us? Write to the organising team.",
+    /** False while these are the first edition's organisers. */
+    confirmed: false,
+    provisional: "These are the first edition's organisers. The 2.0 team is still to be confirmed.",
     members: [
       {
         name: "Hansaja Kithmal Damsara",
@@ -281,9 +253,17 @@ export const site = {
   },
 
   finale: {
-    kicker: "Sunrise",
     title: "The sun rises for those who decode it",
-    lead: "Gather your team of three or four, pass the five gates and build something that lasts.",
+    lead: "Gather a team of three or four, pass the five gates and build your answer in 24 hours.",
+    /** Shown for an essential whose value is `null`. */
+    pending: "To be announced",
+    /** What a team needs to know at the moment it decides. */
+    essentials: [
+      { label: "Who can enter", value: "Undergraduates at any Sri Lankan university" },
+      { label: "Team size", value: "Three or four members" },
+      { label: "Entry fee", value: null },
+      { label: "The final", value: "24 hours on-site. The first edition's final was at OREL IT." },
+    ] satisfies readonly Essential[],
   },
 
   contact: {
@@ -300,17 +280,16 @@ export const site = {
   },
 } as const;
 
-/** Chapters in page order. Each one is a section and a camera shot. */
+/** Chapters in page order. Each one is a section and a composed camera shot (see CHAPTER_SHOTS). */
 export const chapters = [
   { id: "top", label: "GenZipher" },
   { id: "hackathon", label: "The hackathon" },
   { id: "cssl", label: "Who we are" },
   { id: "timeline", label: "The gates" },
-  { id: "numbers", label: "Numbers" },
   { id: "prizes", label: "Prizes" },
   { id: "sponsors", label: "Patrons" },
   { id: "team", label: "Team" },
-  { id: "register", label: "Register" },
+  { id: "register", label: site.registration.navLabels[site.registration.status] },
 ] as const;
 
 export type ChapterId = (typeof chapters)[number]["id"];

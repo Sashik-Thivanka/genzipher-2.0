@@ -3,20 +3,29 @@ import { transliterate } from "@/lib/glyphs";
 import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-/** Chapter 7: through the east door at first light. The organisers, each with a cartouche. */
+/** Chapter 6: through the east door at first light. The organisers, each with a cartouche. */
 export function Team() {
   const c = site.team;
   return (
-    <Chapter id="team" index={7} className="flex min-h-[110svh] items-center py-[16vh]">
-      <div aria-hidden className="scrim scrim-left scrim-warm" />
+    <Chapter id="team" index={6} veil="left" className="flex min-h-[110svh] items-center py-[16vh]">
       <div className="shell relative">
-        <SectionHeading id="team" index={7} kicker={c.kicker} title={c.title} lead={c.lead} />
+        <SectionHeading id="team" index={6} title={c.title} lead={c.lead} />
+        {!c.confirmed ? (
+          <p data-depth className="mt-5 max-w-[36rem] text-[0.9375rem] text-sandstone">
+            {c.provisional}
+          </p>
+        ) : null}
 
-        <ul className="mt-16 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {c.members.map((m) => {
+        <ul className="clear-rail mt-14 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {c.members.map((m, i) => {
             const first = m.name.split(" ")[0];
             return (
-              <li key={m.name} data-reveal className="flex flex-col border border-gold/15 bg-[rgb(30_16_9/0.62)] p-6">
+              <li
+                key={m.name}
+                data-depth
+                data-depth-lag={i % 4}
+                className="flex flex-col border border-gold/15 bg-[rgb(var(--veil-rgb)/0.66)] p-6"
+              >
                 {/* The first name in a cartouche, like a royal name on a temple wall. */}
                 <span className="relative mr-3 inline-flex h-12 items-center self-start rounded-full border border-gold/45 px-4">
                   <span aria-hidden className="font-glyph text-[1.35rem] leading-none tracking-[0.08em] text-gold/90">
@@ -29,9 +38,11 @@ export function Team() {
                 {"email" in m && m.email ? (
                   <a
                     href={`mailto:${m.email}`}
-                    className="mt-6 self-start border-b border-gold/30 pb-0.5 text-sm break-all text-papyrus/80 hover:border-gold hover:text-gold"
+                    className="mt-6 self-start border-b border-gold/30 pb-0.5 text-sm text-papyrus/85 hover:border-gold hover:text-gold"
                   >
-                    {m.email}
+                    {/* Long addresses wrap at the @, never mid-word. */}
+                    {m.email.split("@")[0]}
+                    <wbr />@{m.email.split("@")[1]}
                   </a>
                 ) : null}
               </li>

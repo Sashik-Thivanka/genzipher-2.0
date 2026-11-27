@@ -3,7 +3,8 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { gsap, prefersReducedMotion, ScrollTrigger } from "@/lib/gsap";
-import { measureJourney, updateJourney } from "@/lib/journey";
+import { journey, measureJourney, updateJourney } from "@/lib/journey";
+import { initStage, measureStage, updateStage } from "@/lib/stage";
 
 let lenis: Lenis | null = null;
 
@@ -28,15 +29,18 @@ export function setScrollLocked(locked: boolean) {
 }
 
 /**
- * One clock for the whole page: GSAP's ticker drives Lenis, then maps the
- * scroll offset to journey progress. The 3D scene renders from the same
- * ticker, so scroll, camera and DOM animations never drift apart.
+ * One clock for the whole page: GSAP's ticker drives Lenis, maps the scroll
+ * offset to journey progress, then moves the page's text with the camera
+ * (see lib/stage). The 3D scene renders from the same ticker, so scroll,
+ * camera and text never drift apart.
  *
- * Reduced motion: no smooth scrolling; progress still tracks native scroll.
+ * Reduced motion: no smooth scrolling and no depth; progress, light and the
+ * veil still track native scroll.
  */
 export function SmoothScroll() {
   useEffect(() => {
-    if (!prefersReducedMotion()) {
+    const motion = !prefersReducedMotion();
+    if (motion) {
       // Touch keeps native scrolling (syncTouch off): cheaper and familiar on phones.
       lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.1 });
       lenis.on("scroll", ScrollTrigger.update);
@@ -45,12 +49,15 @@ export function SmoothScroll() {
     const tick = (time: number) => {
       lenis?.raf(time * 1000);
       updateJourney(window.scrollY);
+      updateStage(window.scrollY, journey.target);
     };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
     ScrollTrigger.addEventListener("refresh", measureJourney);
+    ScrollTrigger.addEventListener("refresh", measureStage);
     measureJourney();
+    initStage(motion);
     // Webfonts change section heights; re-measure once they're in.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
 
@@ -58,6 +65,7 @@ export function SmoothScroll() {
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
       ScrollTrigger.removeEventListener("refresh", measureJourney);
+      ScrollTrigger.removeEventListener("refresh", measureStage);
       lenis?.destroy();
       lenis = null;
     };

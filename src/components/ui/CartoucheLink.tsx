@@ -24,7 +24,7 @@ export function CartoucheLink({ href, children, variant = "line", size = "md", e
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={`group relative inline-flex items-center gap-3 rounded-full border font-display font-semibold tracking-[0.12em] uppercase transition-[background-color,color,transform] duration-150 ease-glide active:scale-[0.97] ${
-        size === "md" ? "h-13 pl-7 pr-6 text-[0.8125rem]" : "h-10 pl-5 pr-4 text-[0.6875rem]"
+        size === "md" ? "h-13 pl-7 pr-6 text-[0.8125rem]" : "h-10 pl-4 pr-3.5 text-[0.75rem]"
       } ${
         solid
           ? "border-gold bg-gold text-night hover:bg-papyrus hover:border-papyrus"
@@ -33,12 +33,20 @@ export function CartoucheLink({ href, children, variant = "line", size = "md", e
     >
       <span>{children}</span>
       {srSuffix ? <span className="sr-only"> {srSuffix}</span> : null}
+      {/* In-page links point on; links that leave the site point up and out. */}
       <svg
         aria-hidden
         viewBox="0 0 16 16"
-        className="size-3.5 transition-transform duration-150 ease-glide group-hover:translate-x-0.5"
+        className={`size-3.5 transition-transform duration-150 ease-glide ${
+          external ? "group-hover:translate-x-0.5 group-hover:-translate-y-0.5" : "group-hover:translate-x-0.5"
+        }`}
       >
-        <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path
+          d={external ? "M4 12 12 4M6 4h6v6" : "M2 8h11M9 4l4 4-4 4"}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
       </svg>
       {/* The cartouche's tie bar, just past the oval's end. */}
       <span

@@ -1,45 +1,25 @@
-"use client";
-
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ChapterId } from "@/content/site";
-import { EASE, gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import type { VeilKind } from "@/lib/stage";
 
 type Props = {
   id: ChapterId;
-  /** Page order; also the camera shot this section composes. */
+  /** Page order (the chapter index). */
   index: number;
+  /** Which side of the view the fixed veil darkens while this chapter is on screen. */
+  veil: VeilKind;
   children: ReactNode;
   className?: string;
 };
 
 /**
- * A chapter of the journey: one section and one camera shot. Children marked
- * `data-reveal` rise in as they enter the viewport, in reading order. Content
- * is fully visible without JS or with reduced motion.
+ * A chapter of the journey: one section and one camera shot. Blocks inside
+ * marked `data-depth` move with the camera (see lib/stage); the veil keeps
+ * them legible over the scene.
  */
-export function Chapter({ id, index, children, className = "" }: Props) {
-  const ref = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const items = gsap.utils.toArray<HTMLElement>("[data-reveal]", ref.current);
-        if (!items.length) return;
-        gsap.set(items, { autoAlpha: 0, y: 28 });
-        ScrollTrigger.batch(items, {
-          start: "top 88%",
-          once: true,
-          onEnter: (batch) =>
-            gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.1, ease: EASE, stagger: 0.08, overwrite: true }),
-        });
-      });
-    },
-    { scope: ref },
-  );
-
+export function Chapter({ id, index, veil, children, className = "" }: Props) {
   return (
-    <section ref={ref} id={id} data-chapter={index} aria-labelledby={`${id}-title`} className={`relative ${className}`}>
+    <section id={id} data-chapter={index} data-veil={veil} aria-labelledby={`${id}-title`} className={`relative ${className}`}>
       {children}
     </section>
   );

@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-type Props = { to: string; label: string };
+type Props = {
+  to: string;
+  label: string;
+  /** Shown instead of the clock once the deadline has passed. */
+  closed: string;
+};
 
 const UNITS = [
   { key: "d", label: "Days", ms: 86_400_000 },
@@ -21,9 +26,10 @@ function split(remaining: number) {
 
 /**
  * Days, hours and minutes to a deadline. Minute resolution on purpose: it
- * updates twice a minute instead of re-rendering every second.
+ * updates twice a minute instead of re-rendering every second. Once the
+ * deadline passes it says so instead of sitting at zero.
  */
-export function Countdown({ to, label }: Props) {
+export function Countdown({ to, label, closed }: Props) {
   const target = new Date(to).getTime();
   const [now, setNow] = useState<number | null>(null);
 
@@ -35,6 +41,7 @@ export function Countdown({ to, label }: Props) {
   }, []);
 
   if (Number.isNaN(target)) return null;
+  if (now !== null && now >= target) return <p className="text-sm leading-snug text-papyrus/75">{closed}</p>;
   const parts = split(target - (now ?? target));
   const date = new Date(target).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -44,7 +51,7 @@ export function Countdown({ to, label }: Props) {
       {parts.map((p) => (
         <p key={p.key} className="flex flex-col">
           <span className="display tabular text-4xl text-papyrus">{now === null ? "––" : String(p.value).padStart(2, "0")}</span>
-          <span className="label mt-1.5 text-[0.625rem] text-sandstone/80">{p.label}</span>
+          <span className="label mt-1.5 text-sandstone">{p.label}</span>
         </p>
       ))}
     </div>
