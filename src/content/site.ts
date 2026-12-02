@@ -67,9 +67,14 @@ export const site = {
       "GenZipher 2.0 is a hackathon for undergraduates at any Sri Lankan university, run by the CSSL GenZ Chapter of UCSC. A cipher hunt hides the theme, and a 24-hour build answers it.",
     /** The hero's one-line offer, after the tagline. */
     pitch: "A cipher hunt hides the theme; a 24-hour build answers it.",
-    /** Who it is for and who runs it, under the offer. */
-    audience: "A hackathon for undergraduates at any Sri Lankan university, run by the CSSL GenZ Chapter of UCSC.",
     presenter: "CSSL GenZ Chapter of UCSC",
+    /** Who it is for and who runs it, as the hero's two labelled facts. */
+    facts: [
+      { label: "For", value: "Undergraduates at any Sri Lankan university" },
+      { label: "Run by", value: "CSSL GenZ Chapter of UCSC" },
+    ],
+    /** The hint under the hero that scrolling walks the camera in. */
+    scrollCue: "Scroll to enter",
   },
 
   registration: {

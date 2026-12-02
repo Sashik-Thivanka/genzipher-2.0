@@ -276,7 +276,7 @@
     }
     .veil-center {
       background: radial-gradient(
-        ellipse 46% 44% at 50% 46%,
+        ellipse 48% 52% at 50% 52%,
         rgb(var(--veil-rgb) / calc(0.7 + 0.12 * var(--dawn, 0))) 0%,
         rgb(var(--veil-rgb) / calc(0.32 + 0.08 * var(--dawn, 0))) 58%,
         transparent 80%
@@ -381,6 +381,26 @@
   }
 }
 
+/* The hero's scroll cue: a short glint running down its line, then a pause. */
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 40%;
+  background: var(--gz-text-primary);
+  animation: scroll-cue 2.4s var(--ease-glide) infinite;
+}
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  55%,
+  100% {
+    transform: translateY(250%);
+  }
+}
+
 @keyframes intro-fallback {
   to {
     opacity: 1;
@@ -401,7 +421,8 @@
     filter: none !important;
   }
   .veil,
-  .haze-top {
+  .haze-top,
+  [data-scroll-cue] {
     display: none;
   }
 }

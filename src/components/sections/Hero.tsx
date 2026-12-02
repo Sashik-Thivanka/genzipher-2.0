@@ -5,10 +5,11 @@ import { Countdown } from "./Countdown";
 import { HeroMotion } from "./HeroMotion";
 
 /**
- * Chapter 0: the night desert. The wordmark with its gold edition, one line
- * on what GenZipher is and who it is for, and the one call to action, over
- * the bottom veil and the composition's glows. As you descend, each group
- * recedes past the camera.
+ * Chapter 0: the night desert. The tagline over the wordmark and its gold
+ * edition, the offer in one line, who it is for and who runs it as two
+ * labelled facts, and the one call to action, over the bottom veil and the
+ * composition's glows. A cue under the temple says scrolling walks you in.
+ * As you descend, each group recedes past the camera.
  */
 export function Hero() {
   const e = site.event;
@@ -28,14 +29,18 @@ export function Hero() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_40%_at_50%_44%,rgb(53_56_68/0.45),transparent_72%),radial-gradient(ellipse_70%_42%_at_50%_100%,rgb(147_115_79/0.4),transparent_76%)]"
       />
 
-      <div className="shell relative pb-[14svh] sm:pb-[16svh]">
+      <div className="shell relative pb-[13svh] sm:pb-[15svh]">
         {/* Three depth groups, so each leaves before it reaches the header: the title, the offer, the action. */}
         <div className="lg:pl-10">
           <div data-depth data-depth-exit="0.62">
+            <p data-intro className="label flex items-center gap-3 text-secondary">
+              <span aria-hidden className="h-px w-8 bg-strong" />
+              {e.tagline}
+            </p>
             <h1
               data-intro
               id="top-title"
-              className="display text-[clamp(2.75rem,9vw,8rem)] leading-[1] tracking-[-0.02em] whitespace-nowrap text-primary"
+              className="display mt-5 text-[clamp(2.75rem,9vw,8rem)] leading-[1] tracking-[-0.02em] whitespace-nowrap text-primary"
             >
               <DecodeText text={e.wordmark} duration={1.8} delay={0.5} />
               <span className="ml-[0.12em] text-[0.42em] text-intent">{e.edition}</span>
@@ -43,12 +48,17 @@ export function Hero() {
           </div>
 
           <div data-depth data-depth-exit="0.46">
-            <p data-intro className="lead mt-6 max-w-[34rem] text-[clamp(1rem,1.5vw,1.3125rem)] leading-[1.55] text-primary/90 sm:mt-7">
-              {e.tagline}. {e.pitch}
+            <p data-intro className="mt-6 max-w-[30rem] text-[clamp(1.125rem,1.55vw,1.4375rem)] leading-[1.45] text-primary sm:mt-7">
+              {e.pitch}
             </p>
-            <p data-intro className="mt-3 max-w-[34rem] text-sm leading-[22px] text-secondary">
-              {e.audience}
-            </p>
+            <dl data-intro className="mt-7 grid max-w-[34rem] grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-6">
+              {e.facts.map((f) => (
+                <div key={f.label} className="border-t border-line pt-3">
+                  <dt className="label text-secondary">{f.label}</dt>
+                  <dd className="mt-1.5 text-sm leading-[20px] text-primary/90">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
           <div data-depth data-depth-exit="0.4">
@@ -62,6 +72,18 @@ export function Hero() {
             ) : null}
           </div>
         </div>
+      </div>
+
+      {/* Under the temple: scrolling is the way in. Decorative; the page reads without it. */}
+      <div
+        aria-hidden
+        data-scroll-cue
+        data-depth
+        data-depth-exit="0.7"
+        className="pointer-events-none absolute bottom-[5svh] left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 sm:flex"
+      >
+        <span className="label-micro text-secondary">{e.scrollCue}</span>
+        <span className="scroll-cue relative block h-12 w-px overflow-hidden bg-line" />
       </div>
     </section>
   );

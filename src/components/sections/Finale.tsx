@@ -22,7 +22,7 @@ export function Finale() {
             {essentials.map((e) => (
               <div key={e.label} className="border-t border-line pt-4">
                 <dt className="label text-secondary">{e.label}</dt>
-                <dd className={`mt-2 text-[0.9375rem] leading-snug ${e.value ? "text-primary" : "text-secondary"}`}>{e.value ?? c.pending}</dd>
+                <dd className={`mt-2 text-base leading-snug ${e.value ? "text-primary" : "text-secondary"}`}>{e.value ?? c.pending}</dd>
               </div>
             ))}
           </dl>

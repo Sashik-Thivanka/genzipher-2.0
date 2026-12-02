@@ -34,7 +34,7 @@ export function SectionHeading({ id, index, title, lead, className = "", align =
           id={`${id}-title`}
           text={title}
           trigger="view"
-          className="display mt-5 max-w-[16ch] text-[clamp(2rem,4vw,3.25rem)] text-primary"
+          className="display mt-5 max-w-[15ch] text-[clamp(2.25rem,4.4vw,4rem)] leading-[1.06] text-primary [@media(max-height:820px)]:text-[clamp(2.125rem,3.7vw,3.25rem)]"
         />
       </div>
       {lead ? (
