@@ -1,15 +1,19 @@
 import { site } from "@/content/site";
-import { DecodeText } from "@/components/ui/DecodeText";
 import { RegisterCta } from "@/components/ui/RegisterCta";
 import { Countdown } from "./Countdown";
 import { HeroMotion } from "./HeroMotion";
 
+/** The bronze logo, pre-encoded at four widths (AVIF, with WebP for older browsers). */
+const LOGO_WIDTHS = [480, 800, 1200, 1600];
+const logoSet = (ext: string) => LOGO_WIDTHS.map((w) => `/brand/genzipher-logo-${w}.${ext} ${w}w`).join(", ");
+/** Matches the logo's width classes below: 86vw, then 46vw from lg (clear of the temple), never past 54rem. */
+const LOGO_SIZES = "(min-width: 1878px) 54rem, (min-width: 1024px) 46vw, 86vw";
+
 /**
- * Chapter 0: the night desert. The tagline over the wordmark and its gold
- * edition, the offer in one line, who it is for and who runs it as two
- * labelled facts, and the one call to action, over the bottom veil and the
- * composition's glows. A cue under the temple says scrolling walks you in.
- * As you descend, each group recedes past the camera.
+ * Chapter 0: the night desert. The tagline over the bronze logo, the offer in
+ * one line, who it is for and who runs it as two labelled facts, and the one
+ * call to action, straight on the scene. A cue under the temple says
+ * scrolling walks you in. As you descend, each group recedes past the camera.
  */
 export function Hero() {
   const e = site.event;
@@ -17,17 +21,10 @@ export function Hero() {
     <section
       id="top"
       data-chapter={0}
-      data-veil="bottom"
       aria-labelledby="top-title"
       className="relative flex min-h-svh flex-col justify-end pt-(--header-h)"
     >
       <HeroMotion />
-
-      {/* Composition glows: slate from above, bronze rising from below. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_40%_at_50%_44%,rgb(53_56_68/0.45),transparent_72%),radial-gradient(ellipse_70%_42%_at_50%_100%,rgb(147_115_79/0.4),transparent_76%)]"
-      />
 
       <div className="shell relative pb-[13svh] sm:pb-[15svh]">
         {/* Three depth groups, so each leaves before it reaches the header: the title, the offer, the action. */}
@@ -37,13 +34,22 @@ export function Hero() {
               <span aria-hidden className="h-px w-8 bg-strong" />
               {e.tagline}
             </p>
-            <h1
-              data-intro
-              id="top-title"
-              className="display mt-5 text-[clamp(2.75rem,9vw,8rem)] leading-[1] tracking-[-0.02em] whitespace-nowrap text-primary"
-            >
-              <DecodeText text={e.wordmark} duration={1.8} delay={0.5} />
-              <span className="ml-[0.12em] text-[0.42em] text-intent">{e.edition}</span>
+            <h1 data-intro id="top-title" className="mt-6">
+              <picture>
+                <source type="image/avif" srcSet={logoSet("avif")} sizes={LOGO_SIZES} />
+                {/* Already encoded per width and format, so it skips next/image's on-request optimizer. */}
+                <img
+                  src="/brand/genzipher-logo-800.webp"
+                  srcSet={logoSet("webp")}
+                  sizes={LOGO_SIZES}
+                  width={1895}
+                  height={319}
+                  alt={`${e.wordmark} ${e.edition}`}
+                  fetchPriority="high"
+                  className="block h-auto w-[min(86vw,54rem)] select-none lg:w-[min(46vw,54rem)]"
+                  draggable={false}
+                />
+              </picture>
             </h1>
           </div>
 
