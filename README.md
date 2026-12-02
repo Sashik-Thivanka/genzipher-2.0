@@ -56,6 +56,11 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
   stage weights each side by how much of that chapter is on screen. Phones get one even veil. A haze under the
   header replaces a header bar. Prize and team cards add their own dark tint.
+- **Layout.** The hero sets the tagline as an overline above the wordmark, the offer as one line, and who it is for
+  and who runs it as two labelled facts, with a cue under the temple that scrolling walks you in. Chapter titles run
+  up to 64px (a step smaller on screens under 820px tall). The prizes stand as a podium on wide screens: first
+  place in the middle, wider and taller. The footer ends on the wordmark at the page's width, in outline, cut by
+  its edge; it rises over the chapter rail.
 - **Line art.** Chapters open with the fraction counter (01 / 06). SVG assets downloaded from the file (the mark and
   the trophies) are in `public/brand/`.
 - **Components.** The plaque and oval calls to action, the nav link, the timeline item states (done, current,
@@ -89,9 +94,11 @@ Measured on the production build (`next start`) in headless Chromium on an Intel
 
 The tables below predate the 2026-11-26 change that moved the text with the camera and removed the Stats
 chapter; they have not been re-measured since. As of 2026-12-02 (design system v0.4, the gradient veil,
-Anubis in the hall, carved statues), the JavaScript a phone loads before the 3D world is 201 KB gzipped, inside the
-300 KB phone budget, and the 3D world's chunk is 268 KB gzipped (each response gzipped at level 6). Timings have
-not been re-measured.
+sculpted sphinxes and Anubis), the JavaScript a phone loads before the 3D world is 201 KB gzipped, inside the
+300 KB phone budget, and the 3D world's chunk is 272 KB gzipped (each response gzipped at level 6). The longest
+main-thread task while the world loads is about 230 ms on the high tier and 170 ms on the low tier, against
+200 ms and 150 ms before the statues were sculpted (desktop Chromium, production build). Other timings have not
+been re-measured.
 
 | Payload (whole site, 16 requests) | Raw | gzip | brotli |
 | --- | --- | --- | --- |
@@ -133,12 +140,16 @@ How it stays light:
   path clear of him. A chapter whose
   section carries extra room for the camera names its framed block with `data-chapter-anchor`, so its shot lands
   on its text.
-- The sphinxes, the seated colossi and Anubis are carved in code: rounded forms with toed paws and feet, modelled
-  faces, a striped nemes with lappets and queue, inscribed bands on the sphinx plinths, and on the colossi fingers
-  over the knees, a belted pleated kilt, broad collar, double crown and a throne with carved panels. Painted
-  textures dress them: weathered, bedded statue stone, the striped cloth, and for Anubis dark polished stone. Each
-  obelisk is one stone with a cartouche and a column of signs down every face. All carry bump maps on the high
-  tier.
+- The sphinxes and Anubis are sculpted (`src/components/scene/sculpt.ts`): each form is a signed distance field of
+  ellipsoids, round cones, rounded boxes and tori joined with smooth unions and smooth cuts, meshed by surface nets
+  and pulled onto the true surface, so the lion's chest, haunches and paws, the face in the nemes and the jackal's
+  long muzzle and hollowed ears flow without seams. The mesher yields every few milliseconds; `statues.ts` runs it
+  a step per frame before the world mounts. The low tier sculpts with a coarser cell (`Quality.sculpt`): about
+  10k triangles per sphinx against 30k on the high tier.
+- The seated colossi are modelled from rounded primitives: toed feet, fingers over the knees, a belted pleated
+  kilt, broad collar, double crown and a throne with carved panels. Painted textures dress the statues: weathered,
+  bedded statue stone, the striped cloth, and for Anubis dark polished stone. Each obelisk is one stone with a
+  cartouche and a column of signs down every face. All carry bump maps on the high tier.
 - The page's text moves on the camera's clock (`src/lib/stage.ts`, run from the same ticker). Each `data-depth`
   block rises out of the haze as it enters and leaves larger and softer as it passes, with a depth-of-field blur
   on the high tier only. The scene's light (moon, torches, sunrise) tints headings and the veil. All of it
