@@ -4,9 +4,10 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { rng } from "@/lib/random";
-import { obeliskGeometry, palmGeometry, pyramidionGeometry, sphinxGeometry, worldUV } from "./geometry";
+import { obeliskGeometry, palmGeometry, pyramidionGeometry, worldUV } from "./geometry";
 import { OBELISKS, PYRAMIDS, RIVER, SPHINX_X, SPHINX_Z, smooth } from "./layout";
 import type { Materials } from "./materials";
+import type { Statues } from "./statues";
 import { rig } from "./rig";
 import { createHorizonMaterial, createPyramidMaterial, createSandMaterial, createWaterMaterial } from "./shaders";
 import { MOON_DIR, SKY, sunDirAt } from "./Sky";
@@ -175,9 +176,9 @@ const H_DAWN_FAR = new THREE.Color("#9f7c5e");
 const RIM_NIGHT = new THREE.Color("#38373d");
 const RIM_DAWN = new THREE.Color("#f0c38c");
 
-type Props = { materials: Materials; segments: number };
+type Props = { materials: Materials; segments: number; /** The sculpted sphinx (statues.ts owns and disposes it). */ sphinx: Statues["sphinx"] };
 
-export function Desert({ materials: m, segments }: Props) {
+export function Desert({ materials: m, segments, sphinx }: Props) {
   const dunes = useMemo(() => buildDunes(segments), [segments]);
   const sand = useMemo(() => createSandMaterial(), []);
   const horizon = useMemo(() => ({ g: buildHorizon(), mat: createHorizonMaterial() }), []);
@@ -186,11 +187,7 @@ export function Desert({ materials: m, segments }: Props) {
 
   const geo = useMemo(() => {
     const palm = palmGeometry();
-    const sphinx = sphinxGeometry();
     return {
-      sphinx: sphinx.stone,
-      sphinxCloth: sphinx.nemes,
-      sphinxBand: sphinx.band,
       shaft: obeliskGeometry(16),
       tip: pyramidionGeometry(16),
       trunk: palm.trunk,
@@ -281,9 +278,9 @@ export function Desert({ materials: m, segments }: Props) {
           </mesh>
         </group>
       ))}
-      <instancedMesh ref={sphinxRef} args={[geo.sphinx, m.statue, SPHINX_Z.length * 2]} castShadow receiveShadow />
-      <instancedMesh ref={sphinxClothRef} args={[geo.sphinxCloth, m.nemes, SPHINX_Z.length * 2]} castShadow receiveShadow />
-      <instancedMesh ref={sphinxBandRef} args={[geo.sphinxBand, m.frieze, SPHINX_Z.length * 2]} castShadow receiveShadow />
+      <instancedMesh ref={sphinxRef} args={[sphinx.stone, m.statue, SPHINX_Z.length * 2]} castShadow receiveShadow />
+      <instancedMesh ref={sphinxClothRef} args={[sphinx.nemes, m.nemes, SPHINX_Z.length * 2]} castShadow receiveShadow />
+      <instancedMesh ref={sphinxBandRef} args={[sphinx.band, m.frieze, SPHINX_Z.length * 2]} castShadow receiveShadow />
       <instancedMesh ref={shaftRef} args={[geo.shaft, m.obelisk, OBELISKS.length]} castShadow receiveShadow />
       <instancedMesh ref={tipRef} args={[geo.tip, m.gold, OBELISKS.length]} />
       <instancedMesh ref={trunkRef} args={[geo.trunk, m.trunk, palms.length]} castShadow receiveShadow />

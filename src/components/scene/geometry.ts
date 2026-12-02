@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Sculpt, sculptSteps } from "./sculpt";
 
 /**
  * Geometry helpers. Buildings are boxes and cylinders merged by material, so
@@ -192,82 +193,112 @@ const STONE_TILE = 4;
 
 /**
  * A recumbent sphinx on a moulded plinth, facing +X, base at y = 0, about
- * 6 m long: lion body with chest, haunches and a tail curled along the right
- * flank; forelegs stretched forward to toed paws; a human head with brow,
- * nose, ears and a short beard, in the striped nemes with its flaring wings,
- * lappets falling to the chest and a plaited queue behind. Two geometries:
- * carved stone, and the striped headcloth.
+ * 6 m long. The lion and the head are sculpted (see sculpt.ts): one body
+ * with ribcage, tucked waist and haunches, shoulders rolling into forelegs
+ * stretched to toed paws, hind legs folded along the flanks and the tail
+ * curled on the plinth; a human face with brow, eyes, nose, lips and a
+ * plaited beard, framed by the striped nemes with its wings, lappets, brow
+ * band, uraeus and queue. `res` scales the sculpting cell (1: high tier).
+ * Three geometries: carved stone, the striped headcloth and the plinth band.
+ * A generator: run it a step per frame (see statues.ts).
  */
-export function sphinxGeometry() {
-  const stone = [
-    // Plinth: base (the inscribed band is its own geometry), cavetto cornice, top slab.
-    rbox(5.9, 0.16, 2.5, 0, 0.08, 0, 0.03),
-    batter(new THREE.BoxGeometry(5.9, 0.22, 2.5), 1.025, 1.07).translate(0, 0.81, 0),
-    box(6.08, 0.08, 2.7, 0, 0.96, 0),
-    // Lion: body, chest, haunches.
-    ellipsoid(1, -0.5, 1.6, 0, 2.0, 0.6, 0.7, 22, 14),
-    ellipsoid(1, 1.02, 1.95, 0, 0.64, 0.86, 0.66),
-    ellipsoid(1, -1.85, 1.58, 0.36, 0.9, 0.58, 0.42),
-    ellipsoid(1, -1.85, 1.58, -0.36, 0.9, 0.58, 0.42),
-    // Hind paws tucked forward along the flanks.
-    rbox(1.0, 0.26, 0.34, -0.95, 1.13, 0.78, 0.12),
-    rbox(1.0, 0.26, 0.34, -0.95, 1.13, -0.78, 0.12),
-    ...toes(-0.42, 1.1, 0.78, 3, 0.2, 0.08, "x"),
-    ...toes(-0.42, 1.1, -0.78, 3, 0.2, 0.08, "x"),
-    // Forelegs: upper leg from the chest, forearm to the paw.
-    limb([0.95, 1.95, 0.46], [0.78, 1.3, 0.46], 0.26, 0.22),
-    limb([0.95, 1.95, -0.46], [0.78, 1.3, -0.46], 0.26, 0.22),
-    limb([0.78, 1.24, 0.46], [2.3, 1.18, 0.46], 0.2, 0.16),
-    limb([0.78, 1.24, -0.46], [2.3, 1.18, -0.46], 0.2, 0.16),
-    rbox(0.6, 0.26, 0.44, 2.52, 1.13, 0.46, 0.11),
-    rbox(0.6, 0.26, 0.44, 2.52, 1.13, -0.46, 0.11),
-    ...toes(2.84, 1.1, 0.46, 4, 0.3, 0.085, "x"),
-    ...toes(2.84, 1.1, -0.46, 4, 0.3, 0.085, "x"),
-    // Tail along the right flank, ending in a tuft.
-    new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-2.45, 1.4, 0.3),
-        new THREE.Vector3(-2.55, 1.12, 0.72),
-        new THREE.Vector3(-2.0, 1.07, 0.9),
-        new THREE.Vector3(-1.1, 1.1, 0.95),
-      ]),
-      16,
-      0.07,
-      8,
-      false,
-    ),
-    ellipsoid(0.11, -1.05, 1.1, 0.95, 1.4, 0.8, 0.9, 10, 8),
-    // Face: a rounded mask with cheeks and chin; brow, eyes, nose, lips, beard and ears.
-    ellipsoid(1, 1.42, 3.0, 0, 0.29, 0.39, 0.31, 20, 14),
-    ellipsoid(1, 1.5, 2.93, 0.13, 0.17, 0.16, 0.12, 12, 10),
-    ellipsoid(1, 1.5, 2.93, -0.13, 0.17, 0.16, 0.12, 12, 10),
-    ellipsoid(1, 1.56, 2.72, 0, 0.12, 0.1, 0.14, 12, 10),
-    ellipsoid(1, 1.66, 3.16, 0, 0.06, 0.035, 0.24, 8, 14),
-    ellipsoid(0.04, 1.69, 3.08, 0.1, 0.6, 0.55, 1.4, 10, 8),
-    ellipsoid(0.04, 1.69, 3.08, -0.1, 0.6, 0.55, 1.4, 10, 8),
-    batter(new RoundedBoxGeometry(0.13, 0.2, 0.12, 2, 0.04), 0.6, 0.5).translate(1.72, 2.96, 0),
-    ellipsoid(1, 1.69, 2.81, 0, 0.035, 0.03, 0.12, 10, 8),
-    rbox(0.17, 0.46, 0.17, 1.64, 2.44, 0, 0.06),
-    ellipsoid(0.12, 1.3, 3.06, 0.37, 0.55, 1.0, 0.45, 10, 8),
-    ellipsoid(0.12, 1.3, 3.06, -0.37, 0.55, 1.0, 0.45, 10, 8),
-    // Fillet across the brow and the rearing cobra at its centre.
-    box(0.05, 0.08, 0.68, 1.69, 3.33, 0),
-    new THREE.CylinderGeometry(0.035, 0.05, 0.24, 8).translate(1.72, 3.44, 0),
-  ];
-  const nemes = [
-    // Hood over the crown of the head.
-    new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.5, 0.42, 0.5).translate(1.24, 3.3, 0),
-    // Wings flaring behind the face to the shoulders.
-    batter(new RoundedBoxGeometry(0.52, 0.92, 1.18, 2, 0.1), 0.9, 0.62).translate(1.12, 2.92, 0),
-    // Lappets falling onto the chest beside the face.
-    batter(new RoundedBoxGeometry(0.2, 1.05, 0.15, 2, 0.05), 0.8, 1).translate(1.58, 2.38, 0.38),
-    batter(new RoundedBoxGeometry(0.2, 1.05, 0.15, 2, 0.05), 0.8, 1).translate(1.58, 2.38, -0.38),
-    // The queue: the cloth gathered into a plait behind.
-    limb([0.86, 3.0, 0], [0.62, 2.3, 0], 0.1, 0.08),
-  ];
+export function* sphinxGeometry(res = 1) {
+  const lion = new Sculpt()
+    // Ribcage, tucked waist, hindquarters and the spine running between them.
+    .ell([0.3, 1.72, 0], [1.05, 0.7, 0.66])
+    .ell([-0.85, 1.6, 0], [0.95, 0.56, 0.58], { k: 0.45 })
+    .ell([-1.95, 1.64, 0], [0.62, 0.62, 0.6], { k: 0.35 })
+    .cone([-2.0, 2.05, 0], [0.75, 2.33, 0], 0.16, 0.2, { k: 0.35 })
+    // Chest and neck.
+    .ell([1.0, 1.78, 0], [0.42, 0.66, 0.58], { k: 0.3 })
+    .cone([0.95, 2.05, 0], [1.25, 2.75, 0], 0.42, 0.3, { k: 0.25 });
+  for (const sx of [-1, 1]) {
+    lion
+      // Shoulder and upper foreleg, down to the elbow on the plinth.
+      .ell([0.72, 1.98, sx * 0.4], [0.48, 0.52, 0.3], { k: 0.25 })
+      .cone([0.85, 1.85, sx * 0.47], [1.0, 1.24, sx * 0.48], 0.27, 0.19, { k: 0.2 })
+      // Forearm stretched forward, the paw and four toes.
+      .cone([1.0, 1.22, sx * 0.48], [2.3, 1.17, sx * 0.48], 0.19, 0.15, { k: 0.12 })
+      .ell([2.55, 1.13, sx * 0.48], [0.3, 0.13, 0.2], { k: 0.1 });
+    for (const t of [-0.16, -0.055, 0.055, 0.16]) lion.ell([2.83, 1.1, sx * 0.48 + t], [0.1, 0.09, 0.055], { k: 0.03 });
+    lion
+      // Haunch: the folded thigh on the flank, knee forward and low.
+      .ell([-1.7, 1.62, sx * 0.36], [0.78, 0.6, 0.36], { k: 0.3, rot: [0, 0, -0.2] })
+      // Hind leg: the hock runs forward along the plinth to a toed paw.
+      .cone([-2.2, 1.22, sx * 0.62], [-1.15, 1.15, sx * 0.74], 0.18, 0.13, { k: 0.15 })
+      .ell([-0.9, 1.12, sx * 0.76], [0.26, 0.11, 0.15], { k: 0.08 });
+    for (const t of [-0.09, 0, 0.09]) lion.ell([-0.66, 1.1, sx * 0.76 + t], [0.08, 0.08, 0.05], { k: 0.025 });
+  }
+  lion
+    // Tail curled along the right flank, ending in a tuft.
+    .cone([-2.45, 1.6, 0.3], [-2.58, 1.18, 0.62], 0.085, 0.075, { k: 0.08 })
+    .cone([-2.58, 1.18, 0.62], [-2.05, 1.08, 0.9], 0.075, 0.068, { k: 0.05 })
+    .cone([-2.05, 1.08, 0.9], [-1.25, 1.09, 0.97], 0.068, 0.06, { k: 0.05 })
+    .ell([-1.1, 1.1, 0.97], [0.15, 0.085, 0.095], { k: 0.05 })
+    // Flat on the plinth.
+    .box([0, 0.47, 0], [4, 0.5, 2], 0, { cut: true });
+
+  // The nemes: hood over the crown, wings flaring to the shoulders, lappets, queue, brow band.
+  const cloth = new Sculpt()
+    .ell([1.24, 3.2, 0], [0.44, 0.42, 0.41])
+    .box([1.0, 2.95, 0], [0.12, 0.42, 0.38], 0.08, { k: 0.12 });
+  for (const sx of [-1, 1]) {
+    cloth
+      .box([1.12, 2.88, sx * 0.38], [0.2, 0.46, 0.06], 0.05, { k: 0.1, rot: [-sx * 0.42, 0, 0] })
+      .box([1.5, 2.5, sx * 0.34], [0.09, 0.42, 0.075], 0.035, { k: 0.04, rot: [-sx * 0.1, 0, 0.12] });
+  }
+  cloth
+    .cone([0.88, 3.05, 0], [0.7, 2.42, 0], 0.11, 0.085, { k: 0.06 })
+    // The face opening, cut back to the brow, then the hem across the forehead.
+    .box([1.78, 2.88, 0], [0.2, 0.32, 0.27], 0.08, { cut: true, k: 0.03 })
+    .box([1.62, 3.27, 0], [0.04, 0.045, 0.32], 0.03, { k: 0.02, rot: [0, 0, 0.35] });
+
+  // The face, a solid of its own set into the opening (the lion's neck and the hood hide its back): mass, jaw, cheekbones, brow.
+  const face = new Sculpt()
+    .ell([1.36, 3.02, 0], [0.3, 0.38, 0.29])
+    .ell([1.5, 2.95, 0], [0.22, 0.33, 0.26], { k: 0.1 })
+    .ell([1.56, 2.73, 0], [0.13, 0.11, 0.15], { k: 0.08 })
+    .ell([1.58, 2.98, 0.14], [0.1, 0.09, 0.1], { k: 0.06 })
+    .ell([1.58, 2.98, -0.14], [0.1, 0.09, 0.1], { k: 0.06 })
+    .ell([1.66, 3.15, 0], [0.05, 0.035, 0.21], { k: 0.05 });
+  for (const sx of [-1, 1]) {
+    face
+      // Eye sockets and the eyes set in them; the ears at the cloth's edge.
+      .ell([1.7, 3.075, sx * 0.1], [0.05, 0.032, 0.065], { cut: true, k: 0.025 })
+      .ell([1.665, 3.07, sx * 0.1], [0.04, 0.026, 0.055], { k: 0.012 })
+      .ell([1.52, 3.0, sx * 0.31], [0.06, 0.12, 0.05], { k: 0.03 })
+      // The wings of the nostrils.
+      .ell([1.74, 2.93, sx * 0.04], [0.04, 0.03, 0.03], { k: 0.02 });
+  }
+  face
+    // Nose, lips.
+    .cone([1.69, 3.11, 0], [1.77, 2.93, 0], 0.028, 0.045, { k: 0.03 })
+    .ell([1.725, 2.855, 0], [0.04, 0.022, 0.1], { k: 0.02 })
+    .ell([1.715, 2.81, 0], [0.035, 0.02, 0.085], { k: 0.015 })
+    // Plaited beard hanging from the chin.
+    .box([1.66, 2.47, 0], [0.065, 0.25, 0.07], 0.03, { k: 0.04, rot: [0, 0, 0.1] });
+  for (let i = 0; i < 4; i++) face.box([1.735 - i * 0.01, 2.32 + i * 0.1, 0], [0.03, 0.014, 0.09], 0.006, { cut: true, k: 0.01 });
+  face
+    // The rearing cobra on the brow; nothing behind the cloth's opening.
+    .cone([1.68, 3.26, 0], [1.71, 3.44, 0], 0.032, 0.022, { k: 0.02 })
+    .ell([1.715, 3.44, 0], [0.025, 0.055, 0.045], { k: 0.015 })
+    .box([0.9, 3.0, 0], [0.5, 1, 1], 0, { cut: true });
+
+  const [lionStone] = yield* sculptSteps(lion, 0.08 * res, [STONE_TILE]);
+  const [nemes] = yield* sculptSteps(cloth, 0.045 * res, [NEMES_TILE]);
+  const [faceStone] = yield* sculptSteps(face, 0.019 * res, [STONE_TILE]);
+  const plinth = worldUV(
+    merge([
+      // Base (the inscribed band is its own geometry), cavetto cornice, top slab.
+      rbox(5.9, 0.16, 2.5, 0, 0.08, 0, 0.03),
+      batter(new THREE.BoxGeometry(5.9, 0.22, 2.5), 1.025, 1.07).translate(0, 0.81, 0),
+      box(6.08, 0.08, 2.7, 0, 0.96, 0),
+    ]),
+    STONE_TILE,
+  );
   // The plinth's inscribed band: the temple's carved relief, a row of signs between the base and the cornice.
   const band = bandUV(box(5.9, 0.54, 2.5, 0, 0.43, 0), 2.6);
-  return { stone: worldUV(merge(stone), STONE_TILE), nemes: worldUV(merge(nemes), NEMES_TILE), band };
+  return { stone: merge([plinth, lionStone!, faceStone!]), nemes: nemes!, band };
 }
 
 /**
@@ -379,11 +410,12 @@ export const ANUBIS_SHRINE = { length: 4.0, width: 1.5, plinth: 0.25, chest: 1.7
  * a cavetto cornice; its sides carry carved panels. On the lid the jackal
  * lies alert: forelegs stretched to the front edge, hind legs folded under
  * the haunches, a long neck raising the head, tall pointed ears, a slender
- * muzzle, and the tail hanging over the back. Three geometries: the dark
- * stone jackal, the gilding (ears, eyes, collar, mouldings, poles) and the
- * carved chest.
+ * muzzle, and the tail hanging over the back. The jackal is sculpted (see
+ * sculpt.ts); `res` scales its cell. Three geometries: the dark stone
+ * jackal, the gilding (ears, eyes, collar, mouldings, poles) and the carved
+ * chest. A generator: run it a step per frame (see statues.ts).
  */
-export function anubisGeometry() {
+export function* anubisGeometry(res = 1) {
   const { length: L, width: W, plinth: P, chest: C } = ANUBIS_SHRINE;
   const y0 = P + C + 0.23; // the lid the jackal lies on
   const halfL = L / 2;
@@ -391,7 +423,7 @@ export function anubisGeometry() {
 
   const chest = [box(W, C, L, 0, P + C / 2, 0)];
 
-  const gold = [
+  const gilt = [
     // Mouldings: the rolled edges up each corner and around the top.
     ...[-1, 1].flatMap((sx) =>
       [-1, 1].map((sz) => limb([sx * halfW, P, sz * halfL], [sx * halfW, P + C, sz * halfL], 0.05)),
@@ -410,59 +442,72 @@ export function anubisGeometry() {
       new THREE.SphereGeometry(0.09, 10, 8).translate(sx * (halfW + 0.12), P + 0.42, halfL + 0.95),
       new THREE.SphereGeometry(0.09, 10, 8).translate(sx * (halfW + 0.12), P + 0.42, -halfL - 0.95),
     ]),
-    // Gilded insides of the ears, the eyes, the collar and its tie.
-    ...[-1, 1].flatMap((sx) => [
-      new THREE.ConeGeometry(0.095, 0.44, 12).scale(1, 1, 0.2).rotateZ(-sx * 0.14).rotateX(-0.12).translate(sx * 0.15, y0 + 1.97, 0.915),
-      ellipsoid(0.045, sx * 0.16, y0 + 1.73, 1.16, 1.3, 0.7, 0.8, 10, 8),
-    ]),
-    new THREE.TorusGeometry(0.29, 0.04, 8, 28).rotateX(Math.PI / 2 - 0.5).translate(0, y0 + 1.06, 0.8),
-    rbox(0.12, 0.22, 0.05, 0, y0 + 0.86, 0.98, 0.02),
   ];
 
-  const jackal = [
-    // Body, deep chest and the folded haunches.
-    ellipsoid(1, 0, y0 + 0.52, -0.35, 0.42, 0.5, 1.35, 22, 14),
-    ellipsoid(1, 0, y0 + 0.74, 0.72, 0.37, 0.62, 0.46),
-    ellipsoid(1, 0.27, y0 + 0.52, -1.1, 0.27, 0.5, 0.62),
-    ellipsoid(1, -0.27, y0 + 0.52, -1.1, 0.27, 0.5, 0.62),
-    // Hind paws along the flanks, forelegs stretched forward to the front edge.
-    ...[-1, 1].flatMap((sx) => [
-      rbox(0.17, 0.16, 0.72, sx * 0.4, y0 + 0.09, -0.62, 0.07),
-      limb([sx * 0.21, y0 + 0.32, 0.72], [sx * 0.21, y0 + 0.13, 0.95], 0.14, 0.1),
-      limb([sx * 0.21, y0 + 0.11, 0.95], [sx * 0.2, y0 + 0.1, 1.72], 0.1, 0.085),
-      rbox(0.19, 0.11, 0.3, sx * 0.2, y0 + 0.07, 1.86, 0.05),
-      ...[-0.06, -0.02, 0.02, 0.06].map((o) => ellipsoid(0.04, sx * 0.2 + o, y0 + 0.05, 2.0, 0.9, 0.8, 1.2, 8, 6)),
-    ]),
-    // Neck, skull, muzzle, jaw and nose.
-    limb([0, y0 + 0.88, 0.72], [0, y0 + 1.55, 0.94], 0.26, 0.2),
-    ellipsoid(1, 0, y0 + 1.68, 0.97, 0.23, 0.23, 0.3),
-    strut(new THREE.Vector3(0, y0 + 1.66, 1.12), new THREE.Vector3(0, y0 + 1.53, 1.72), 0.14, 0.05, 14),
-    strut(new THREE.Vector3(0, y0 + 1.53, 1.08), new THREE.Vector3(0, y0 + 1.46, 1.6), 0.1, 0.035, 12),
-    new THREE.SphereGeometry(0.055, 10, 8).translate(0, y0 + 1.53, 1.74),
-    // Tall pointed ears.
-    ...[-1, 1].map((sx) =>
-      new THREE.ConeGeometry(0.14, 0.62, 14).scale(1, 1, 0.38).rotateZ(-sx * 0.14).rotateX(-0.12).translate(sx * 0.15, y0 + 2.0, 0.88),
-    ),
-    // The tail along the lid and over the back edge.
-    new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.05, y0 + 0.45, -1.62),
-        new THREE.Vector3(0.12, y0 + 0.12, -1.98),
-        new THREE.Vector3(0.14, y0 - 0.4, -halfL - 0.12),
-        new THREE.Vector3(0.12, y0 - 0.95, -halfL - 0.1),
-      ]),
-      16,
-      0.075,
-      8,
-      false,
-    ),
-    // The plinth under the chest.
-    rbox(W + 0.5, P, L + 0.6, 0, P / 2, 0, 0.04),
-  ];
+  const y = y0;
+  const body = new Sculpt()
+    // Deep ribcage, tucked waist, rump, and the line of the back over them.
+    .ell([0, y + 0.62, 0.3], [0.34, 0.5, 0.78])
+    .ell([0, y + 0.46, -0.65], [0.28, 0.38, 0.65], { k: 0.3 })
+    .ell([0, y + 0.52, -1.32], [0.3, 0.44, 0.42], { k: 0.25 })
+    .cone([0, y + 0.82, -1.35], [0, y + 1.02, 0.55], 0.12, 0.15, { k: 0.3 })
+    // Chest and the long neck.
+    .ell([0, y + 0.7, 0.82], [0.28, 0.46, 0.3], { k: 0.2 })
+    .cone([0, y + 0.85, 0.72], [0, y + 1.52, 0.98], 0.22, 0.16, { k: 0.2 });
+  for (const sx of [-1, 1]) {
+    body
+      // Haunch, and the hind leg folded forward along the lid.
+      .ell([sx * 0.22, y + 0.5, -1.12], [0.2, 0.42, 0.52], { k: 0.2, rot: [-0.25, 0, 0] })
+      .cone([sx * 0.3, y + 0.15, -1.45], [sx * 0.36, y + 0.08, -0.62], 0.1, 0.07, { k: 0.1 })
+      .ell([sx * 0.37, y + 0.06, -0.5], [0.075, 0.06, 0.15], { k: 0.05 })
+      // Shoulder, and the foreleg stretched to the front edge.
+      .ell([sx * 0.19, y + 0.72, 0.5], [0.17, 0.38, 0.28], { k: 0.2 })
+      .cone([sx * 0.2, y + 0.55, 0.72], [sx * 0.2, y + 0.12, 0.98], 0.13, 0.09, { k: 0.12 })
+      .cone([sx * 0.2, y + 0.1, 0.98], [sx * 0.19, y + 0.08, 1.74], 0.085, 0.06, { k: 0.06 })
+      .ell([sx * 0.19, y + 0.06, 1.86], [0.085, 0.06, 0.14], { k: 0.05 });
+    for (const t of [-0.05, -0.017, 0.017, 0.05]) body.ell([sx * 0.19 + t, y + 0.045, 1.99], [0.025, 0.035, 0.04], { k: 0.015 });
+  }
+  body
+    // The tail along the lid and over the back edge, clear of the cornice.
+    .cone([0, y + 0.6, -1.68], [0.08, y + 0.16, -1.98], 0.08, 0.07, { k: 0.08 })
+    .cone([0.08, y + 0.16, -1.98], [0.12, y - 0.2, -2.22], 0.07, 0.065, { k: 0.05 })
+    .cone([0.12, y - 0.2, -2.22], [0.12, y - 0.9, -2.22], 0.065, 0.072, { k: 0.04 })
+    // Flat on the lid (the tail hangs past its back edge).
+    .box([0, y - 0.5, 0.1], [1, 0.5, 2.08], 0, { cut: true });
+
+  const head = new Sculpt()
+    // Neck (overlapping the body's) with the collar round it.
+    .cone([0, y + 0.92, 0.75], [0, y + 1.6, 0.99], 0.2, 0.16)
+    // Skull, cheeks, the long muzzle and lower jaw, nose.
+    .ell([0, y + 1.68, 0.97], [0.19, 0.2, 0.24], { k: 0.06 })
+    .ell([0.1, y + 1.6, 1.08], [0.1, 0.11, 0.13], { k: 0.06 })
+    .ell([-0.1, y + 1.6, 1.08], [0.1, 0.11, 0.13], { k: 0.06 })
+    .cone([0, y + 1.66, 1.1], [0, y + 1.555, 1.7], 0.13, 0.04, { k: 0.08, squash: [0.82, 0.88, 1] })
+    .cone([0, y + 1.53, 1.06], [0, y + 1.485, 1.58], 0.09, 0.03, { k: 0.04, squash: [0.85, 1, 1] })
+    .ell([0, y + 1.565, 1.71], [0.042, 0.036, 0.04], { k: 0.02 });
+  for (const sx of [-1, 1]) {
+    head
+      // Brow, eye socket and the inlaid eye.
+      .ell([sx * 0.1, y + 1.76, 1.08], [0.06, 0.03, 0.06], { k: 0.03 })
+      .ell([sx * 0.105, y + 1.715, 1.14], [0.035, 0.026, 0.04], { cut: true, k: 0.015 })
+      .ell([sx * 0.1, y + 1.712, 1.13], [0.028, 0.02, 0.035], { mat: 1, k: 0.008 })
+      // Tall ears, hollowed in front, gilded inside.
+      .cone([sx * 0.13, y + 1.8, 0.92], [sx * 0.17, y + 2.34, 0.86], 0.13, 0.012, { k: 0.05, squash: [1, 1, 0.36] })
+      .cone([sx * 0.13, y + 1.88, 0.97], [sx * 0.165, y + 2.27, 0.905], 0.09, 0.008, { cut: true, mat: 1, k: 0.01, squash: [1, 1, 0.24] });
+  }
+  head
+    // The gilded collar, tied at the throat.
+    .torus([0, y + 1.08, 0.81], 0.23, 0.04, { mat: 1, k: 0.015, rot: [0.37, 0, 0] })
+    .box([0, y + 0.98, 1.03], [0.05, 0.09, 0.025], 0.015, { mat: 1, k: 0.01, rot: [0.37, 0, 0] });
+
+  const [bodyStone] = yield* sculptSteps(body, 0.05 * res, [STONE_TILE]);
+  const [headStone, headGold] = yield* sculptSteps(head, 0.024 * res, [STONE_TILE, STONE_TILE]);
+  // The plinth under the chest.
+  const plinth = worldUV(rbox(W + 0.5, P, L + 0.6, 0, P / 2, 0, 0.04), STONE_TILE);
 
   return {
-    jackal: worldUV(merge(jackal), STONE_TILE),
-    gold: worldUV(merge(gold), STONE_TILE),
+    jackal: merge([plinth, bodyStone!, headStone!]),
+    gold: merge([worldUV(merge(gilt), STONE_TILE), headGold!]),
     chest: worldUV(merge(chest), 2.4),
   };
 }

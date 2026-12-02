@@ -26,6 +26,8 @@ export type Quality = {
   torchLights: number;
   duneSegments: number;
   textureSize: number;
+  /** Cell size of the sculpted statues, relative to the high tier (larger is coarser). */
+  sculpt: number;
 };
 
 export const QUALITY: Record<Quality["tier"], Quality> = {
@@ -40,6 +42,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     torchLights: 3,
     duneSegments: 160,
     textureSize: 1024,
+    sculpt: 1,
   },
   low: {
     tier: "low",
@@ -52,6 +55,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     torchLights: 2,
     duneSegments: 96,
     textureSize: 512,
+    sculpt: 1.7,
   },
 };
 

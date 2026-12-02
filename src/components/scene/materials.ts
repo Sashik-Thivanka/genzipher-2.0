@@ -23,8 +23,8 @@ const FLAT = { contact: false };
 /** Wait a frame: texture painting is split up so it never blocks scrolling for long. */
 export const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-/** Run a painter generator, one stage per frame. */
-async function staged<T>(gen: Generator<void, T, void>) {
+/** Run a painter (or sculptor) generator, one stage per frame. */
+export async function staged<T>(gen: Generator<void, T, void>) {
   let step = gen.next();
   while (!step.done) {
     await frame();

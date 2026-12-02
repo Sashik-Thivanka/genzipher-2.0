@@ -13,6 +13,7 @@ import { Desert } from "./Desert";
 import { Dust } from "./Dust";
 import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
+import { buildStatues, disposeStatues, type Statues } from "./statues";
 import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { loadTextureFonts } from "./textures";
@@ -75,25 +76,35 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
 }
 
 function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "onLost"> & { quality: Quality }) {
-  const [materials, setMaterials] = useState<Materials | null>(null);
+  const [kit, setKit] = useState<{ materials: Materials; statues: Statues } | null>(null);
 
-  // Textures paint hieroglyphs from the page's font, so wait for it first.
+  // Textures paint hieroglyphs from the page's font, so wait for it first. Then
+  // sculpt the statues; both run a few milliseconds per frame.
   useEffect(() => {
     let alive = true;
-    let made: Materials | null = null;
+    let materials: Materials | null = null;
+    let statues: Statues | null = null;
     loadTextureFonts()
       .then(() => createMaterials(quality))
       .then((m) => {
         performance.mark("gz:textures-ready");
-        made = m;
-        if (alive) setMaterials(m);
-        else disposeMaterials(m);
+        materials = m;
+        return alive ? buildStatues(quality.sculpt) : null;
+      })
+      .then((s) => {
+        if (!s) return;
+        performance.mark("gz:statues-ready");
+        statues = s;
+        if (alive && materials) setKit({ materials, statues: s });
+        else disposeStatues(s);
       });
     return () => {
       alive = false;
-      if (made) disposeMaterials(made);
+      if (materials) disposeMaterials(materials);
+      if (statues) disposeStatues(statues);
     };
   }, [quality]);
+  const materials = kit?.materials ?? null;
 
   // Build the world one part per frame (each part creates its own geometry),
   // so mounting never holds the main thread for long. Rendering starts once
@@ -106,13 +117,13 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     return () => cancelAnimationFrame(id);
   }, [materials, built]);
 
-  if (!materials) return null;
+  if (!kit || !materials) return null;
   const dpr = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, quality.maxDpr);
   const parts = [
     <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
-    <Desert key="desert" materials={materials} segments={quality.duneSegments} />,
+    <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.statues.sphinx} />,
     <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
-    <Anubis key="anubis" materials={materials} />,
+    <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,
     <VisitorLamp key="lamp" />,
