@@ -122,7 +122,9 @@ export function measureJourney() {
   journey.count = sections.length;
   journey.anchors = computeAnchors(
     sections.map((el) => {
-      const r = el.getBoundingClientRect();
+      // A chapter may name the block its shot frames (data-chapter-anchor),
+      // when the section carries extra room for the camera beyond its text.
+      const r = (el.querySelector<HTMLElement>("[data-chapter-anchor]") ?? el).getBoundingClientRect();
       return { top: r.top + scrollY, height: r.height };
     }),
     viewport,

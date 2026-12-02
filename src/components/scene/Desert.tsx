@@ -36,9 +36,9 @@ function buildDunes(segments: number) {
   const g = new THREE.PlaneGeometry(1600, 1600, segments, segments).rotateX(-Math.PI / 2).translate(0, 0, -280);
   const pos = g.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const crest = new THREE.Color("#e6c48c");
-  const trough = new THREE.Color("#9c7444");
-  const mud = new THREE.Color("#4a3a26");
+  const crest = new THREE.Color("#dcc298");
+  const trough = new THREE.Color("#93734f");
+  const mud = new THREE.Color("#3f3127");
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -168,12 +168,12 @@ function instance(mesh: THREE.InstancedMesh | null, matrices: THREE.Matrix4[]) {
   mesh.computeBoundingSphere();
 }
 
-const H_NIGHT_NEAR = new THREE.Color("#0b1634");
-const H_NIGHT_FAR = new THREE.Color("#122248");
-const H_DAWN_NEAR = new THREE.Color("#5a3a30");
-const H_DAWN_FAR = new THREE.Color("#a0665a");
-const RIM_NIGHT = new THREE.Color("#1c2c5c");
-const RIM_DAWN = new THREE.Color("#ffb27a");
+const H_NIGHT_NEAR = new THREE.Color("#161518");
+const H_NIGHT_FAR = new THREE.Color("#232227");
+const H_DAWN_NEAR = new THREE.Color("#4d3b30");
+const H_DAWN_FAR = new THREE.Color("#9f7c5e");
+const RIM_NIGHT = new THREE.Color("#38373d");
+const RIM_DAWN = new THREE.Color("#f0c38c");
 
 type Props = { materials: Materials; segments: number };
 
@@ -186,8 +186,11 @@ export function Desert({ materials: m, segments }: Props) {
 
   const geo = useMemo(() => {
     const palm = palmGeometry();
+    const sphinx = sphinxGeometry();
     return {
-      sphinx: sphinxGeometry(),
+      sphinx: sphinx.stone,
+      sphinxCloth: sphinx.nemes,
+      sphinxBand: sphinx.band,
       shaft: obeliskGeometry(16),
       tip: pyramidionGeometry(16),
       trunk: palm.trunk,
@@ -200,6 +203,8 @@ export function Desert({ materials: m, segments }: Props) {
   const palms = useMemo(() => palmMatrices(), []);
   const ruins = useMemo(() => ruinMatrices(), []);
   const sphinxRef = useRef<THREE.InstancedMesh>(null);
+  const sphinxClothRef = useRef<THREE.InstancedMesh>(null);
+  const sphinxBandRef = useRef<THREE.InstancedMesh>(null);
   const shaftRef = useRef<THREE.InstancedMesh>(null);
   const tipRef = useRef<THREE.InstancedMesh>(null);
   const trunkRef = useRef<THREE.InstancedMesh>(null);
@@ -215,6 +220,8 @@ export function Desert({ materials: m, segments }: Props) {
       sph.push(new THREE.Matrix4().makeTranslation(SPHINX_X, 0, z).multiply(flip));
     }
     instance(sphinxRef.current, sph);
+    instance(sphinxClothRef.current, sph);
+    instance(sphinxBandRef.current, sph);
     const obelisks = OBELISKS.map(([x, z, h]) =>
       new THREE.Matrix4().makeTranslation(x, 0, z).multiply(new THREE.Matrix4().makeScale(1, h / 16, 1)),
     );
@@ -275,7 +282,9 @@ export function Desert({ materials: m, segments }: Props) {
         </group>
       ))}
       <instancedMesh ref={sphinxRef} args={[geo.sphinx, m.statue, SPHINX_Z.length * 2]} castShadow receiveShadow />
-      <instancedMesh ref={shaftRef} args={[geo.shaft, m.stone, OBELISKS.length]} castShadow receiveShadow />
+      <instancedMesh ref={sphinxClothRef} args={[geo.sphinxCloth, m.nemes, SPHINX_Z.length * 2]} castShadow receiveShadow />
+      <instancedMesh ref={sphinxBandRef} args={[geo.sphinxBand, m.frieze, SPHINX_Z.length * 2]} castShadow receiveShadow />
+      <instancedMesh ref={shaftRef} args={[geo.shaft, m.obelisk, OBELISKS.length]} castShadow receiveShadow />
       <instancedMesh ref={tipRef} args={[geo.tip, m.gold, OBELISKS.length]} />
       <instancedMesh ref={trunkRef} args={[geo.trunk, m.trunk, palms.length]} castShadow receiveShadow />
       <instancedMesh ref={frondRef} args={[geo.fronds, m.frond, palms.length]} castShadow receiveShadow />

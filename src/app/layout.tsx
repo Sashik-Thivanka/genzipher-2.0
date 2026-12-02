@@ -1,15 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Geist, Geist_Mono } from "next/font/google";
+import { Audiowide, Cabin, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { site } from "@/content/site";
 import "./globals.css";
 
-const cinzel = Cinzel({
-  variable: "--font-cinzel",
-  subsets: ["latin"],
-  weight: "600",
-});
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+/** Display, headings and scores (design system v0.4: Audiowide). */
+const audiowide = Audiowide({ variable: "--font-audiowide", subsets: ["latin"], weight: "400" });
+/** Body, labels and the italic accent word in headlines (Cabin, a variable font). */
+const cabin = Cabin({ variable: "--font-cabin", subsets: ["latin"], style: ["normal", "italic"] });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -41,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050c1f",
+  themeColor: "#1c1411",
   colorScheme: "dark",
 };
 
@@ -55,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${geistSans.variable} ${geistMono.variable} ${hieroglyphs.variable} antialiased`}
+      className={`${audiowide.variable} ${cabin.variable} ${geistMono.variable} ${hieroglyphs.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>

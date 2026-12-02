@@ -1,69 +1,64 @@
+import Image from "next/image";
 import { site, type Prize } from "@/content/site";
 import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-/** Prize metals are content colours (like medals), not UI accents. */
-const METAL: Record<Prize["metal"], { color: string; name: string }> = {
-  gold: { color: "#d4a73a", name: "Gold" },
-  electrum: { color: "#d8d0b4", name: "Electrum" },
-  copper: { color: "#c07a4f", name: "Copper" },
+/** Prize Card tiers (design system): the tier colour sets the rule, the medal ring and the place label. */
+const TIER: Record<Prize["metal"], { file: string; colour: string; name: string }> = {
+  gold: { file: "trophy-gold", colour: "var(--gz-tier-gold)", name: "Gold" },
+  electrum: { file: "trophy-silver", colour: "var(--gz-tier-silver)", name: "Electrum" },
+  copper: { file: "trophy-bronze", colour: "var(--gz-tier-bronze)", name: "Copper" },
 };
 
-const PLACE = { 1: "First place", 2: "Second place", 3: "Third place" } as const;
-
-/** Podium heights: a stepped pyramid, Djoser style, first place on the summit. */
-const STEP = { 1: "lg:min-h-[22rem]", 2: "lg:min-h-[18.5rem]", 3: "lg:min-h-[16rem]" } as const;
+const PLACE = { 1: "1st place", 2: "2nd place", 3: "3rd place" } as const;
 
 /**
- * Chapter 4: the Hall of Ma'at. The scale balances; the treasury is shown.
- * The steps are cut from the hall's own dark (the veil's colour) and their
- * metal bands catch the torchlight.
+ * Chapter 3: the Hall of Ma'at, where Anubis stands in the light of the
+ * oculus. The treasury as the design system's Prize Cards. The first-place
+ * card carries Glow/Gold: gold is honour, so it stays rare.
  */
 export function Prizes() {
   const c = site.prizes;
-  // Podium order on wide screens: second, first, third.
-  const podium = [c.items[1], c.items[0], c.items[2]];
   return (
-    <Chapter id="prizes" index={4} veil="bottom" className="flex min-h-[125svh] flex-col justify-center py-[16vh]">
-      <div className="shell relative">
-        <SectionHeading id="prizes" index={4} title={c.title} lead={c.lead} />
+    <Chapter id="prizes" index={3} veil="bottom" className="flex min-h-[115svh] flex-col justify-center py-[16vh]">
+      <div data-chapter-anchor className="shell relative">
+        <SectionHeading id="prizes" index={3} title={c.title} lead={c.lead} />
         {!c.confirmed ? (
-          <p data-depth className="mt-5 max-w-[36rem] text-[0.9375rem] text-sandstone">
+          <p data-depth className="label mt-6 max-w-[36rem] text-secondary">
             {c.provisional}
           </p>
         ) : null}
 
-        {/* Kept to the left two-thirds on wide screens: the scale stands on the right. */}
-        <ol className="mt-16 grid items-end gap-4 lg:max-w-[58rem] lg:grid-cols-3 lg:gap-4">
-          {podium.map((p, i) => {
-            const metal = METAL[p.metal];
+        {/* Wide screens: kept left, Anubis stands to the right. Phones: one swipeable row. */}
+        <ol
+          tabIndex={0}
+          aria-label="Prizes"
+          className="-mx-(--shell-pad) mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-(--shell-pad) pb-2 [scrollbar-width:none] sm:mx-0 sm:mt-14 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:max-w-[38rem] xl:max-w-[42rem]"
+        >
+          {c.items.map((p, i) => {
+            const tier = TIER[p.metal];
+            const first = p.place === 1;
             return (
               <li
                 key={p.place}
                 data-depth
                 data-depth-lag={i}
-                className={`relative flex flex-col justify-end border border-gold/15 bg-[rgb(var(--veil-rgb)/0.74)] px-6 pt-10 pb-7 max-lg:order-(--order) ${STEP[p.place]}`}
-                style={{ "--order": p.place } as React.CSSProperties}
+                data-depth-exit="0.62"
+                className="flex w-[74vw] shrink-0 snap-center flex-col items-center gap-3 rounded-lg border bg-[rgb(var(--veil-rgb)/0.86)] px-5 py-8 text-center sm:w-auto [@media(max-height:820px)]:gap-2 [@media(max-height:820px)]:py-6"
+                style={{ borderColor: tier.colour, boxShadow: first ? "var(--gz-glow-gold)" : undefined }}
               >
-                {/* The metal's band along the top edge of the step, catching the light. */}
-                <span
-                  aria-hidden
-                  className="absolute inset-x-0 top-0 h-[3px]"
-                  style={{ background: metal.color, boxShadow: `0 0 18px ${metal.color}80` }}
-                />
-                <p className="label flex items-center justify-between text-sandstone">
-                  <span>{PLACE[p.place]}</span>
-                  <span style={{ color: metal.color }}>{metal.name}</span>
+                <span className="grid size-16 place-items-center rounded-full border [@media(max-height:820px)]:size-12" style={{ borderColor: tier.colour }}>
+                  <Image src={`/brand/${tier.file}.svg`} alt="" width={28} height={28} unoptimized />
+                </span>
+                <p className={`label ${first ? "text-honour" : "text-secondary"}`}>
+                  {PLACE[p.place]}
+                  <span className="sr-only">, {tier.name}</span>
                 </p>
-                <h3 className="display mt-6 text-[clamp(1.375rem,1.8vw,1.75rem)] text-papyrus">{p.title}</h3>
-                <p
-                  className="mt-6 font-display text-[clamp(2.25rem,3.4vw,3.25rem)] leading-none font-semibold tabular"
-                  style={{ color: metal.color }}
-                >
-                  <span className="text-[0.42em] tracking-[0.1em] align-[0.55em] text-papyrus/70">Rs </span>
+                <h3 className="text-2xl leading-8 font-semibold text-primary">{p.title}</h3>
+                <p className="display tabular text-[1.875rem] leading-[38px] tracking-normal text-primary">
+                  <span className="text-[0.45em] text-secondary">Rs </span>
                   {p.amount.toLocaleString("en-US")}
                 </p>
-                <p className="mt-3 text-sm text-papyrus/70">{p.note}</p>
               </li>
             );
           })}

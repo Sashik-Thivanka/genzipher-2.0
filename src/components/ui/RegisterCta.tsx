@@ -1,8 +1,8 @@
 import { site } from "@/content/site";
-import { CartoucheLink } from "./CartoucheLink";
+import { Cta } from "./Cta";
 
 type Props = {
-  variant?: "solid" | "line";
+  variant?: "plaque" | "oval";
   size?: "md" | "sm";
   className?: string;
 };
@@ -19,11 +19,11 @@ function currentStatus() {
  * not open yet and after it has closed. The label always says what the
  * button does; RegisterStatus says why.
  */
-export function RegisterCta({ variant = "solid", size = "md", className }: Props) {
+export function RegisterCta({ variant = "plaque", size = "md", className }: Props) {
   const r = site.registration;
   const status = currentStatus();
   return (
-    <CartoucheLink
+    <Cta
       href={status === "open" ? r.url : r.notifyUrl}
       external
       variant={variant}
@@ -32,11 +32,11 @@ export function RegisterCta({ variant = "solid", size = "md", className }: Props
       srSuffix={`(${r.destinations[status]})`}
     >
       {r.labels[status]}
-    </CartoucheLink>
+    </Cta>
   );
 }
 
 /** The visible line beside a call to action: where registration stands and what happens next. */
 export function RegisterStatus({ className = "" }: { className?: string }) {
-  return <p className={`text-sm leading-snug text-papyrus/75 ${className}`}>{site.registration.statuses[currentStatus()]}</p>;
+  return <p className={`text-sm leading-[22px] text-secondary ${className}`}>{site.registration.statuses[currentStatus()]}</p>;
 }

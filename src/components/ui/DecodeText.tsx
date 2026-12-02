@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useRef, type ElementType } from "react";
+import { parseAccents } from "@/lib/accents";
 import { SCRAMBLE_GLYPHS } from "@/lib/glyphs";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 
@@ -16,6 +17,7 @@ type Props = {
   /** Seconds to wait before a mount decode starts. */
   delay?: number;
 };
+
 
 const randomGlyph = () => SCRAMBLE_GLYPHS[(Math.random() * SCRAMBLE_GLYPHS.length) | 0];
 const scramble = (chars: string[], keep: number) =>
@@ -33,7 +35,7 @@ const scramble = (chars: string[], keep: number) =>
  */
 export function DecodeText({ text, as: Tag = "span", id, className = "", duration = 1.2, trigger = "mount", delay = 0 }: Props) {
   const root = useRef<HTMLElement>(null);
-  const words = text.split(" ");
+  const words = parseAccents(text);
 
   const { contextSafe } = useGSAP(
     () => {
@@ -61,9 +63,9 @@ export function DecodeText({ text, as: Tag = "span", id, className = "", duratio
       className={`decode ${className}`}
       onMouseEnter={trigger === "hover" ? onHover : undefined}
     >
-      {words.map((word, i) => (
+      {words.map(({ word, accent }, i) => (
         <Fragment key={`${i}-${word}`}>
-          <span className="relative inline-block max-w-full">
+          <span className={`relative inline-block max-w-full ${accent ? "accent" : ""}`}>
             <span className="decode-real">{word}</span>
             <span
               aria-hidden

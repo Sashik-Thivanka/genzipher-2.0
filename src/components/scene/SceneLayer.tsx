@@ -85,7 +85,7 @@ export function SceneLayer() {
       ) : null}
       {live && still ? <CutOverlay /> : null}
       {/* Vignette and a fixed film grain: static layers, no blend modes. */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_90%_at_50%_45%,transparent_55%,rgb(3_8_22/0.6)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_90%_at_50%_45%,transparent_55%,rgb(12_9_8/0.6)_100%)]" />
       <div className="grain absolute inset-0 opacity-[0.06]" />
     </div>
   );

@@ -52,14 +52,15 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color] duration-300 ${open ? "bg-night" : ""}`}>
+    <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color] duration-300 ${open ? "bg-canvas" : ""}`}>
       <div className="shell flex h-(--header-h) items-center justify-between gap-6">
         <a href="#top" className="shrink-0" aria-label={`${site.event.name}, back to top`}>
           <Wordmark compact={pastHero && !open} />
         </a>
 
         <nav aria-label="Sections" className="hidden lg:block">
-          <ul className="flex items-center gap-8">
+          {/* Nav Link (design system): Label/MD, the active link marked by a small gold dot. */}
+          <ul className="flex items-center gap-1">
             {NAV.map((c) => {
               const current = chapters[active]?.id === c.id;
               return (
@@ -67,9 +68,12 @@ export function SiteHeader() {
                   <a
                     href={`#${c.id}`}
                     aria-current={current ? "true" : undefined}
-                    className={`label transition-colors duration-150 hover:text-gold ${current ? "text-gold" : "text-papyrus/70"}`}
+                    className={`flex flex-col items-center gap-1.5 px-3 py-2 text-sm leading-5 font-medium transition-colors duration-150 hover:text-primary ${
+                      current ? "text-primary" : "text-secondary"
+                    }`}
                   >
                     {c.label}
+                    <span aria-hidden className={`size-1 rounded-[2px] bg-brand transition-opacity duration-150 ${current ? "opacity-100" : "opacity-0"}`} />
                   </a>
                 </li>
               );
@@ -80,7 +84,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-3 sm:gap-5">
           {/* A wrapper owns visibility: the cartouche's own inline-flex would beat `hidden`. */}
           <span className={pastHero && !open ? "hidden min-[360px]:block" : "hidden sm:block"}>
-            <RegisterCta size="sm" />
+            <RegisterCta size="sm" className="lg:px-5 lg:py-3 lg:text-sm" />
           </span>
           <button
             ref={menuButton}
@@ -88,7 +92,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="site-menu"
             onClick={() => setOpen((v) => !v)}
-            className="label flex h-11 min-w-11 items-center justify-center gap-3 text-papyrus lg:hidden"
+            className="flex h-11 min-w-11 items-center justify-center gap-3 text-sm font-medium text-primary lg:hidden"
           >
             <span className="max-sm:sr-only">{open ? "Close" : "Menu"}</span>
             <span aria-hidden className="relative block h-3 w-5">
@@ -107,7 +111,7 @@ export function SiteHeader() {
         <div
           id="site-menu"
           ref={panel}
-          className="fixed inset-x-0 top-(--header-h) bottom-0 overflow-y-auto bg-night lg:hidden"
+          className="fixed inset-x-0 top-(--header-h) bottom-0 overflow-y-auto bg-canvas lg:hidden"
         >
           <nav aria-label="Sections" className="shell flex min-h-full flex-col justify-between gap-12 py-10">
             <ul className="flex flex-col gap-1">
@@ -121,9 +125,9 @@ export function SiteHeader() {
                       setOpen(false);
                       requestAnimationFrame(() => scrollToTarget(`#${c.id}`));
                     }}
-                    className="flex items-baseline gap-4 border-b border-gold/10 py-4 font-display text-2xl text-papyrus active:text-gold"
+                    className="flex items-baseline gap-4 border-b border-hairline py-4 font-display text-[1.625rem] leading-9 text-primary active:text-intent"
                   >
-                    <span className="label w-6 text-gold">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="label w-6 text-secondary">{String(i + 1).padStart(2, "0")}</span>
                     {c.label}
                   </a>
                 </li>
@@ -131,7 +135,7 @@ export function SiteHeader() {
             </ul>
             <div className="flex flex-col items-start gap-6">
               <RegisterCta />
-              <p className="label text-sandstone">{site.event.presenter}</p>
+              <p className="label text-secondary">{site.event.presenter}</p>
             </div>
           </nav>
         </div>

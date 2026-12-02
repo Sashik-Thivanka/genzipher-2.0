@@ -67,17 +67,17 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
   Math.round(a[2] + (b[2] - a[2]) * t),
 ];
 
-const MOON_GLOW: RGB = [150, 176, 255];
+const MOON_GLOW: RGB = [204, 198, 186];
 const TORCH_GLOW: RGB = [255, 156, 72];
-const SUN_GLOW: RGB = [255, 182, 120];
-const NIGHT_VEIL: RGB = [5, 12, 31];
+const SUN_GLOW: RGB = [240, 196, 140];
+const NIGHT_VEIL: RGB = [28, 20, 17]; // umber canvas
 const STONE_VEIL: RGB = [17, 11, 8];
-const DAWN_VEIL: RGB = [30, 16, 9];
+const DAWN_VEIL: RGB = [42, 28, 18]; // warm dusk
 
 /**
  * The page's light for a point on the journey: the glow text catches and the
- * colour of the dark behind it. Moonlit navy outside, torchlit umber inside
- * the temple, warm dark at dawn (a navy veil over the sunrise turns it grey).
+ * colour of the dark behind it. Umber outside, torchlit stone inside the
+ * temple, warm dusk at dawn (a cold veil over the sunrise turns it grey).
  */
 export function lightAt(cameraProgress: number) {
   const { inside, dawn } = zones(cameraProgress);
@@ -85,7 +85,7 @@ export function lightAt(cameraProgress: number) {
     inside,
     dawn,
     glow: mix(mix(MOON_GLOW, TORCH_GLOW, inside), SUN_GLOW, dawn),
-    glowAlpha: 0.14 + 0.12 * inside + 0.1 * dawn,
+    glowAlpha: 0.08 + 0.08 * inside + 0.08 * dawn,
     veil: mix(mix(NIGHT_VEIL, STONE_VEIL, inside), DAWN_VEIL, dawn),
   };
 }
@@ -104,12 +104,13 @@ type Block = {
   outV: string;
   moving: boolean;
 };
-type Zone = { top: number; height: number; kind: VeilKind };
 
 const num = (v: string | undefined, fallback: number) => {
   const n = Number(v);
   return v !== undefined && Number.isFinite(n) ? n : fallback;
 };
+
+type Zone = { top: number; height: number; kind: VeilKind };
 
 let blocks: Block[] = [];
 let zonesOnPage: Zone[] = [];
@@ -146,7 +147,7 @@ export function measureStage() {
           el,
           top,
           height: r.height,
-          enter: num(el.dataset.depthEnter, ENTER_LINE),
+          enter: restingEnter(num(el.dataset.depthEnter, ENTER_LINE), top, vh),
           exit: restingExit(num(el.dataset.depthExit, EXIT_LINE), top + r.height, vh),
           lag: num(el.dataset.depthLag, 0),
           inV: "",
@@ -164,11 +165,16 @@ export function measureStage() {
 }
 
 /**
- * A block that starts on screen (the hero) must not begin the page already
- * receding: on a tall phone its bottom can sit above its exit line before
- * any scrolling. Its exit line drops to just above where it rests, so it
- * leaves as soon as the visitor scrolls, and not before.
+ * A block that starts on screen (the hero) is fully there on load: its enter
+ * line drops to where it rests, even at the bottom edge. Nor may it begin the
+ * page already receding: on a tall phone its bottom can sit above its exit
+ * line before any scrolling, so its exit line drops to just above where it
+ * rests, and it leaves as soon as the visitor scrolls, not before.
  */
+export function restingEnter(enter: number, topOnPage: number, vh: number) {
+  return topOnPage < vh ? Math.min(0.995, Math.max(enter, topOnPage / vh + 0.005)) : enter;
+}
+
 export function restingExit(exit: number, bottomOnPage: number, vh: number) {
   return bottomOnPage < vh ? Math.min(exit, bottomOnPage / vh - 0.01) : exit;
 }

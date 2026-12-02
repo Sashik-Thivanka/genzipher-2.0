@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, restingExit, veilWeight } from "./stage";
+import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, restingEnter, restingExit, veilWeight } from "./stage";
 
 const VH = 1000;
 
@@ -57,11 +57,12 @@ describe("lightAt", () => {
   test("moonlight in the desert, torchlight inside, sunrise at the end", () => {
     const desert = lightAt(0);
     const hall = lightAt(4.5);
-    const dawn = lightAt(8);
-    expect(desert.glow[2]).toBeGreaterThan(desert.glow[0]); // blue moonlight
-    expect(hall.glow[0]).toBeGreaterThan(hall.glow[2]); // warm torchlight
+    const dawn = lightAt(9);
+    // Moonlight is a near-neutral grey (the palette has no blue night); torchlight is far warmer.
+    expect(Math.max(...desert.glow) - Math.min(...desert.glow)).toBeLessThan(30);
+    expect(hall.glow[0] - hall.glow[2]).toBeGreaterThan(desert.glow[0] - desert.glow[2] + 60);
     expect(dawn.dawn).toBe(1);
-    expect(desert.veil).toEqual([5, 12, 31]);
+    expect(desert.veil).toEqual([28, 20, 17]); // umber canvas
     expect(hall.veil[0]).toBeGreaterThan(hall.veil[2]); // warm stone dark, not navy
   });
 });
@@ -77,4 +78,10 @@ describe("restingExit", () => {
   test("blocks below the first view keep their exit line", () => {
     expect(restingExit(0.34, 2400, VH)).toBe(0.34);
   });
+});
+
+test("a block resting at the bottom edge of the first view is fully in on load", () => {
+  const top = VH * 0.97;
+  expect(depthIn(top, VH, restingEnter(ENTER_LINE, top, VH))).toBe(1);
+  expect(restingEnter(ENTER_LINE, 3000, VH)).toBe(ENTER_LINE);
 });

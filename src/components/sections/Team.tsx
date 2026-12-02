@@ -3,46 +3,48 @@ import { transliterate } from "@/lib/glyphs";
 import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-/** Chapter 6: through the east door at first light. The organisers, each with a cartouche. */
+/** Chapter 5: through the east door at first light. The organisers, each with a cartouche. */
 export function Team() {
   const c = site.team;
   return (
-    <Chapter id="team" index={6} veil="left" className="flex min-h-[110svh] items-center py-[16vh]">
-      <div className="shell relative">
-        <SectionHeading id="team" index={6} title={c.title} lead={c.lead} />
+    <Chapter id="team" index={5} veil="left" className="flex min-h-[110svh] items-center pt-[34vh] pb-[16vh]">
+      {/* The shot frames this block; the room above it is the walk through the east door. */}
+      <div data-chapter-anchor className="shell relative">
+        <SectionHeading id="team" index={5} title={c.title} lead={c.lead} />
         {!c.confirmed ? (
-          <p data-depth className="mt-5 max-w-[36rem] text-[0.9375rem] text-sandstone">
+          <p data-depth className="label mt-6 max-w-[36rem] text-secondary">
             {c.provisional}
           </p>
         ) : null}
 
-        <ul className="clear-rail mt-14 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="clear-rail mt-14 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {c.members.map((m, i) => {
             const first = m.name.split(" ")[0];
+            const [local, domain] = "email" in m && m.email ? m.email.split("@") : [];
             return (
               <li
                 key={m.name}
                 data-depth
                 data-depth-lag={i % 4}
-                className="flex flex-col border border-gold/15 bg-[rgb(var(--veil-rgb)/0.66)] p-6"
+                data-depth-exit="0.62"
+                className="flex flex-col rounded-lg border border-line bg-[rgb(var(--veil-rgb)/0.72)] p-6"
               >
                 {/* The first name in a cartouche, like a royal name on a temple wall. */}
-                <span className="relative mr-3 inline-flex h-12 items-center self-start rounded-full border border-gold/45 px-4">
-                  <span aria-hidden className="font-glyph text-[1.35rem] leading-none tracking-[0.08em] text-gold/90">
+                <span className="inline-flex h-12 items-center self-start rounded-full border border-line-bright px-4">
+                  <span aria-hidden className="font-glyph text-[1.35rem] leading-none tracking-[0.08em] text-primary">
                     {transliterate(first)}
                   </span>
-                  <span aria-hidden className="absolute top-1/2 -right-2 h-[62%] w-[3px] -translate-y-1/2 rounded-full bg-gold/45" />
                 </span>
-                <h3 className="display mt-7 text-xl text-papyrus">{m.name}</h3>
-                <p className="label mt-2 text-sandstone">{m.role}</p>
-                {"email" in m && m.email ? (
+                <h3 className="mt-7 text-2xl leading-8 font-semibold text-primary">{m.name}</h3>
+                <p className="label mt-2 text-secondary">{m.role}</p>
+                {local ? (
                   <a
-                    href={`mailto:${m.email}`}
-                    className="mt-6 self-start border-b border-gold/30 pb-0.5 text-sm text-papyrus/85 hover:border-gold hover:text-gold"
+                    href={`mailto:${local}@${domain}`}
+                    className="mt-6 self-start text-sm text-secondary underline decoration-line-bright underline-offset-4 hover:text-primary hover:decoration-strong"
                   >
                     {/* Long addresses wrap at the @, never mid-word. */}
-                    {m.email.split("@")[0]}
-                    <wbr />@{m.email.split("@")[1]}
+                    {local}
+                    <wbr />@{domain}
                   </a>
                 ) : null}
               </li>

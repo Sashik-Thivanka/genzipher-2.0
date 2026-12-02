@@ -1,41 +1,44 @@
 import type { ReactNode } from "react";
 import type { ChapterId } from "@/content/site";
-import { numeral } from "@/lib/glyphs";
 import { DecodeText } from "./DecodeText";
+import { Fraction } from "./Fraction";
+
+/** Chapters after the hero; the fraction counts them (01 / 07). */
+export const CHAPTER_COUNT = 6;
 
 type Props = {
   id: ChapterId;
   index: number;
+  /** `*word*` marks the Cabin Italic accent word (see DecodeText). */
   title: string;
   lead?: ReactNode;
   className?: string;
+  align?: "start" | "center";
+  /** Where its blocks start to recede (see lib/stage); a tall last chapter keeps its title longer. */
+  exit?: number;
 };
 
 /**
- * Chapter opener: the title decoding out of hieroglyphs, with the chapter's
- * Egyptian numeral beside it (hanging in the margin on wide screens, set
- * into the first line on phones), then a lead paragraph.
+ * Chapter opener in the design system's voice: the section fraction, a large
+ * Audiowide title decoding out of hieroglyphs with one Cabin Italic accent
+ * word, then a light lead.
  */
-export function SectionHeading({ id, index, title, lead, className = "" }: Props) {
+export function SectionHeading({ id, index, title, lead, className = "", align = "start", exit }: Props) {
+  const center = align === "center";
   return (
-    <header className={className}>
-      <div data-depth className="relative">
-        <span
-          aria-hidden
-          className="absolute top-[0.05em] left-0 font-glyph text-[2.25rem] leading-none text-gold lg:-left-[4.25rem] lg:top-[0.12em] lg:text-[3.25rem]"
-        >
-          {numeral(index)}
-        </span>
+    <header className={`${center ? "flex flex-col items-center text-center" : ""} ${className}`}>
+      <div data-depth data-depth-exit={exit} className={center ? "flex flex-col items-center" : ""}>
+        <Fraction current={index} total={CHAPTER_COUNT} />
         <DecodeText
           as="h2"
           id={`${id}-title`}
           text={title}
           trigger="view"
-          className="display max-w-[16ch] indent-[2.75rem] text-[clamp(2.25rem,5.4vw,4.75rem)] text-papyrus lg:indent-0"
+          className="display mt-5 max-w-[16ch] text-[clamp(2rem,4vw,3.25rem)] text-primary"
         />
       </div>
       {lead ? (
-        <p data-depth className="mt-7 max-w-[36rem] text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-relaxed text-papyrus/80">
+        <p data-depth data-depth-exit={exit} className={`lead mt-6 max-w-[36rem] ${center ? "mx-auto" : ""}`}>
           {lead}
         </p>
       ) : null}

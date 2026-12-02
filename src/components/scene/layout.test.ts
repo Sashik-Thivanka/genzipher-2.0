@@ -32,12 +32,12 @@ describe("zones", () => {
     expect(zones(0)).toEqual({ inside: 0, dawn: 0, night: 1 });
     expect(zones(4.5).inside).toBe(1);
     expect(zones(4.5).dawn).toBe(0);
-    expect(zones(8).inside).toBe(0);
-    expect(zones(8).dawn).toBe(1);
+    expect(zones(9).inside).toBe(0);
+    expect(zones(9).dawn).toBe(1);
   });
 
   test("changes smoothly", () => {
-    for (let p = 0; p < 8; p += 0.05) {
+    for (let p = 0; p < 10; p += 0.05) {
       const a = zones(p);
       const b = zones(p + 0.05);
       expect(Math.abs(a.inside - b.inside)).toBeLessThan(0.2);
@@ -64,4 +64,21 @@ test("a gate is lit where the camera stands as its phase opens, and dark further
     expect(gateIgnition(gz, gz + GATE_STANDOFF)).toBeGreaterThan(0.9);
     expect(gateIgnition(gz, gz + GATE_STANDOFF + 8)).toBe(0);
   }
+});
+
+test("the camera never passes through Anubis and his shrine", async () => {
+  const THREE = await import("three");
+  const { ANUBIS } = await import("./layout");
+  const curve = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.p)), false, "catmullrom", 0.42);
+  const N = SHOTS.length - 1;
+  const v = new THREE.Vector3();
+  let closest = Infinity;
+  for (let p = 3; p <= N; p += 0.005) {
+    curve.getPoint(p / N, v);
+    const dx = Math.max(0, Math.abs(v.x - ANUBIS.x) - ANUBIS.halfX);
+    const dz = Math.max(0, Math.abs(v.z - ANUBIS.z) - ANUBIS.halfZ);
+    const dy = Math.max(0, v.y - ANUBIS.height);
+    closest = Math.min(closest, Math.hypot(dx, dy, dz));
+  }
+  expect(closest).toBeGreaterThan(1.5);
 });

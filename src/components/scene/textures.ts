@@ -18,7 +18,7 @@ const WALL_GLYPHS = Array.from(
 );
 const DEITIES = Array.from("𓁟𓁦𓃣𓁛𓁚𓁨𓀭");
 /** Faded Egyptian pigments: blue frit, red ochre, yellow ochre, malachite green. */
-const PIGMENTS = ["#2f5f93", "#9a3b24", "#c99a3c", "#3d7a5c"];
+const PIGMENTS = ["#454957", "#7a4a32", "#c79f6a", "#8a6a48"];
 
 function cssVar(name: string, fallback: string) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -29,7 +29,7 @@ function cssVar(name: string, fallback: string) {
 export function fonts() {
   return {
     glyph: cssVar("--font-hieroglyphs", "'Noto Sans Egyptian Hieroglyphs'"),
-    display: cssVar("--font-cinzel", "serif"),
+    display: cssVar("--font-audiowide", "sans-serif"),
   };
 }
 
@@ -37,7 +37,7 @@ export function fonts() {
 export async function loadTextureFonts() {
   const f = fonts();
   try {
-    await Promise.all([document.fonts.load(`64px ${f.glyph}`, "𓂀𓋹𓁟"), document.fonts.load(`600 64px ${f.display}`, "IV")]);
+    await Promise.all([document.fonts.load(`64px ${f.glyph}`, "𓂀𓋹𓁟"), document.fonts.load(`400 64px ${f.display}`, "IV")]);
   } catch {
     // Missing fonts only make the reliefs plainer; never block the scene.
   }
@@ -321,7 +321,7 @@ function* paintRelief(ctx: CanvasRenderingContext2D, L: ReliefLayout, mode: "col
     }
   }
   if (L.dado) {
-    const stripes = ["#2f5f93", "#c99a3c", "#9a3b24", "#1d140c"];
+    const stripes = ["#454957", "#c79f6a", "#7a4a32", "#1d140c"];
     const sh = L.dado.h / stripes.length;
     stripes.forEach((c, i) => {
       ctx.fillStyle = mode === "color" ? c : `rgb(${120 - i * 10},${120 - i * 10},${120 - i * 10})`;
@@ -365,7 +365,7 @@ export function corniceTexture(size: number) {
   const { c, ctx } = canvas(size, size / 2);
   const h = size / 2;
   paintField(ctx, size, h, 31, hex("#8c6a44"), hex("#cdaa76"), { cells: 6, stain: 0.3 });
-  const colors = ["#2f5f93", "#3d7a5c", "#2f5f93", "#9a3b24"];
+  const colors = ["#454957", "#8a6a48", "#454957", "#7a4a32"];
   const leaf = size / 24;
   for (let i = 0; i < 24; i++) {
     const x = i * leaf;
@@ -378,7 +378,7 @@ export function corniceTexture(size: number) {
     ctx.lineTo(x + leaf * 0.88, h * 0.82);
     ctx.fill();
     ctx.globalAlpha = 0.75;
-    ctx.fillStyle = "#c99a3c";
+    ctx.fillStyle = "#c79f6a";
     ctx.fillRect(x + leaf * 0.46, h * 0.18, leaf * 0.08, h * 0.64);
   }
   ctx.globalAlpha = 1;
@@ -406,12 +406,12 @@ export function capitalTexture(size: number) {
   const stem = size / 40;
   for (let i = 0; i < 40; i++) {
     ctx.globalAlpha = 0.55;
-    ctx.fillStyle = i % 2 ? "#3d7a5c" : "#2f5f93";
+    ctx.fillStyle = i % 2 ? "#8a6a48" : "#454957";
     ctx.fillRect(i * stem + stem * 0.1, 0, stem * 0.8, h);
   }
   ctx.globalAlpha = 0.7;
   [0.15, 0.5, 0.85].forEach((y, i) => {
-    ctx.fillStyle = i === 1 ? "#9a3b24" : "#c99a3c";
+    ctx.fillStyle = i === 1 ? "#7a4a32" : "#c79f6a";
     ctx.fillRect(0, h * y, size, h * 0.06);
   });
   ctx.globalAlpha = 1;
@@ -445,6 +445,229 @@ export function sculptureTexture(size: number) {
     ctx.fillRect(rand() * size, rand() * size, s, s);
   }
   return finish(c, { repeat: true });
+}
+
+/**
+ * Carved statue stone, one tile = 4 m: wind-scoured patches, streaks where
+ * rain and sand ran down from the crown, pitting and chisel stipple. Tinted
+ * per statue (sandstone sphinxes, darker quartzite colossi). The height map
+ * shares the layout, so pits and tool marks catch the light on the high tier.
+ */
+export function* statueTextures(size: number, withHeight: boolean) {
+  const rand = rng(81);
+  const streaks = Array.from({ length: Math.round(size / 22) }, () => ({
+    x: rand() * size,
+    y: rand() * size * 0.6,
+    w: 1 + rand() * size * 0.012,
+    len: size * (0.12 + rand() * 0.5),
+    a: 0.05 + rand() * 0.1,
+  }));
+  const pits = Array.from({ length: Math.round(size * size * 0.0007) }, () => ({ x: rand() * size, y: rand() * size, r: 0.5 + rand() * rand() * 2.4 }));
+  const strokes = Array.from({ length: Math.round(size / 3) }, () => {
+    const x = rand() * size;
+    const y = rand() * size;
+    const ang = -0.9 + rand() * 0.5;
+    return Array.from({ length: 4 + Math.floor(rand() * 5) }, (_, k) => ({ x: x + k * 2.6, y: y + k * 0.8, ang, len: 4 + rand() * 7 }));
+  }).flat();
+
+  // Bedding: the stone was cut across horizontal layers that weather at different rates.
+  const beds: { y: number; h: number; tone: number }[] = [];
+  for (let y = 0; y < size; ) {
+    const h = size * (0.04 + rand() * 0.09);
+    beds.push({ y, h, tone: rand() * 2 - 1 });
+    y += h;
+  }
+
+  const { c, ctx } = canvas(size, size);
+  paintField(ctx, size, size, 82, hex("#b9a588"), hex("#e2d1b3"), { cells: 9, stain: 0.16, grain: 30 });
+  for (const b of beds) {
+    ctx.fillStyle = b.tone > 0 ? `rgba(255,236,206,${b.tone * 0.07})` : `rgba(70,48,30,${-b.tone * 0.1})`;
+    ctx.fillRect(0, b.y, size, b.h);
+    // The softer top of each bed erodes into a shallow groove.
+    ctx.fillStyle = "rgba(60,40,24,0.12)";
+    ctx.fillRect(0, b.y, size, Math.max(1, b.h * 0.08));
+  }
+  yield;
+  for (const st of streaks) {
+    const g = ctx.createLinearGradient(0, st.y, 0, st.y + st.len);
+    g.addColorStop(0, `rgba(58,40,26,${st.a})`);
+    g.addColorStop(1, "rgba(58,40,26,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(st.x, st.y, st.w, st.len);
+  }
+  ctx.lineCap = "round";
+  for (const m of strokes) {
+    ctx.strokeStyle = "rgba(60,42,26,0.14)";
+    ctx.lineWidth = Math.max(1, size / 700);
+    ctx.beginPath();
+    ctx.moveTo(m.x, m.y);
+    ctx.lineTo(m.x + Math.cos(m.ang) * m.len, m.y + Math.sin(m.ang) * m.len);
+    ctx.stroke();
+  }
+  for (const pt of pits) {
+    ctx.fillStyle = "rgba(255,240,214,0.16)";
+    ctx.beginPath();
+    ctx.arc(pt.x + pt.r * 0.5, pt.y + pt.r * 0.5, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(38,26,16,0.32)";
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const map = finish(c, { repeat: true });
+  if (!withHeight) return { map, height: null };
+  yield;
+
+  const { c: hc, ctx: h } = canvas(size, size);
+  paintField(h, size, size, 83, [96, 96, 96], [150, 150, 150], { cells: 7, stain: 0.2, grain: 22 });
+  for (const b of beds) {
+    h.fillStyle = "rgba(40,40,40,0.45)";
+    h.fillRect(0, b.y, size, Math.max(1, b.h * 0.1));
+  }
+  h.lineCap = "round";
+  for (const m of strokes) {
+    h.strokeStyle = "rgba(40,40,40,0.4)";
+    h.lineWidth = Math.max(1, size / 600);
+    h.beginPath();
+    h.moveTo(m.x, m.y);
+    h.lineTo(m.x + Math.cos(m.ang) * m.len, m.y + Math.sin(m.ang) * m.len);
+    h.stroke();
+  }
+  for (const pt of pits) {
+    h.fillStyle = "rgb(30,30,30)";
+    h.beginPath();
+    h.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    h.fill();
+  }
+  return { map, height: finish(hc, { repeat: true, srgb: false }) };
+}
+
+/**
+ * The striped nemes headdress, also the kilt's pleats and the broad collar's
+ * rows: carved bands with grooves between them, the old gold and slate
+ * paint surviving in patches. One tile = 1 m, fourteen bands along v.
+ */
+export function* nemesTextures(size: number, withHeight: boolean) {
+  const BANDS = 14;
+  const band = size / BANDS;
+  const { c, ctx } = canvas(size, size);
+  paintField(ctx, size, size, 91, hex("#b8a385"), hex("#e0ccab"), { cells: 8, stain: 0.14, grain: 20 });
+  yield;
+  // Paint: alternate gold and slate bands, kept only where the noise says it survived.
+  const keep = fbmField(size, size, 92, 3, 3, 0.5);
+  const paint = canvas(size, size);
+  for (let i = 0; i < BANDS; i++) {
+    paint.ctx.fillStyle = i % 2 ? "#454957" : "#c79f6a";
+    paint.ctx.fillRect(0, i * band, size, band);
+  }
+  const pi = paint.ctx.getImageData(0, 0, size, size);
+  const base = ctx.getImageData(0, 0, size, size);
+  for (let i = 0; i < size * size; i++) {
+    const a = Math.min(1, Math.max(0, (keep[i] - 0.3) * 1.8)) * 0.5;
+    base.data[i * 4] += (pi.data[i * 4] - base.data[i * 4]) * a;
+    base.data[i * 4 + 1] += (pi.data[i * 4 + 1] - base.data[i * 4 + 1]) * a;
+    base.data[i * 4 + 2] += (pi.data[i * 4 + 2] - base.data[i * 4 + 2]) * a;
+  }
+  ctx.putImageData(base, 0, 0);
+  yield;
+  // Grooves between the bands, with a lit lip on the band below.
+  for (let i = 0; i <= BANDS; i++) {
+    const y = i * band;
+    ctx.fillStyle = "rgba(34,22,14,0.45)";
+    ctx.fillRect(0, y - band * 0.05, size, band * 0.1);
+    ctx.fillStyle = "rgba(255,238,206,0.16)";
+    ctx.fillRect(0, y + band * 0.05, size, band * 0.06);
+  }
+  const map = finish(c, { repeat: true });
+  if (!withHeight) return { map, height: null };
+
+  const { c: hc, ctx: h } = canvas(size, size);
+  for (let i = 0; i < BANDS; i++) {
+    // Each band is rounded: high in the middle, falling to the grooves.
+    const g = h.createLinearGradient(0, i * band, 0, (i + 1) * band);
+    g.addColorStop(0, "rgb(40,40,40)");
+    g.addColorStop(0.18, "rgb(150,150,150)");
+    g.addColorStop(0.5, "rgb(176,176,176)");
+    g.addColorStop(0.82, "rgb(150,150,150)");
+    g.addColorStop(1, "rgb(40,40,40)");
+    h.fillStyle = g;
+    h.fillRect(0, i * band, size, band);
+  }
+  return { map, height: finish(hc, { repeat: true, srgb: false }) };
+}
+
+/**
+ * An obelisk face: one monolith, no joints, with a single column of sunken
+ * hieroglyphs between incised borders and a cartouche near the top. The
+ * canvas is one face, top to bottom (u wraps once per face, v runs the
+ * shaft). Height map on the high tier.
+ */
+export function* obeliskTextures(width: number, withHeight: boolean) {
+  const w = width;
+  const h = width * 8;
+  const rand = rng(97);
+  const glyphSize = w * 0.3;
+  const colX = w / 2;
+  const cart = { top: h * 0.07, h: glyphSize * 3.4 };
+  const marks: { ch: string; y: number }[] = [];
+  for (let y = cart.top + cart.h + glyphSize * 1.2; y < h * 0.93; y += glyphSize * (1.05 + rand() * 0.25)) {
+    marks.push({ ch: WALL_GLYPHS[(rand() * WALL_GLYPHS.length) | 0], y });
+  }
+  const inCart = [0, 1, 2].map((i) => ({ ch: WALL_GLYPHS[(rand() * WALL_GLYPHS.length) | 0], y: cart.top + glyphSize * (0.75 + i * 0.95) }));
+  const font = fonts().glyph;
+
+  const draw = (ctx: CanvasRenderingContext2D, mode: "color" | "height") => {
+    const cut = mode === "height" ? "rgb(60,60,60)" : "rgba(44,24,10,0.62)";
+    const lip = "rgba(255,236,200,0.3)";
+    const lw = Math.max(1, w * 0.012);
+    // Incised borders down the face.
+    for (const x of [w * 0.2, w * 0.8]) {
+      if (mode === "color") {
+        ctx.fillStyle = lip;
+        ctx.fillRect(x + lw, h * 0.05, lw, h * 0.9);
+      }
+      ctx.fillStyle = cut;
+      ctx.fillRect(x, h * 0.05, lw, h * 0.9);
+    }
+    // Cartouche: a rounded ring with its tie at the foot.
+    ctx.strokeStyle = cut;
+    ctx.lineWidth = lw * 1.4;
+    ctx.beginPath();
+    ctx.roundRect(colX - glyphSize * 0.62, cart.top, glyphSize * 1.24, cart.h, glyphSize * 0.6);
+    ctx.moveTo(colX - glyphSize * 0.7, cart.top + cart.h + lw * 2);
+    ctx.lineTo(colX + glyphSize * 0.7, cart.top + cart.h + lw * 2);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const [size, list] of [
+      [glyphSize, marks],
+      [glyphSize * 0.82, inCart],
+    ] as const) {
+      ctx.font = `${size}px ${font}`;
+      const d = Math.max(1, size * 0.035);
+      for (const m of list) {
+        if (mode === "color") {
+          ctx.fillStyle = lip;
+          ctx.fillText(m.ch, colX + d, m.y + d);
+        }
+        ctx.fillStyle = cut;
+        ctx.fillText(m.ch, colX, m.y);
+      }
+    }
+  };
+
+  const { c, ctx } = canvas(w, h);
+  paintField(ctx, w, h, 98, hex("#b49e80"), hex("#e4d3b6"), { cells: 3, stain: 0.18, grain: 26 });
+  yield;
+  draw(ctx, "color");
+  const map = finish(c, { repeat: true });
+  if (!withHeight) return { map, height: null };
+  yield;
+  const { c: hc, ctx: hctx } = canvas(w, h);
+  hctx.fillStyle = "rgb(150,150,150)";
+  hctx.fillRect(0, 0, w, h);
+  draw(hctx, "height");
+  return { map, height: finish(hc, { repeat: true, srgb: false }) };
 }
 
 /** Floor slabs: 2 m flags, worn, cracked, with sand blown into the joints. One tile = 4 m. */
@@ -494,7 +717,7 @@ export function floorTexture(size: number) {
 /** Tomb ceiling: the night sky of Nut, gold five-armed stars on lapis. One tile = 4 m. */
 export function starCeilingTexture(size: number) {
   const { c, ctx } = canvas(size, size);
-  paintField(ctx, size, size, 71, hex("#0e1a42"), hex("#22377a"), { cells: 5, stain: 0.35, grain: 10 });
+  paintField(ctx, size, size, 71, hex("#141419"), hex("#2b2c33"), { cells: 5, stain: 0.35, grain: 10 });
   const rand = rng(5);
   const step = size / 6;
   for (let row = 0; row < 6; row++) {
@@ -631,41 +854,6 @@ export function skyTexture(w: number) {
   return tex;
 }
 
-/** The feather of Ma'at: a tall plume, curled at the tip. Alpha-cut. */
-export function featherTexture() {
-  const { c, ctx } = canvas(128, 512);
-  ctx.translate(64, 500);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-40, -120, -46, -330, -10, -470);
-  ctx.quadraticCurveTo(14, -500, 30, -462);
-  ctx.bezierCurveTo(40, -330, 34, -120, 0, 0);
-  ctx.closePath();
-  const g = ctx.createLinearGradient(-40, 0, 40, 0);
-  g.addColorStop(0, "#e9dfc3");
-  g.addColorStop(0.5, "#fff8e6");
-  g.addColorStop(1, "#d8cba6");
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(120,96,60,0.35)";
-  ctx.lineWidth = 1.5;
-  for (let y = -30; y > -450; y -= 14) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(-30, y - 22);
-    ctx.moveTo(0, y);
-    ctx.lineTo(28, y - 22);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = "#c99a2e";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(2, -260, 6, -470);
-  ctx.stroke();
-  return finish(c);
-}
-
 /** A gate's name plate: its numeral in gold on dark stone. */
 export function numeralTexture(numeral: string) {
   const { c, ctx } = canvas(256, 128);
@@ -675,7 +863,7 @@ export function numeralTexture(numeral: string) {
   ctx.lineWidth = 3;
   ctx.strokeRect(8, 8, 240, 112);
   ctx.fillStyle = "#e2b84c";
-  ctx.font = `600 76px ${fonts().display}`;
+  ctx.font = `400 84px ${fonts().display}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(numeral, 128, 70);
@@ -696,7 +884,7 @@ export function wingedSunTexture() {
       ctx.lineTo(side * (reach - 30), 6 + layer * 20);
       ctx.quadraticCurveTo(side * reach * 0.5, 12 + layer * 20, side * 70, 22 + layer * 12);
       ctx.closePath();
-      ctx.fillStyle = layer === 1 ? "#2f5f93" : layer === 2 ? "#9a3b24" : "#d4a73a";
+      ctx.fillStyle = layer === 1 ? "#454957" : layer === 2 ? "#7a4a32" : "#cda36f";
       ctx.fill();
     }
   }

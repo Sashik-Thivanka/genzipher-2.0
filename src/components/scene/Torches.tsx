@@ -4,8 +4,9 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { BRAZIERS, GATE_Z, gateIgnition, SCALE, smooth, TORCHES } from "./layout";
+import { BRAZIERS, GATE_Z, gateIgnition, OCULUS, smooth, TORCHES } from "./layout";
 import type { Materials } from "./materials";
+import { journey } from "@/lib/journey";
 import { rig } from "./rig";
 
 const flameVertex = /* glsl */ `
@@ -125,16 +126,19 @@ type Props = { materials: Materials; lights: number };
 const FIRE = new THREE.Color("#ff8a3a");
 const SHAFT = new THREE.Color("#ffd27a");
 const BRAZIER_CENTRE = new THREE.Vector3(0, 3.4, BRAZIERS[0][2] + 0.8);
-const OCULUS = new THREE.Vector3(SCALE.x, 15.5, SCALE.z);
+const SHAFT_AT = new THREE.Vector3(OCULUS.x, 15.5, OCULUS.z);
 
 /**
  * Fire. Every flame is a turbulent billboard with a soft halo, and sparks
  * rise above each fire: three draw calls for all of them. Real point lights
- * are expensive, so a small pool follows the camera to the nearest interior
+ * are expensive, so a small pool follows the camera to the brightest interior
  * torches, fading far ones out before handing a light on so nothing pops.
  * One more light does double duty: outside it is the braziers washing the
- * pylon in firelight; inside it falls through the oculus onto the scale.
- * Gate torches ignite as you reach them.
+ * pylon in firelight; inside it falls through the oculus onto the hall floor.
+ * Gate torches ignite as you reach them: the moment the page opens that
+ * gate's phase (the same scroll point the timeline uses), with a short flare.
+ * A pool light stays with its lamp until it has faded out, then moves on, so
+ * light always comes from a lamp and never hops from arch to arch.
  */
 export function Torches({ materials: m, lights }: Props) {
   const flames = useMemo(() => [...TORCHES, ...BRAZIERS], []);
@@ -209,8 +213,14 @@ export function Torches({ materials: m, lights }: Props) {
   const haloMesh = useRef<THREE.InstancedMesh>(null);
   const pool = useRef<(THREE.PointLight | null)[]>([]);
   const special = useRef<THREE.PointLight>(null);
-  const order = useMemo(() => TORCHES.map((_, i) => i), []);
-  const dist = useMemo(() => new Float32Array(TORCHES.length), []);
+  const weight = useMemo(() => new Float32Array(TORCHES.length), []);
+  const ignite = useMemo(() => new Float32Array(GATE_Z.length), []);
+  /** When each gate last caught fire (rig.time), for its flare and its claim on a light. */
+  const litAt = useMemo(() => new Float32Array(GATE_Z.length).fill(-99), []);
+  const forward = useMemo(() => new THREE.Vector3(), []);
+  const held = useMemo(() => new Int16Array(lights).fill(-1), [lights]);
+  const fade = useMemo(() => new Float32Array(lights), [lights]);
+  const wanted = useMemo(() => new Int16Array(lights).fill(-1), [lights]);
 
   useEffect(() => {
     const m4 = new THREE.Matrix4();
@@ -233,16 +243,25 @@ export function Torches({ materials: m, lights }: Props) {
     [shared, metal],
   );
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
     const t = rig.time;
+    const dt = Math.min(delta, 0.1);
     shared.flame.uniforms.uTime.value = t;
 
     const lit = shared.g.getAttribute("aLit") as THREE.InstancedBufferAttribute;
     const cz = camera.position.z;
+    // A gate's lamps light when the scroll reaches its phase (journey.gateShots
+    // is where the page opens it), flaring up over a moment rather than being
+    // scrubbed by the scroll. Before the page reports its gates, fall back to
+    // the camera's position.
+    const synced = journey.gateShots.length === GATE_Z.length;
+    const k = rig.still ? 1 : 1 - Math.exp(-7 * dt);
     GATE_Z.forEach((gz, g) => {
-      const v = gateIgnition(gz, cz);
-      lit.setX(g * 2, v);
-      lit.setX(g * 2 + 1, v);
+      const want = synced ? (journey.target >= journey.gateShots[g] - 0.002 ? 1 : 0) : gateIgnition(gz, cz);
+      if (want > 0.5 && ignite[g] < 0.05) litAt[g] = t;
+      ignite[g] += (want - ignite[g]) * k;
+      lit.setX(g * 2, ignite[g]);
+      lit.setX(g * 2 + 1, ignite[g]);
     });
     lit.needsUpdate = true;
     // Sparks follow their fire: none above an unlit gate torch.
@@ -250,32 +269,72 @@ export function Torches({ materials: m, lights }: Props) {
     shared.sparkFlame.forEach((f, i) => sparkLit.setX(i, lit.getX(f)));
     sparkLit.needsUpdate = true;
 
-    // Hand the light pool to the nearest interior torches.
+    // Each lamp's claim on a pool light: lit, near the camera (a continuous
+    // falloff, so nearer always wins), ahead of it rather than behind, and
+    // strongest for a gate that has just caught fire: the light goes to the
+    // lamps the visitor is walking toward, the moment they ignite.
     const cp = camera.position;
-    TORCHES.forEach(([x, y, z], i) => {
-      dist[i] = (x - cp.x) ** 2 + (y - cp.y) ** 2 + (z - cp.z) ** 2;
-    });
-    order.sort((a, b) => dist[a] - dist[b]);
+    camera.getWorldDirection(forward);
     const reach = 26;
-    pool.current.forEach((light, k) => {
+    TORCHES.forEach(([x, y, z], i) => {
+      const dx = x - cp.x;
+      const dy = y - cp.y;
+      const dz = z - cp.z;
+      const d = Math.hypot(dx, dy, dz);
+      const ahead = (dx * forward.x + dy * forward.y + dz * forward.z) / Math.max(d, 1e-3);
+      const g = i < GATE_Z.length * 2 ? i >> 1 : -1;
+      const fresh = g >= 0 ? Math.max(0, 1 - (t - litAt[g]) / 1.5) : 0;
+      weight[i] = lit.getX(i) * smooth(reach * 1.6, 0, d) * (0.35 + 0.65 * smooth(-0.2, 0.5, ahead)) * (1 + fresh);
+    });
+    // The lamps that deserve a light now: the strongest few.
+    wanted.fill(-1);
+    for (let n = 0; n < wanted.length; n++) {
+      let best = -1;
+      for (let i = 0; i < weight.length; i++) {
+        if (weight[i] > 0.03 && (best < 0 || weight[i] > weight[best]) && !wanted.includes(i)) best = i;
+      }
+      wanted[n] = best;
+    }
+    // A light keeps its lamp while that lamp is wanted; otherwise it fades out
+    // and, only once dark, moves to a wanted lamp nobody holds.
+    const kf = rig.still ? 1 : 1 - Math.exp(-30 * dt);
+    pool.current.forEach((light, n) => {
       if (!light) return;
-      const i = order[k];
-      const [x, y, z] = TORCHES[i];
-      const d = Math.sqrt(dist[i]);
-      const flicker = 0.85 + 0.15 * Math.sin(t * 11 + i * 3.7) * Math.sin(t * 4.3 + i);
-      light.position.set(x, y + 0.4, z);
-      light.intensity = 34 * flicker * lit.getX(i) * smooth(reach * 1.6, reach * 0.7, d) * (0.25 + 0.75 * rig.inside);
+      const i = held[n];
+      const keep = i >= 0 && wanted.includes(i);
+      fade[n] += ((keep ? 1 : 0) - fade[n]) * kf;
+      if (!keep && fade[n] < 0.02) {
+        const next = Array.from(wanted).find((w) => w >= 0 && !held.includes(w));
+        held[n] = next ?? -1;
+        // Start part-lit: the new lamp is flaring as it takes the light, so no dark gap shows.
+        fade[n] = 0.35;
+        if (held[n] >= 0) {
+          const [x, y, z] = TORCHES[held[n]];
+          light.position.set(x, y + 0.4, z);
+        }
+      }
+      const j = held[n];
+      const flicker = j >= 0 ? 0.85 + 0.15 * Math.sin(t * 11 + j * 3.7) * Math.sin(t * 4.3 + j) : 0;
+      // A freshly lit gate flares (its weight carries the boost); the rest burn
+      // steady. In the corridor the lamps are the only light.
+      light.intensity = j >= 0 ? 46 * flicker * Math.min(weight[j], 1.3) * fade[n] : 0;
     });
 
-    // Outside: the braziers. Inside: the oculus over the scale.
+    // Outside: the braziers. In the hall: the shaft through the oculus. It never
+    // travels through the corridor: it fades out at the braziers as the visitor
+    // enters, moves while dark, and fades in under the oculus in the hall, so
+    // the corridor is lit by its lamps alone.
     const s = special.current;
     if (s) {
-      const k = rig.inside;
-      s.position.copy(BRAZIER_CENTRE).lerp(OCULUS, k);
-      s.color.copy(FIRE).lerp(SHAFT, k);
-      s.distance = 60 - 30 * k;
+      const p = rig.progress;
+      const brazier = 1 - smooth(2.0, 2.5, p);
+      const oculus = smooth(3.2, 4.0, p) * (1 - smooth(7.05, 7.75, p));
+      const inHall = p > 2.85;
+      s.position.copy(inHall ? SHAFT_AT : BRAZIER_CENTRE);
+      s.color.copy(inHall ? SHAFT : FIRE);
+      s.distance = inHall ? 30 : 60;
       const fire = 0.86 + 0.14 * Math.sin(t * 9.3) * Math.sin(t * 3.7 + 1.3);
-      s.intensity = (1 - k) * 220 * fire + k * 170;
+      s.intensity = brazier * 220 * fire + oculus * 170;
     }
   });
 

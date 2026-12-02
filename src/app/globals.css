@@ -2,37 +2,106 @@
 @import "lenis/dist/lenis.css";
 
 /*
- * GenZipher 2.0 — palette from the research doc ("Palette and type").
- * Gold is the only accent: actions, active state and progress. Everything
- * else is lapis night and the warm papyrus/sandstone family.
+ * GenZipher 2.0 web design system (Figma, v0.4), Dark mode: the page always
+ * sits over the night scene. A warm earth palette from umber to cream; gold
+ * is intent (the one action that matters on a view) and honour (winners, the
+ * current phase); slate is the only cool note; crimson is kept for danger.
+ * Tokens keep the system's --gz-* names.
  */
 :root {
-  --night: #050c1f;
-  --lapis: #0b1a3a;
-  --gold: #d4a73a;
-  --sandstone: #c9a46b;
-  --papyrus: #f1e6c8;
-  --carnelian: #b23a2a;
+  /* Semantic colour, Dark mode. */
+  --gz-bg-canvas: #1c1411;
+  --gz-bg-surface: #2e221a;
+  --gz-bg-surface-raised: #3a2b1c;
+  --gz-bg-sunken: #120d0b;
+  --gz-bg-brand: #cda36f;
+  --gz-bg-brand-hover: #dab886;
+  --gz-bg-brand-subtle: #3a2b1c;
+  --gz-bg-accent: #cda36f;
+  --gz-bg-accent-subtle: #241a11;
+  --gz-bg-slate: #353844;
+  --gz-text-primary: #eae2ce;
+  --gz-text-secondary: #c9bbae;
+  --gz-text-muted: #a8968a;
+  --gz-text-brand: #cda36f;
+  --gz-text-accent: #dab886;
+  --gz-text-on-brand: #1c1411;
+  --gz-text-on-accent: #1c1411;
+  --gz-text-on-slate: #f4efe3;
+  --gz-text-disabled: #63564f;
+  --gz-text-danger: #d9665d;
+  --gz-border-default: #544238;
+  --gz-border-subtle: #483526;
+  --gz-border-strong: #eae2ce;
+  --gz-border-focus: #dab886;
+  /* Line art: hairlines and nodes over images and the scene (cream). */
+  --gz-line-art: rgb(234 226 206 / 0.16);
+  --gz-line-art-strong: rgb(234 226 206 / 0.32);
+  --gz-line-on-image-strong: rgb(234 226 206 / 0.56);
+  /* Prize tiers (primitives: gold/400, earth/300, gold/700). */
+  --gz-tier-gold: #cda36f;
+  --gz-tier-silver: #a8968a;
+  --gz-tier-bronze: #75593b;
 
-  --shell-pad: clamp(1.25rem, 5vw, 5rem);
+  /* Radius and effects. */
+  --gz-radius-xs: 2px;
+  --gz-radius-sm: 6px;
+  --gz-radius-md: 12px;
+  --gz-radius-lg: 20px;
+  --gz-radius-xl: 32px;
+  --gz-glow-gold: 0 0 48px rgb(205 163 111 / 0.4);
+  --gz-glow-slate: 0 0 40px rgb(53 56 68 / 0.5);
+  --gz-focus-ring: 0 0 0 3px rgb(218 184 134 / 0.6);
+
+  --shell-pad: clamp(1.25rem, 8.33vw, 7.5rem);
   --header-h: 4.5rem;
 
   /* The scene's light, rewritten every frame by lib/stage (these are the desert-at-night values). */
-  --scene-glow: 150 176 255;
-  --glow-a: 0.14;
-  --veil-rgb: 5 12 31;
+  --scene-glow: 204 198 186;
+  --glow-a: 0.1;
+  --veil-rgb: 28 20 17;
 }
 
 @theme inline {
-  --color-night: var(--night);
-  --color-lapis: var(--lapis);
-  --color-gold: var(--gold);
-  --color-sandstone: var(--sandstone);
-  --color-papyrus: var(--papyrus);
-  --color-carnelian: var(--carnelian);
+  /* Legacy names point at the design system, so every class speaks its tokens. */
+  --color-night: var(--gz-bg-canvas);
+  --color-papyrus: var(--gz-text-primary);
+  --color-sandstone: var(--gz-text-secondary);
+  --color-gold: var(--gz-bg-accent);
+  --color-lapis: var(--gz-bg-slate);
 
-  --font-display: var(--font-cinzel);
-  --font-sans: var(--font-geist-sans);
+  --color-canvas: var(--gz-bg-canvas);
+  --color-surface: var(--gz-bg-surface);
+  --color-surface-raised: var(--gz-bg-surface-raised);
+  --color-sunken: var(--gz-bg-sunken);
+  --color-brand: var(--gz-bg-brand);
+  --color-brand-hover: var(--gz-bg-brand-hover);
+  --color-accent: var(--gz-bg-accent);
+  --color-slate: var(--gz-bg-slate);
+  --color-primary: var(--gz-text-primary);
+  --color-secondary: var(--gz-text-secondary);
+  --color-muted: var(--gz-text-muted);
+  /* Gold text: intent (the one action, the current phase) and honour. */
+  --color-intent: var(--gz-text-brand);
+  --color-honour: var(--gz-text-accent);
+  --color-danger: var(--gz-text-danger);
+  --color-on-brand: var(--gz-text-on-brand);
+  --color-on-accent: var(--gz-text-on-accent);
+  --color-hairline: var(--gz-border-subtle);
+  --color-rule: var(--gz-border-default);
+  --color-strong: var(--gz-border-strong);
+  --color-line: var(--gz-line-art-strong);
+  --color-line-soft: var(--gz-line-art);
+  --color-line-bright: var(--gz-line-on-image-strong);
+
+  --radius-xs: var(--gz-radius-xs);
+  --radius-sm: var(--gz-radius-sm);
+  --radius-md: var(--gz-radius-md);
+  --radius-lg: var(--gz-radius-lg);
+  --radius-xl: var(--gz-radius-xl);
+
+  --font-display: var(--font-audiowide);
+  --font-sans: var(--font-cabin);
   --font-mono: var(--font-geist-mono);
   --font-glyph: var(--font-hieroglyphs);
 
@@ -43,14 +112,14 @@
 @layer base {
   html {
     color-scheme: dark;
-    background: var(--night);
-    scrollbar-color: color-mix(in oklab, var(--gold) 45%, transparent) var(--night);
+    background: var(--gz-bg-canvas);
+    scrollbar-color: var(--gz-border-default) var(--gz-bg-canvas);
     -webkit-tap-highlight-color: transparent;
   }
 
   /* No body background: it would paint over the fixed scene layer (z-index -10). */
   body {
-    color: var(--papyrus);
+    color: var(--gz-text-primary);
     text-rendering: optimizeLegibility;
     /* Receding text scales past the edge for a moment; never let it widen the page. */
     overflow-x: clip;
@@ -61,13 +130,15 @@
   }
 
   ::selection {
-    background: var(--gold);
-    color: var(--night);
+    background: var(--gz-bg-brand);
+    color: var(--gz-text-on-brand);
   }
 
+  /* Focus/Ring: a 3px gold halo. */
   :focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 3px;
+    outline: none;
+    box-shadow: var(--gz-focus-ring);
+    border-radius: var(--gz-radius-xs);
   }
 
   a {
@@ -82,7 +153,7 @@
 }
 
 @layer components {
-  /* Page column: one max width and side padding for every section. */
+  /* Page column: one max width and the system's 120px margins at 1440. */
   .shell {
     width: 100%;
     max-width: 90rem;
@@ -90,23 +161,58 @@
     padding-inline: var(--shell-pad);
   }
 
-  /* Small technical label for metadata: modes, durations, roles. 12px is the floor. */
+  /* Overline: Cabin SemiBold 12/16, +16%, caps. Dates, places, roles, modes. */
   .label {
-    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-family: var(--font-cabin), ui-sans-serif, sans-serif;
+    font-weight: 600;
     font-size: 0.75rem;
-    line-height: 1.25;
-    letter-spacing: 0.18em;
+    line-height: 1rem;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
   }
 
-  /* Display type catches the scene's light: moonlight outside, torchlight in the temple, sunrise at the end. */
-  .display {
-    font-family: var(--font-cinzel), serif;
+  /*
+   * Label/Micro: Cabin SemiBold, +22%, caps. Edge labels and the oval call to
+   * action only. The system draws it at 10px; it is set at 11px here, the
+   * floor for functional text.
+   */
+  .label-micro {
+    font-family: var(--font-cabin), ui-sans-serif, sans-serif;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    line-height: 0.95;
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  /*
+   * Display and headings: Audiowide, wide and engineered, tracked slightly
+   * tight. The scene's light gives it a faint glow; "air over ornament" keeps
+   * that quiet.
+   */
+  .display {
+    font-family: var(--font-audiowide), sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
     text-wrap: balance;
-    text-shadow: 0 0 0.55em rgb(var(--scene-glow) / var(--glow-a));
+    text-shadow: 0 0 0.6em rgb(var(--scene-glow) / var(--glow-a));
+  }
+  /* The one accent word in a headline: Cabin Italic, a touch larger, in the text colour. */
+  .accent {
+    font-family: var(--font-cabin), ui-sans-serif, sans-serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.15em;
+    letter-spacing: -0.02em;
+  }
+
+  /* Body/LG: Cabin Regular 18/30. Leads under headings. */
+  .lead {
+    font-weight: 400;
+    font-size: clamp(1.0625rem, 1.25vw, 1.125rem);
+    line-height: 1.67;
+    color: var(--gz-text-secondary);
   }
 
   /* The chapter rail sits in the right margin on wide screens; content that reaches that edge stops short of it. */
@@ -169,7 +275,12 @@
       opacity: var(--veil-right, 0);
     }
     .veil-center {
-      background: radial-gradient(ellipse 72% 64% at 50% 55%, rgb(var(--veil-rgb) / 0.7) 0%, rgb(var(--veil-rgb) / 0.3) 60%, transparent 88%);
+      background: radial-gradient(
+        ellipse 46% 44% at 50% 46%,
+        rgb(var(--veil-rgb) / calc(0.7 + 0.12 * var(--dawn, 0))) 0%,
+        rgb(var(--veil-rgb) / calc(0.32 + 0.08 * var(--dawn, 0))) 58%,
+        transparent 80%
+      );
       opacity: var(--veil-center, 0);
     }
     .veil-bottom {
@@ -187,8 +298,8 @@
     pointer-events: none;
     background: linear-gradient(
       180deg,
-      rgb(var(--veil-rgb) / 0.94) 0%,
-      rgb(var(--veil-rgb) / 0.78) 48%,
+      rgb(var(--veil-rgb) / 0.97) 0%,
+      rgb(var(--veil-rgb) / 0.86) 52%,
       transparent 100%
     );
   }
@@ -199,8 +310,9 @@
    * larger and soft, like the world on either side of the camera. Without JS
    * or with reduced motion neither variable is set and every block is plain.
    */
+  /* Opacity falls faster than blur rises (squared), so a fading block never lingers as a smear. */
   [data-depth] {
-    opacity: calc(var(--d-in, 1) * (1 - var(--d-out, 0)));
+    opacity: calc(var(--d-in, 1) * var(--d-in, 1) * (1 - var(--d-out, 0)) * (1 - var(--d-out, 0)));
     transform: translate3d(0, calc((1 - var(--d-in, 1)) * 2rem - var(--d-out, 0) * 1.75rem), 0)
       scale(calc(0.96 + var(--d-in, 1) * 0.04 + var(--d-out, 0) * 0.045));
     transform-origin: 50% 60%;
@@ -232,19 +344,19 @@
     background:
       radial-gradient(ellipse 26% 42% at 10% 52%, rgb(255 146 58 / 0.32), transparent 70%),
       radial-gradient(ellipse 26% 42% at 90% 52%, rgb(255 146 58 / 0.32), transparent 70%),
-      radial-gradient(ellipse 9% 60% at 46% 30%, rgb(170 190 255 / 0.12), transparent 75%),
+      radial-gradient(ellipse 9% 60% at 46% 30%, rgb(210 202 186 / 0.12), transparent 75%),
       linear-gradient(180deg, #0c0807 0%, #1b120c 52%, #0b0706 100%);
   }
   .poster-dawn {
     opacity: var(--dawn, 0);
     background:
-      radial-gradient(circle at 50% 70%, rgb(255 236 186) 0 1.6%, rgb(255 196 120 / 0.55) 2.4%, transparent 24%),
-      linear-gradient(180deg, #1d1630 0%, #6a3a3c 38%, #d9824e 62%, #f3b46a 70%, #2b1a12 71%, #140b07 100%);
+      radial-gradient(circle at 50% 70%, rgb(255 236 186) 0 1.6%, rgb(240 196 134 / 0.55) 2.4%, transparent 24%),
+      linear-gradient(180deg, #1a1716 0%, #4d3c34 38%, #c9935e 62%, #e8bd7c 70%, #2b2017 71%, #120d0b 100%);
   }
 
-  /* Latin in Cinzel; hieroglyphs fall through to Noto per glyph. */
+  /* Latin in Audiowide; hieroglyphs fall through to Noto per glyph. */
   .decode {
-    font-family: var(--font-cinzel), var(--font-hieroglyphs), serif;
+    font-family: var(--font-audiowide), var(--font-hieroglyphs), sans-serif;
   }
   /* Each word is an inline-block, which would inherit a heading's first-line indent. */
   .decode span {
@@ -266,15 +378,6 @@
   .js-motion:not(.intro-ready) [data-intro] {
     opacity: 0;
     animation: intro-fallback 0.6s var(--ease-glide) 2.5s forwards;
-  }
-}
-
-@keyframes descend {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(270%);
   }
 }
 

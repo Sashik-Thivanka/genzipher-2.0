@@ -1,6 +1,7 @@
 /**
  * Every word on the landing page lives here, so the organising team can update
- * GenZipher 2.0 details without touching components.
+ * GenZipher 2.0 details without touching components. In titles, `*word*`
+ * marks the one Cabin Italic accent word the design system gives a headline.
  *
  * Status of the facts below (checked against genzipher.lk on 2026-11-25):
  * - Format, team size, rounds and the CSSL/UCSC description match the first
@@ -40,7 +41,6 @@ export type Prize = {
   title: string;
   metal: "gold" | "electrum" | "copper";
   amount: number;
-  note: string;
 };
 
 export type SponsorTier = {
@@ -70,7 +70,6 @@ export const site = {
     /** Who it is for and who runs it, under the offer. */
     audience: "A hackathon for undergraduates at any Sri Lankan university, run by the CSSL GenZ Chapter of UCSC.",
     presenter: "CSSL GenZ Chapter of UCSC",
-    facts: ["Any Sri Lankan university", "Teams of 3–4", "Online initial round", "24-hour final"],
   },
 
   registration: {
@@ -96,37 +95,27 @@ export const site = {
   },
 
   intro: {
-    title: "Read the riddle. Then build the answer.",
+    title: "Read the riddle. Then *build* the answer.",
     lead: "GenZipher starts with a hunt. Teams decode mythic clues and digital riddles in capture-the-flag (CTF) challenges, and the clues reveal the development theme.",
-    body: "Then the build begins. In a single round, your team solves a real-world problem with any stack you like. Use AI tools, and think about security as you build.",
     pillars: [
       {
-        glyph: "𓂀",
         title: "Decode",
-        text: "Capture-the-flag challenges and competitive programming test how your team thinks under pressure.",
+        text: "CTF and competitive programming challenges in an 8-hour online round.",
       },
       {
-        glyph: "𓋹",
         title: "Build",
-        text: "The top 10 teams take a real problem through a full product cycle in a 24-hour final.",
+        text: "The top 10 teams build their answer in a 24-hour final, with any stack and any AI tools.",
       },
       {
-        glyph: "𓆣",
         title: "Learn",
-        text: "Two online workshops, one on CTF methods and one on AI agents, get every team ready for the initial round.",
+        text: "Two online workshops first: CTF methods and AI agents.",
       },
     ],
   },
 
-  cssl: {
-    title: "The CSSL GenZ Chapter of UCSC",
-    lead: "The Computer Society of Sri Lanka (CSSL) is the professional body for IT professionals in Sri Lanka.",
-    body: "Its GenZ Chapter, established by the University of Colombo School of Computing (UCSC), brings CSSL to undergraduates. Members learn and build alongside industry experts.",
-  },
-
   timeline: {
-    title: "Five gates stand between you and the dawn",
-    lead: "The gates open one at a time. Pass the online initial round and your team walks into the final.",
+    title: "Five gates stand between you and the *dawn*",
+    lead: "They open one at a time. Pass the online initial round to reach the final.",
     /** Shown once under the lead while every phase date is still unset. */
     datesPending: "Dates for 2.0 are still to be announced.",
     phases: [
@@ -135,22 +124,21 @@ export const site = {
         title: "Introductory session",
         date: null, // first edition: Dec 20
         mode: "Online",
-        summary:
-          "Learn the format, the rules and what we expect of teams. Then cover cybersecurity basics, CTF methods and problem-solving strategy.",
+        summary: "The format, the rules, and the basics of CTF and problem solving.",
       },
       {
         numeral: "II",
         title: "Workshop: capture the flag",
         date: null, // first edition: Dec 27
         mode: "Online",
-        summary: "Practise CTF techniques hands-on before the hunt begins.",
+        summary: "Hands-on CTF practice before the hunt.",
       },
       {
         numeral: "III",
         title: "Workshop: AI agents",
         date: null, // first edition: Jan 2
         mode: "Online",
-        summary: "Learn to build with AI agents before the final round.",
+        summary: "Building with AI agents.",
       },
       {
         numeral: "IV",
@@ -158,8 +146,7 @@ export const site = {
         date: null, // first edition: Jan 11
         mode: "Online",
         meta: "8 hours",
-        summary:
-          "Teams of 3–4 take on competitive programming and CTF challenges. Only the top 10 teams advance.",
+        summary: "Competitive programming and CTF challenges. The top 10 teams advance.",
       },
       {
         numeral: "V",
@@ -167,47 +154,43 @@ export const site = {
         date: null, // first edition: Feb 7–8 at OREL IT
         mode: "On-site",
         meta: "24 hours",
-        summary:
-          "Decipher the clues to uncover the theme. Then take a real-world problem through a full product cycle, with any stack and any AI tools.",
+        summary: "Decode the theme, then build your answer with any stack and any AI tools.",
       },
     ] satisfies readonly Phase[],
   },
 
 
   prizes: {
-    title: "Weighed against the feather",
-    lead: "In the Hall of Ma'at, Anubis weighed each heart against the feather of truth. Here, the judges weigh your work, and the top three teams share the prize pool.",
+    title: "Weighed against the *feather*",
+    lead: "The judges weigh your work. The top three teams share the prize pool.",
     /** False while the amounts are the first edition's. */
     confirmed: false,
-    provisional: "Provisional: these are the first edition's amounts. 2.0 prizes are still to be confirmed.",
+    provisional: "Provisional: the first edition's amounts.",
     items: [
       {
         place: 1,
         title: "The Gold of Ra",
         metal: "gold",
         amount: 50000,
-        note: "Champions",
       },
       {
         place: 2,
         title: "The Electrum of Thoth",
         metal: "electrum",
         amount: 30000,
-        note: "First runners-up",
       },
       {
         place: 3,
         title: "The Copper of Ptah",
         metal: "copper",
         amount: 20000,
-        note: "Second runners-up",
       },
     ] satisfies readonly Prize[],
   },
 
   sponsors: {
-    title: "Raise the temple with us",
-    lead: "Sponsor GenZipher 2.0 to meet undergraduate developers and security students, from the first workshop to the final.",
+    title: "Raise the temple *with us*",
+    lead: "Meet undergraduate developers and security students, from the first workshop to the final.",
     tiers: [
       { name: "Title patron", sponsors: [], openSlots: 1 },
       { name: "Gold patrons", sponsors: [], openSlots: 3 },
@@ -218,16 +201,14 @@ export const site = {
       email: "hansaja.dev101@gmail.com",
       subject: "GenZipher 2.0 sponsorship",
     },
-    /** Shown beside the button with the address, for desktops without a mail app. */
-    packages: "Ask for the title, gold and partner packages at",
   },
 
   team: {
-    title: "The people behind the gates",
-    lead: "Questions about the rules, the rounds or partnering with us? Write to the organising team.",
+    title: "The people *behind* the gates",
+    lead: "Questions about the rules or partnering? Write to the organisers.",
     /** False while these are the first edition's organisers. */
     confirmed: false,
-    provisional: "These are the first edition's organisers. The 2.0 team is still to be confirmed.",
+    provisional: "The first edition's organisers. The 2.0 team is to be confirmed.",
     members: [
       {
         name: "Hansaja Kithmal Damsara",
@@ -253,7 +234,7 @@ export const site = {
   },
 
   finale: {
-    title: "The sun rises for those who decode it",
+    title: "The sun rises for those who *decode* it",
     lead: "Gather a team of three or four, pass the five gates and build your answer in 24 hours.",
     /** Shown for an essential whose value is `null`. */
     pending: "To be announced",
@@ -262,7 +243,7 @@ export const site = {
       { label: "Who can enter", value: "Undergraduates at any Sri Lankan university" },
       { label: "Team size", value: "Three or four members" },
       { label: "Entry fee", value: null },
-      { label: "The final", value: "24 hours on-site. The first edition's final was at OREL IT." },
+      { label: "The final", value: "24 hours, on-site" },
     ] satisfies readonly Essential[],
   },
 
@@ -284,7 +265,6 @@ export const site = {
 export const chapters = [
   { id: "top", label: "GenZipher" },
   { id: "hackathon", label: "The hackathon" },
-  { id: "cssl", label: "Who we are" },
   { id: "timeline", label: "The gates" },
   { id: "prizes", label: "Prizes" },
   { id: "sponsors", label: "Patrons" },

@@ -41,17 +41,18 @@ export function Countdown({ to, label, closed }: Props) {
   }, []);
 
   if (Number.isNaN(target)) return null;
-  if (now !== null && now >= target) return <p className="text-sm leading-snug text-papyrus/75">{closed}</p>;
+  if (now !== null && now >= target) return <p className="text-sm leading-snug text-secondary">{closed}</p>;
   const parts = split(target - (now ?? target));
   const date = new Date(target).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="flex items-end gap-6" role="timer" aria-label={`${label} ${date}`}>
-      <p className="label max-w-[7rem] text-sandstone">{label}</p>
+    <div className="flex flex-wrap items-center gap-3" role="timer" aria-label={`${label} ${date}`}>
+      <p className="label mr-2 max-w-[7rem] text-secondary">{label}</p>
+      {/* Countdown Unit (design system): a surface tile, the value in serif, the unit as an overline. */}
       {parts.map((p) => (
-        <p key={p.key} className="flex flex-col">
-          <span className="display tabular text-4xl text-papyrus">{now === null ? "––" : String(p.value).padStart(2, "0")}</span>
-          <span className="label mt-1.5 text-sandstone">{p.label}</span>
+        <p key={p.key} className="flex w-[5.5rem] flex-col items-center gap-2 rounded-lg border border-line bg-surface px-3 py-4">
+          <span className="display tabular text-[2.5rem] leading-none tracking-normal text-primary">{now === null ? "––" : String(p.value).padStart(2, "0")}</span>
+          <span className="label text-secondary">{p.label}</span>
         </p>
       ))}
     </div>

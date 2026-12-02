@@ -25,24 +25,26 @@ export type Shot = {
 
 /**
  * The camera path, in page order. Most shots are a chapter's composed view
- * (see CHAPTER_SHOTS); shot 4, the hall entrance, is a waypoint the camera
- * passes between the last gate and the prizes.
+ * (see CHAPTER_SHOTS); the rest are waypoints the camera passes: the pylon (2),
+ * the hall entrance (4) and the line-up on the east door (7). In the hall the
+ * path swings wide of Anubis's right flank (a test keeps it clear).
  */
 export const SHOTS: readonly Shot[] = [
   // 0 hero: temple and pyramids right of the title; on phones, tilted down so they sit above it.
-  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -34, -200] },
+  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -52, -200] },
   { p: [1.5, 4.6, 30], t: [-5, 8, -40], fov: 50, back: 8, tTall: [0.5, 9, -40] }, // 1 down the avenue of sphinxes
-  { p: [-3, 4.6, -10], t: [5.5, 12.5, -40], fov: 50, back: 7, tTall: [0, 11.5, -40] }, // 2 before the pylon, gate left of the text
+  { p: [-3, 4.6, -10], t: [5.5, 12.5, -40], fov: 50, back: 7, tTall: [0, 11.5, -40] }, // 2 before the pylon and its colossi
   { p: [0, 3.8, -74], t: [0, 4.6, -112], fov: 54, back: 6 }, // 3 inside the corridor of gates
-  { p: [-3, 5.6, -112], t: [-9, 6.6, -134], fov: 56, back: 3, tTall: [-2, 6.6, -134] }, // 4 entering the Hall of Ma'at, scale to the right
-  { p: [-9, 4.6, -125], t: [-4.2, 6.2, -136], fov: 50, back: 5, tTall: [-1.5, 6, -135] }, // 5 at the scale, right of the podium
-  { p: [4.5, 6.4, -126.5], t: [-2, 7, -152], fov: 52, back: 4 }, // 6 past the scale toward the east door
-  { p: [0, 3.4, -161], t: [0, 15, -420], fov: 52, back: 2 }, // 7 through the door at first light
-  { p: [0, 15, -174], t: [0, 34, -520], fov: 50, back: 2 }, // 8 sunrise over the pyramids
+  { p: [-3, 5.6, -112], t: [-1, 5.4, -134.5], fov: 56, back: 3 }, // 4 entering the Hall of Ma'at, Anubis ahead under the oculus
+  { p: [-8.5, 5.2, -121], t: [-4, 5.2, -137], fov: 52, back: 5, tTall: [0, 5.6, -134.5] }, // 5 in the hall, Anubis right of the cards
+  { p: [7.2, 7.2, -124.5], t: [-3, 5.4, -147], fov: 52, back: 4 }, // 6 past Anubis's right flank toward the east door, the statue left of the text
+  { p: [0.4, 3.9, -148.5], t: [0, 7.5, -200], fov: 52, back: 1 }, // 7 lined up on the east door
+  { p: [0, 3.4, -161], t: [0, 15, -420], fov: 52, back: 2 }, // 8 through the door at first light
+  { p: [0, 15, -174], t: [0, 34, -520], fov: 50, back: 2 }, // 9 sunrise over the pyramids
 ];
 
-/** The shot each chapter composes, by chapter index. Shot 4 (the hall entrance) is passed through. */
-export const CHAPTER_SHOTS: readonly number[] = [0, 1, 2, 3, 5, 6, 7, 8];
+/** The shot each chapter composes, by chapter index. Shots 4, 7 and 8 are passed through. */
+export const CHAPTER_SHOTS: readonly number[] = [0, 1, 3, 5, 6, 8, 9];
 
 export const PYLON = { z: -40, towerW: 15, towerH: 23, depth: 7, door: 6, gateTop: 16 } as const;
 export const CORRIDOR = { zStart: -43.5, zEnd: -110, halfW: 8, height: 12.4, columnX: 5 } as const;
@@ -57,9 +59,12 @@ export const GATE_STANDOFF = 11;
 export const gateIgnition = (gateZ: number, cameraZ: number) => smooth(gateZ + GATE_STANDOFF + 6, gateZ + GATE_STANDOFF - 1, cameraZ);
 export const CORRIDOR_COLUMN_Z = [-46, -58, -70, -82, -94, -106] as const;
 export const HALL = { zStart: -110, zEnd: -152, halfW: 22, height: 17.2, oculus: 3.6 } as const;
+/** The hall's oculus: an open square in the roof over the middle of the floor. */
+export const OCULUS = { x: 0, z: -134.5 } as const;
+/** Anubis on his shrine, under the oculus, facing the entrance. Footprint is the scaled shrine with its poles. */
+export const ANUBIS = { x: OCULUS.x, z: OCULUS.z, scale: 1.5, halfX: 1.4, halfZ: 4.4, height: 6.9 } as const;
 export const HALL_COLUMN_X = [-16.5, -10.5, 10.5, 16.5] as const;
 export const HALL_COLUMN_Z = [-116, -123, -130, -137, -144] as const;
-export const SCALE = { x: 0, z: -134.5 } as const;
 export const EAST_DOOR = { z: -152, halfW: 5.5, height: 13 } as const;
 
 /** Distant pyramids: [x, z, base radius (corner), height]. */
@@ -136,8 +141,9 @@ export const smooth = (a: number, b: number, v: number) => {
  * temple, and how far dawn has broken. Night is what's left over.
  */
 export function zones(progress: number) {
-  const inside = smooth(2.25, 2.95, progress) * (1 - smooth(6.15, 6.95, progress));
-  const dawn = smooth(6.0, 7.4, progress);
+  // Inside from the pylon to the east door (crossed between shots 8 and 9).
+  const inside = smooth(2.25, 2.95, progress) * (1 - smooth(7.05, 7.75, progress));
+  const dawn = smooth(6.8, 8.4, progress);
   return { inside, dawn, night: 1 - dawn };
 }
 

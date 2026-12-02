@@ -8,17 +8,18 @@ import { rig } from "./rig";
 
 /** Night and dawn palettes. The horizon colour doubles as the fog colour. */
 export const SKY = {
-  nightTop: new THREE.Color("#030817"),
-  nightHorizon: new THREE.Color("#16295a"),
-  dawnTop: new THREE.Color("#2e2a5c"),
-  dawnHorizon: new THREE.Color("#e7975a"),
+  nightTop: new THREE.Color("#08080a"),
+  nightHorizon: new THREE.Color("#2b2b30"),
+  dawnTop: new THREE.Color("#38322f"),
+  dawnHorizon: new THREE.Color("#d9a56c"),
 };
 
 /** Where the sun sits at full dawn; it climbs to here from below the horizon. */
 export const SUN_DIR = new THREE.Vector3(-0.04, 0.32, -1).normalize();
 /** The sun's direction for a given dawn (0 → 1): it rises out of the horizon between the pyramids. */
 export function sunDirAt(dawn: number, out = new THREE.Vector3()) {
-  return out.set(-0.04, -0.08 + dawn * 0.4, -1).normalize();
+  // Between the two great pyramids, right of the finale's centred heading.
+  return out.set(0.34, -0.08 + dawn * 0.4, -1).normalize();
 }
 
 /**
@@ -52,17 +53,17 @@ const domeFragment = /* glsl */ `
     vec3 col = mix(uHorizon, uTop, pow(smoothstep(-0.02, 0.62, h), 0.55));
     float s = max(dot(d, uSunDir), 0.0);
     // Sun glow at dawn: a wide warm bloom and a tight core.
-    col += vec3(1.0, 0.62, 0.32) * (pow(s, 6.0) * 0.55 + pow(s, 90.0) * 0.9) * uDawn;
+    col += vec3(1.0, 0.74, 0.46) * (pow(s, 6.0) * 0.55 + pow(s, 90.0) * 0.9) * uDawn;
     // A pale band hugging the horizon.
-    col += vec3(0.08, 0.1, 0.16) * exp(-abs(h) * 26.0) * (1.0 - uDawn * 0.5);
+    col += vec3(0.1, 0.095, 0.09) * exp(-abs(h) * 26.0) * (1.0 - uDawn * 0.5);
 
     // Milky Way (R) cut by its dust lane (B); cirrus (G) near the horizon.
     vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5);
     vec4 tex = texture2D(uSky, uv);
     float night = 1.0 - uDawn;
-    col += vec3(0.5, 0.56, 0.82) * tex.r * (1.0 - tex.b * 0.9) * 0.36 * night * smoothstep(-0.02, 0.3, d.y);
+    col += vec3(0.6, 0.59, 0.57) * tex.r * (1.0 - tex.b * 0.9) * 0.36 * night * smoothstep(-0.02, 0.3, d.y);
     vec3 cloudNight = mix(uHorizon, uTop, 0.35) * 1.25;
-    vec3 cloudDawn = vec3(1.0, 0.56, 0.44) * (0.55 + 0.9 * pow(s, 3.0));
+    vec3 cloudDawn = vec3(0.96, 0.7, 0.5) * (0.55 + 0.9 * pow(s, 3.0));
     col = mix(col, mix(cloudNight, cloudDawn, uDawn), clamp(tex.g, 0.0, 1.0) * 0.8);
 
     gl_FragColor = vec4(col, 1.0);
@@ -82,7 +83,7 @@ const raysFragment = /* glsl */ `
     rays *= 0.55 + 0.45 * sin(a * 41.0 - uTime * 0.03);
     float fall = smoothstep(0.5, 0.04, r);
     float alpha = rays * fall * fall * uStrength * 0.55 * smoothstep(0.01, 0.05, r);
-    gl_FragColor = vec4(vec3(1.0, 0.72, 0.42) * alpha, alpha);
+    gl_FragColor = vec4(vec3(1.0, 0.8, 0.54) * alpha, alpha);
   }
 `;
 const raysVertex = /* glsl */ `
@@ -183,7 +184,7 @@ export function Sky({ stars, dpr, glow, sky, moon: moonMap }: Props) {
     () =>
       new THREE.MeshBasicMaterial({
         map: glow,
-        color: "#c9d6ff",
+        color: "#e6e0d4",
         transparent: true,
         opacity: 0.42,
         blending: THREE.AdditiveBlending,
@@ -209,7 +210,7 @@ export function Sky({ stars, dpr, glow, sky, moon: moonMap }: Props) {
     () =>
       new THREE.MeshBasicMaterial({
         map: glow,
-        color: "#ffb470",
+        color: "#f0c086",
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,

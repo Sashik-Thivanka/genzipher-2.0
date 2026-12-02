@@ -16,8 +16,8 @@ import {
   HALL_COLUMN_Z,
   MAST_X,
   gateIgnition,
+  OCULUS,
   PYLON,
-  SCALE,
 } from "./layout";
 import type { Materials } from "./materials";
 import { rig } from "./rig";
@@ -118,8 +118,8 @@ function buildCeilings() {
     const w = halfW + 0.5 - oculus;
     parts.push(box(w, 0.8, hl, side * (oculus + w / 2), y, hz));
   }
-  const front = zStart - (SCALE.z + oculus);
-  const back = SCALE.z - oculus - zEnd;
+  const front = zStart - (OCULUS.z + oculus);
+  const back = OCULUS.z - oculus - zEnd;
   parts.push(box(2 * oculus, 0.8, front, 0, y, zStart - front / 2));
   parts.push(box(2 * oculus, 0.8, back, 0, y, zEnd + back / 2));
   return worldUV(merge(parts), 4);
@@ -149,7 +149,7 @@ function buildMasts() {
 
 /** Two streamers per mast, flying east. `aAlong` runs 0 at the mast to 1 at the tip. */
 function buildPennants() {
-  const colors = [new THREE.Color("#a8321f"), new THREE.Color("#efe4c8"), new THREE.Color("#2f5f93")];
+  const colors = [new THREE.Color("#cda36f"), new THREE.Color("#eae2ce"), new THREE.Color("#4a4d5a")];
   const parts: THREE.BufferGeometry[] = [];
   MAST_X.forEach((x, m) => {
     [30.4, 29.1].forEach((y, k) => {
@@ -211,6 +211,7 @@ export function Temple({ materials: m, radial }: Props) {
   const geo = useMemo(() => {
     const column = columnGeometry(radial);
     const masts = buildMasts();
+    const colossus = colossusGeometry();
     return {
       stone: buildStone(),
       cornices: buildCornices(),
@@ -224,7 +225,9 @@ export function Temple({ materials: m, radial }: Props) {
       })(),
       shaft: column.shaft,
       capital: column.capital,
-      colossus: colossusGeometry(),
+      colossus: colossus.stone,
+      colossusRelief: colossus.relief,
+      colossusCloth: colossus.nemes,
       masts: masts.wood,
       clamps: masts.clamps,
       pennants: buildPennants(),
@@ -236,11 +239,15 @@ export function Temple({ materials: m, radial }: Props) {
   const shafts = useRef<THREE.InstancedMesh>(null);
   const capitals = useRef<THREE.InstancedMesh>(null);
   const statues = useRef<THREE.InstancedMesh>(null);
+  const thrones = useRef<THREE.InstancedMesh>(null);
+  const cloth = useRef<THREE.InstancedMesh>(null);
 
   useEffect(() => {
     instance(shafts.current, columns);
     instance(capitals.current, columns);
     instance(statues.current, colossi);
+    instance(thrones.current, colossi);
+    instance(cloth.current, colossi);
   }, [columns, colossi]);
 
   useEffect(
@@ -266,6 +273,8 @@ export function Temple({ materials: m, radial }: Props) {
       <instancedMesh ref={shafts} args={[geo.shaft, m.stone, columns.length]} castShadow receiveShadow />
       <instancedMesh ref={capitals} args={[geo.capital, m.capital, columns.length]} castShadow receiveShadow />
       <instancedMesh ref={statues} args={[geo.colossus, m.granite, colossi.length]} castShadow receiveShadow />
+      <instancedMesh ref={thrones} args={[geo.colossusRelief, m.frieze, colossi.length]} castShadow receiveShadow />
+      <instancedMesh ref={cloth} args={[geo.colossusCloth, m.nemes, colossi.length]} castShadow receiveShadow />
       <mesh geometry={geo.masts} material={m.wood} castShadow />
       <mesh geometry={geo.clamps} material={m.gold} />
       <mesh geometry={geo.pennants} material={pennantMat} />

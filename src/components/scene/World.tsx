@@ -6,13 +6,13 @@ import * as THREE from "three";
 import { QUALITY, type Quality } from "@/lib/quality";
 import { Atmosphere } from "./Atmosphere";
 import { installAtmosphere } from "./air";
+import { Anubis } from "./Anubis";
 import { Beams } from "./Beams";
 import { CameraRig } from "./CameraRig";
 import { Desert } from "./Desert";
 import { Dust } from "./Dust";
 import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
-import { Scale } from "./Scale";
 import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { loadTextureFonts } from "./textures";
@@ -44,7 +44,12 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
       dpr={1}
       shadows={quality.shadows ? "percentage" : false}
       gl={{
-        antialias: quality.antialias && typeof window !== "undefined" && window.devicePixelRatio < 1.5,
+        // MSAA on capable low-density screens, and always on phones: tile-based
+        // phone GPUs resolve it almost for free, and their upscaled 1.25×
+        // buffers otherwise stair-step every palm and horizon.
+        antialias:
+          typeof window !== "undefined" &&
+          ((quality.antialias && window.devicePixelRatio < 1.5) || window.matchMedia("(pointer: coarse)").matches),
         alpha: false,
         stencil: false,
         powerPreference: "high-performance",
@@ -107,7 +112,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
     <Desert key="desert" materials={materials} segments={quality.duneSegments} />,
     <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
-    <Scale key="scale" materials={materials} />,
+    <Anubis key="anubis" materials={materials} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,
     <VisitorLamp key="lamp" />,

@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { CORRIDOR, MOONBEAMS, SCALE } from "./layout";
+import { CORRIDOR, MOONBEAMS, OCULUS } from "./layout";
 import { rig } from "./rig";
 import { createBeamMaterial, createPoolMaterial } from "./shaders";
 
@@ -50,10 +50,10 @@ export function Beams() {
 
   const mats = useMemo(
     () => ({
-      beam: createBeamMaterial("#8fb0ff", 0.5),
-      pool: createPoolMaterial("#9cb8ff", 0.42),
-      slit: createPoolMaterial("#d8e4ff", 1.2),
-      oculus: createPoolMaterial("#ffc766", 0.55),
+      beam: createBeamMaterial("#cfc8ba", 0.5),
+      pool: createPoolMaterial("#cbc3b3", 0.42),
+      slit: createPoolMaterial("#ece5d6", 1.2),
+      oculus: createPoolMaterial("#ecc48c", 0.55),
     }),
     [],
   );
@@ -80,7 +80,7 @@ export function Beams() {
       <mesh geometry={beams} material={mats.beam} renderOrder={3} />
       <mesh geometry={pools} material={mats.pool} renderOrder={2} />
       <mesh geometry={slits} material={mats.slit} renderOrder={2} />
-      <mesh position={[SCALE.x, 0.05, SCALE.z]} rotation={[-Math.PI / 2, 0, 0]} material={mats.oculus} renderOrder={2}>
+      <mesh position={[OCULUS.x, 0.05, OCULUS.z]} rotation={[-Math.PI / 2, 0, 0]} material={mats.oculus} renderOrder={2}>
         <planeGeometry args={[10, 10]} />
       </mesh>
     </group>

@@ -8,12 +8,12 @@ import { rig } from "./rig";
 import { MOON_DIR, SKY, sunDirAt } from "./Sky";
 
 const INSIDE_HAZE = new THREE.Color("#140a04");
-const MOON = new THREE.Color("#9fb8ff");
-const HEMI_NIGHT_SKY = new THREE.Color("#3d5aa6");
-const HEMI_DAWN_SKY = new THREE.Color("#ffbf8f");
+const MOON = new THREE.Color("#c9c4ba");
+const HEMI_NIGHT_SKY = new THREE.Color("#4c4c53");
+const HEMI_DAWN_SKY = new THREE.Color("#f0c99c");
 const HEMI_GROUND = new THREE.Color("#4a3018");
-const NIGHT_MIST = new THREE.Color("#22386e");
-const DAWN_MIST = new THREE.Color("#f0b08a");
+const NIGHT_MIST = new THREE.Color("#323236");
+const DAWN_MIST = new THREE.Color("#e3bf94");
 const AMBER = new THREE.Color(1.0, 0.62, 0.4);
 
 type Props = { shadows: boolean };
