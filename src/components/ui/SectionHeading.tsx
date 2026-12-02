@@ -20,7 +20,7 @@ type Props = {
 
 /**
  * Chapter opener in the design system's voice: the section fraction, a large
- * Audiowide title decoding out of hieroglyphs with one Cabin Italic accent
+ * Cagliostro title decoding out of hieroglyphs with one Cabin Italic accent
  * word, then a light lead.
  */
 export function SectionHeading({ id, index, title, lead, className = "", align = "start", exit }: Props) {

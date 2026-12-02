@@ -3,7 +3,7 @@ import { site } from "@/content/site";
 
 /**
  * Logo (design system): the pyramid with the wedjat eye, then the wordmark in
- * Audiowide with a gold "2.0". `compact` hides the name on
+ * Cagliostro with a gold "2.0". `compact` hides the name on
  * phones, leaving the mark (the header does this to make room for its button).
  */
 export function Wordmark({ className = "", compact = false }: { className?: string; compact?: boolean }) {

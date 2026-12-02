@@ -63,7 +63,7 @@ export function SiteFooter() {
       {/* The sign-off: the wordmark across the page in outline, its foot cut by the page's edge. */}
       <p
         aria-hidden
-        className="-mb-[0.2em] text-center font-display text-[15.5vw] leading-[0.9] tracking-[-0.03em] whitespace-nowrap text-transparent select-none [-webkit-text-stroke:1px_var(--color-rule)]"
+        className="-mb-[0.2em] text-center font-display text-[20vw] leading-[0.9] tracking-[-0.03em] whitespace-nowrap text-transparent select-none [-webkit-text-stroke:1px_var(--color-rule)]"
       >
         {site.event.wordmark}
       </p>

@@ -6,7 +6,7 @@ const ROMAN = ["I", "II", "III", "IV"];
 
 /**
  * Chapter 1: the avenue of sphinxes. What GenZipher is, in three moves, set
- * like the design system's principles: a strong hairline, a gold Audiowide
+ * like the design system's principles: a strong hairline, a gold Cagliostro
  * numeral, a short head and one line of text.
  */
 export function Intro() {

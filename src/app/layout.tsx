@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Audiowide, Cabin, Geist_Mono } from "next/font/google";
+import { Cabin, Cagliostro, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { site } from "@/content/site";
 import "./globals.css";
 
-/** Display, headings and scores (design system v0.4: Audiowide). */
-const audiowide = Audiowide({ variable: "--font-audiowide", subsets: ["latin"], weight: "400" });
+/** Display, headings and scores: Cagliostro, a sans with flared, chiselled strokes. */
+const cagliostro = Cagliostro({ variable: "--font-cagliostro", subsets: ["latin"], weight: "400" });
 /** Body, labels and the italic accent word in headlines (Cabin, a variable font). */
 const cabin = Cabin({ variable: "--font-cabin", subsets: ["latin"], style: ["normal", "italic"] });
 const geistMono = Geist_Mono({
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${audiowide.variable} ${cabin.variable} ${geistMono.variable} ${hieroglyphs.variable} antialiased`}
+      className={`${cagliostro.variable} ${cabin.variable} ${geistMono.variable} ${hieroglyphs.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>

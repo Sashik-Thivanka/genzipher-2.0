@@ -100,7 +100,7 @@
   --radius-lg: var(--gz-radius-lg);
   --radius-xl: var(--gz-radius-xl);
 
-  --font-display: var(--font-audiowide);
+  --font-display: var(--font-cagliostro);
   --font-sans: var(--font-cabin);
   --font-mono: var(--font-geist-mono);
   --font-glyph: var(--font-hieroglyphs);
@@ -186,12 +186,12 @@
   }
 
   /*
-   * Display and headings: Audiowide, wide and engineered, tracked slightly
-   * tight. The scene's light gives it a faint glow; "air over ornament" keeps
-   * that quiet.
+   * Display and headings: Cagliostro, its strokes flared like cut stone,
+   * tracked slightly tight. The scene's light gives it a faint glow; "air
+   * over ornament" keeps that quiet.
    */
   .display {
-    font-family: var(--font-audiowide), sans-serif;
+    font-family: var(--font-cagliostro), sans-serif;
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.15;
@@ -354,9 +354,9 @@
       linear-gradient(180deg, #1a1716 0%, #4d3c34 38%, #c9935e 62%, #e8bd7c 70%, #2b2017 71%, #120d0b 100%);
   }
 
-  /* Latin in Audiowide; hieroglyphs fall through to Noto per glyph. */
+  /* Latin in Cagliostro; hieroglyphs fall through to Noto per glyph. */
   .decode {
-    font-family: var(--font-audiowide), var(--font-hieroglyphs), sans-serif;
+    font-family: var(--font-cagliostro), var(--font-hieroglyphs), sans-serif;
   }
   /* Each word is an inline-block, which would inherit a heading's first-line indent. */
   .decode span {

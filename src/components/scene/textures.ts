@@ -29,7 +29,7 @@ function cssVar(name: string, fallback: string) {
 export function fonts() {
   return {
     glyph: cssVar("--font-hieroglyphs", "'Noto Sans Egyptian Hieroglyphs'"),
-    display: cssVar("--font-audiowide", "sans-serif"),
+    display: cssVar("--font-cagliostro", "sans-serif"),
   };
 }
 
