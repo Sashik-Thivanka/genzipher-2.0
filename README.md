@@ -43,9 +43,9 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 `--gz-text-brand`, `--gz-line-art-strong` and so on), and Tailwind colour names point at them (`text-primary`,
 `text-secondary`, `text-intent`, `bg-accent`, `border-line`).
 
-- **Type.** Audiowide for display, headings, numbers and the logo; Cabin for body, labels and the accent word
-  (`.label` is the Overline style, `.label-micro` the Label/Micro style); Geist Mono for code only. The 3D gate
-  plates use Audiowide too.
+- **Type.** Cagliostro for display, headings, numbers and the header and footer wordmark; Cabin for body, labels
+  and the accent word (`.label` is the Overline style, `.label-micro` the Label/Micro style); Geist Mono for code
+  only. The 3D gate plates use Cagliostro too.
 - **Warm earth palette.** Umber canvas, cream text, bronze and sand in support.
 - **Gold is intent and honour.** It marks the one action that matters on a view, the active nav link's dot, the
   current gate, the current chapter on the rail, the first-place prize and focus rings.
@@ -56,13 +56,18 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
   stage weights each side by how much of that chapter is on screen. Phones get one even veil. A haze under the
   header replaces a header bar. Prize and team cards add their own dark tint.
-- **Layout.** The hero sets the tagline as an overline above the wordmark, the offer as one line, and who it is for
-  and who runs it as two labelled facts, with a cue under the temple that scrolling walks you in. Chapter titles run
+- **Layout.** The hero sets the tagline as an overline above the bronze logo, the offer as one line, and who it is
+  for and who runs it as two labelled facts, straight on the night scene with no veil or glow, and a cue under the
+  temple that scrolling walks you in. On wide screens the logo stops short of the temple. Chapter titles run
   up to 64px (a step smaller on screens under 820px tall). The prizes stand as a podium on wide screens: first
   place in the middle, wider and taller. The footer ends on the wordmark at the page's width, in outline, cut by
   its edge; it rises over the chapter rail.
 - **Line art.** Chapters open with the fraction counter (01 / 06). SVG assets downloaded from the file (the mark and
   the trophies) are in `public/brand/`.
+- **The logo.** The hero's chiselled bronze "GENZIPHER 2.0" is in `public/brand/` as AVIF (WebP fallback) at 480,
+  800, 1200 and 1600 px wide, served through `<picture>` with `srcset` and `sizes`: 27 KB on a desktop screen,
+  49 KB on a 3× phone, 71 KB on a 2× desktop. To change it, trim the transparent margin of the new PNG and
+  re-encode it at the same widths (AVIF quality 60; WebP quality 82, alpha quality 90).
 - **Components.** The plaque and oval calls to action, the nav link, the timeline item states (done, current,
   upcoming), the prize card, the countdown unit and the logo all follow the file.
 
@@ -84,8 +89,8 @@ ScrollTrigger · Lenis · bun.
 The camera technique follows [Kage](https://github.com/MengTo/kage): a spline through composed shots, a scroll
 position mapped to section centres, and a frame-time resolution governor. Kage has no reuse licence, so no code
 or art is taken from it. The temple, pyramids, sphinxes, textures and reliefs are all generated in code at
-runtime. The page downloads no models or photos; its only images are the design system's mark and three prize
-trophies, small SVGs in `public/brand/`.
+runtime. The page downloads no models or photos; its only images are the hero's bronze logo and the design
+system's mark and three prize trophies, all in `public/brand/`.
 
 ### Performance
 
@@ -97,8 +102,9 @@ chapter; they have not been re-measured since. As of 2026-12-02 (design system v
 sculpted sphinxes and Anubis), the JavaScript a phone loads before the 3D world is 201 KB gzipped, inside the
 300 KB phone budget, and the 3D world's chunk is 272 KB gzipped (each response gzipped at level 6). The longest
 main-thread task while the world loads is about 230 ms on the high tier and 170 ms on the low tier, against
-200 ms and 150 ms before the statues were sculpted (desktop Chromium, production build). Other timings have not
-been re-measured.
+200 ms and 150 ms before the statues were sculpted (desktop Chromium, production build). The hero's logo image
+(27–71 KB, see The logo above) is now its largest paint, at about 1 s on a local production server. Other timings
+have not been re-measured.
 
 | Payload (whole site, 16 requests) | Raw | gzip | brotli |
 | --- | --- | --- | --- |
@@ -178,7 +184,7 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
   shader are adapted from [Athenaion](https://github.com/Leonxlnx/athenaion) by Leon Lin (MIT); see
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-- Fonts: Audiowide, Cabin and Geist Mono (OFL, via `next/font`), and Noto Sans Egyptian Hieroglyphs (OFL,
+- Fonts: Cagliostro, Cabin and Geist Mono (OFL, via `next/font`), and Noto Sans Egyptian Hieroglyphs (OFL,
   subset locally from `@fontsource`).
 - Hieroglyphs are real Unicode signs. Names in cartouches use the popular uniliteral "alphabet". It is a
   transliteration aid, not a translation.
