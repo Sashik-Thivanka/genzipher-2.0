@@ -35,6 +35,32 @@ at the top of that file says which facts still come from the first edition and n
 - **New hieroglyphs.** The glyph font is subset to the signs the site uses. After adding a sign anywhere in
   `src/`, run `bun run fonts`.
 
+## Design system
+
+The look follows the GenZipher 2.0 web design system in Figma, v0.4
+([file](https://www.figma.com/design/YRQ6uIcDF8xT9uK3BkNdlp)), in its Dark mode because the page sits over the
+night scene. Its semantic tokens live in `src/app/globals.css` under their Figma names (`--gz-bg-canvas`,
+`--gz-text-brand`, `--gz-line-art-strong` and so on), and Tailwind colour names point at them (`text-primary`,
+`text-secondary`, `text-intent`, `bg-accent`, `border-line`).
+
+- **Type.** Audiowide for display, headings, numbers and the logo; Cabin for body, labels and the accent word
+  (`.label` is the Overline style, `.label-micro` the Label/Micro style); Geist Mono for code only. The 3D gate
+  plates use Audiowide too.
+- **Warm earth palette.** Umber canvas, cream text, bronze and sand in support.
+- **Gold is intent and honour.** It marks the one action that matters on a view, the active nav link's dot, the
+  current gate, the current chapter on the rail, the first-place prize and focus rings.
+- **Slate is the cool note.** It survives in the paint on the statues' headcloths, the pennants and the grey night.
+- **The accent word.** One word per headline is set in Cabin Italic, a touch larger: write `*word*` in a title in
+  `src/content/site.ts`.
+- **The veil.** Text sits on one fixed gradient veil (`src/components/layout/StageVeil.tsx`) tinted with the
+  scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
+  stage weights each side by how much of that chapter is on screen. Phones get one even veil. A haze under the
+  header replaces a header bar. Prize and team cards add their own dark tint.
+- **Line art.** Chapters open with the fraction counter (01 / 06). SVG assets downloaded from the file (the mark and
+  the trophies) are in `public/brand/`.
+- **Components.** The plaque and oval calls to action, the nav link, the timeline item states (done, current,
+  upcoming), the prize card, the countdown unit and the logo all follow the file.
+
 ## How it's built
 
 Next.js 16 (App Router, statically prerendered) · TypeScript · Tailwind CSS 4 · React Three Fiber · GSAP +
@@ -44,16 +70,17 @@ ScrollTrigger · Lenis · bun.
 | --- | --- | --- |
 | Sections | `src/components/sections/` | Server components; small client islands for motion |
 | Page chrome | `src/components/layout/` | Header with mobile menu, chapter rail, footer |
-| UI components | `src/components/ui/` | `Chapter`, `SectionHeading`, `DecodeText`, `CartoucheLink`, `RegisterCta` |
+| UI components | `src/components/ui/` | `Chapter`, `SectionHeading`, `Fraction`, `Cta` (plaque and oval), `DecodeText`, `RegisterCta` |
 | 3D world | `src/components/scene/` | One fixed canvas behind the page, loaded after first paint |
 | Scroll to camera | `src/lib/journey.ts`, `scene/CameraRig.tsx` | Each chapter composes a camera shot (`CHAPTER_SHOTS`); progress is linear between anchors |
-| Text with the camera | `src/lib/stage.ts`, `layout/StageVeil.tsx` | Depth, light and the veil, written as CSS variables every frame |
+| Text with the camera | `src/lib/stage.ts` | Depth and light, written as CSS variables every frame |
 | Quality tiers | `src/lib/quality.ts` | `high`, `low`, `off`, picked from device hints |
 
 The camera technique follows [Kage](https://github.com/MengTo/kage): a spline through composed shots, a scroll
 position mapped to section centres, and a frame-time resolution governor. Kage has no reuse licence, so no code
 or art is taken from it. The temple, pyramids, sphinxes, textures and reliefs are all generated in code at
-runtime. The page downloads no models or images.
+runtime. The page downloads no models or photos; its only images are the design system's mark and three prize
+trophies, small SVGs in `public/brand/`.
 
 ### Performance
 
@@ -61,8 +88,10 @@ Measured on the production build (`next start`) in headless Chromium on an Intel
 2026-11-25. Medians of five runs; phone runs emulate 390×844 at 3× density.
 
 The tables below predate the 2026-11-26 change that moved the text with the camera and removed the Stats
-chapter; they have not been re-measured since. After that change, first-view JavaScript is 233 KB gzipped
-(724 KB raw, 9 files), inside the 300 KB phone budget.
+chapter; they have not been re-measured since. As of 2026-12-02 (design system v0.4, the gradient veil,
+Anubis in the hall, carved statues), the JavaScript a phone loads before the 3D world is 201 KB gzipped, inside the
+300 KB phone budget, and the 3D world's chunk is 268 KB gzipped (each response gzipped at level 6). Timings have
+not been re-measured.
 
 | Payload (whole site, 16 requests) | Raw | gzip | brotli |
 | --- | --- | --- | --- |
@@ -87,21 +116,33 @@ How it stays light:
 
 - There are no model or image downloads. Every texture is painted on a canvas at runtime, a few stages per
   frame. Shaders compile in parallel, textures upload one per frame and the scene mounts one part per frame.
-- There is no post-processing. Torches share a small pool of point lights that follows the camera. High-tier
-  shadows come from one shadow map that re-renders only while the light moves.
+- There is no post-processing. Torches share a small pool of point lights (two on the low tier, three on the
+  high). A light goes to the lit lamps nearest and ahead of the camera, a gate that has just caught fire first, and
+  it stays with its lamp until it has faded out, so light always comes from a lamp. High-tier shadows come from
+  one shadow map that re-renders only while the light moves.
 - The visitor's lamp is a light that exists only in the stone shaders. Inside the temple, it sits just in front
   of the surface under the pointer, or under the centre of the view on touch screens. It casts no shadow and needs
   no extra three.js light.
-- In the corridor, each timeline gate is also a camera waypoint. The camera reaches gate N and its torches light
-  at the scroll position where phase N opens on the page. That phase's details leave as the camera walks through
-  the gate; the path and its lit markers stay as the trail of gates passed.
-- The camera path has one more shot than the page has chapters: the hall entrance, which the camera passes
-  between the last gate and the prizes.
+- In the corridor, each timeline gate is also a camera waypoint. Gate N's lamps ignite, with a short flare, at
+  the scroll position where phase N opens on the page (both read `journey.gateShots`), and the corridor has no other
+  light. That phase's details leave as the camera walks through the gate; the path and its lit markers stay as the
+  trail of gates passed.
+- The camera path has three pass-through points no chapter stops at: the pylon, the hall entrance and the line-up
+  on the east door. In the Hall of Ma'at the light falls through the oculus onto Anubis, recumbent as a
+  jackal on his gilded shrine chest; the prizes and the patrons chapters frame him, and a test keeps the camera
+  path clear of him. A chapter whose
+  section carries extra room for the camera names its framed block with `data-chapter-anchor`, so its shot lands
+  on its text.
+- The sphinxes, the seated colossi and Anubis are carved in code: rounded forms with toed paws and feet, modelled
+  faces, a striped nemes with lappets and queue, inscribed bands on the sphinx plinths, and on the colossi fingers
+  over the knees, a belted pleated kilt, broad collar, double crown and a throne with carved panels. Painted
+  textures dress them: weathered, bedded statue stone, the striped cloth, and for Anubis dark polished stone. Each
+  obelisk is one stone with a cartouche and a column of signs down every face. All carry bump maps on the high
+  tier.
 - The page's text moves on the camera's clock (`src/lib/stage.ts`, run from the same ticker). Each `data-depth`
   block rises out of the haze as it enters and leaves larger and softer as it passes, with a depth-of-field blur
-  on the high tier only. The scene's light (moon, torches, sunrise) tints headings, the veil and the stone cards.
-  One fixed veil darkens the side of the view the text is on, weighted by how much of each section is on screen,
-  so sections never meet in a seam. All of it is CSS variables: React does not re-render while you scroll.
+  on the high tier only. The scene's light (moon, torches, sunrise) tints headings and the veil. All of it
+  is CSS variables: React does not re-render while you scroll.
 - Without JS, with reduced motion, in print, on keyboard focus and in very tall renderers (crawlers), every block
   is plainly visible.
 - A governor lowers the resolution when frames run long. On the low tier, ambient motion drops to 30 fps once
@@ -126,7 +167,7 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
   shader are adapted from [Athenaion](https://github.com/Leonxlnx/athenaion) by Leon Lin (MIT); see
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-- Fonts: Cinzel, Geist and Geist Mono (OFL, via `next/font`), and Noto Sans Egyptian Hieroglyphs (OFL,
+- Fonts: Audiowide, Cabin and Geist Mono (OFL, via `next/font`), and Noto Sans Egyptian Hieroglyphs (OFL,
   subset locally from `@fontsource`).
 - Hieroglyphs are real Unicode signs. Names in cartouches use the popular uniliteral "alphabet". It is a
   transliteration aid, not a translation.

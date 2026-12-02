@@ -55,7 +55,7 @@ GenZipher hides its development theme behind a cipher hunt. The online initial r
 ## Evidence on Hand
 
 - **Confirmed content.** The format, the phase structure, the CSSL and UCSC description, the address, the map link and the social accounts.
-- **Assets.** The Noto Sans Egyptian Hieroglyphs subset in `src/fonts/`, the eye of Horus mark in `src/app/icon.svg`, and Cinzel, Geist and Geist Mono loaded through `next/font`. The site downloads no images or models. Its code generates the 3D world at runtime.
+- **Assets.** The Noto Sans Egyptian Hieroglyphs subset in `src/fonts/`, the eye of Horus mark in `src/app/icon.svg`, and Audiowide, Cabin and Geist Mono loaded through `next/font`, and the design system's mark and prize trophies as small SVGs in `public/brand/`. The site downloads no photos or models. Its code generates the 3D world at runtime.
 - **Absent.** There are no statistics from past editions, no participant counts, no testimonials, no photos, no sponsor logos and no press coverage. The first edition's site published none of these either. Future work must not invent them.
 
 ## Product Principles
