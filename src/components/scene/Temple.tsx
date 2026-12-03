@@ -8,8 +8,10 @@ import {
   COLOSSI,
   CORRIDOR,
   CORRIDOR_COLUMN_Z,
+  CHAMBER,
+  DOOR_Z as GATE_Z,
   EAST_DOOR,
-  GATE_Z,
+  HALL_DOOR,
   HALL,
   HALL_COLUMN_X,
   HALL_COLUMN_Z,
@@ -72,13 +74,21 @@ function buildStone() {
   const sideW = HALL.halfW + 0.5 - CORRIDOR.halfW - 0.8;
   for (const side of [-1, 1]) {
     parts.push(box(sideW, H, 1, side * (CORRIDOR.halfW + 0.8 + sideW / 2), H / 2, HALL.zStart - 0.5));
-    const backW = HALL.halfW + 0.5 - EAST_DOOR.halfW;
-    parts.push(box(backW, H, 1, side * (EAST_DOOR.halfW + backW / 2), H / 2, HALL.zEnd - 0.5));
-    // The east door's jambs stand proud of the wall, inside and out.
-    parts.push(box(1.1, EAST_DOOR.height, 1.8, side * (EAST_DOOR.halfW + 0.55), EAST_DOOR.height / 2, HALL.zEnd - 0.5));
+    const backW = HALL.halfW + 0.5 - HALL_DOOR.halfW;
+    parts.push(box(backW, H, 1, side * (HALL_DOOR.halfW + backW / 2), H / 2, HALL.zEnd - 0.5));
+    // The chamber door's jambs stand proud of the wall, inside and out.
+    parts.push(box(1.1, HALL_DOOR.height, 1.8, side * (HALL_DOOR.halfW + 0.55), HALL_DOOR.height / 2, HALL.zEnd - 0.5));
+    // The prize chamber: side walls, and its back wall around the east door.
+    const CH = CHAMBER.height;
+    const clen = CHAMBER.zStart - CHAMBER.zEnd;
+    parts.push(box(1, CH, clen, side * (CHAMBER.halfW + 0.5), CH / 2, (CHAMBER.zStart + CHAMBER.zEnd) / 2 - 0.5));
+    const eastW = CHAMBER.halfW + 1 - EAST_DOOR.halfW;
+    parts.push(box(eastW, CH, 1, side * (EAST_DOOR.halfW + eastW / 2), CH / 2, CHAMBER.zEnd - 0.5));
+    parts.push(box(1.1, EAST_DOOR.height, 1.8, side * (EAST_DOOR.halfW + 0.55), EAST_DOOR.height / 2, CHAMBER.zEnd - 0.5));
   }
+  parts.push(box(2 * EAST_DOOR.halfW, CHAMBER.height - EAST_DOOR.height, 1, 0, (CHAMBER.height + EAST_DOOR.height) / 2, CHAMBER.zEnd - 0.5));
   parts.push(box(2 * (CORRIDOR.halfW + 0.8), H - CORRIDOR.height, 1, 0, (H + CORRIDOR.height) / 2, HALL.zStart - 0.5));
-  parts.push(box(2 * EAST_DOOR.halfW, H - EAST_DOOR.height, 1, 0, (H + EAST_DOOR.height) / 2, HALL.zEnd - 0.5));
+  parts.push(box(2 * HALL_DOOR.halfW, H - HALL_DOOR.height, 1, 0, (H + HALL_DOOR.height) / 2, HALL.zEnd - 0.5));
 
   const hallColLen = HALL_COLUMN_Z[0] - HALL_COLUMN_Z[HALL_COLUMN_Z.length - 1] + 6;
   const hallColZ = (HALL_COLUMN_Z[0] + HALL_COLUMN_Z[HALL_COLUMN_Z.length - 1]) / 2;
@@ -101,8 +111,9 @@ function buildCornices() {
   }
   parts.push(cornice(door + 2.0, 1.3, depth - 0.8, 1.1, 1.24, 0, gateTop + 0.65, z));
   for (const gz of GATE_Z) parts.push(cornice(8.4, 0.75, 2.1, 1.07, 1.3, 0, 11.38, gz));
-  // Along the top of the hall's east facade, seen from the dawn terrace.
+  // Along the top of the hall's back wall, and the chamber's east facade seen from the dawn terrace.
   parts.push(cornice(2 * HALL.halfW + 2, 1.5, 1.4, 1.0, 1.7, 0, HALL.height + 0.75, HALL.zEnd - 0.9));
+  parts.push(cornice(2 * CHAMBER.halfW + 3, 1.3, 1.4, 1.0, 1.6, 0, CHAMBER.height + 0.65, CHAMBER.zEnd - 0.9));
   return merge(parts);
 }
 
@@ -122,6 +133,12 @@ function buildCeilings() {
   const back = OCULUS.z - oculus - zEnd;
   parts.push(box(2 * oculus, 0.8, front, 0, y, zStart - front / 2));
   parts.push(box(2 * oculus, 0.8, back, 0, y, zEnd + back / 2));
+  // The chamber's roof, open in a slit across the pillars so light falls on the trophies.
+  const cy = CHAMBER.height + 0.4;
+  const cw = 2 * CHAMBER.halfW + 2;
+  const slit = { from: -162.6, to: -166.6 };
+  parts.push(box(cw, 0.8, CHAMBER.zStart - slit.from, 0, cy, (CHAMBER.zStart + slit.from) / 2));
+  parts.push(box(cw, 0.8, slit.to - CHAMBER.zEnd, 0, cy, (slit.to + CHAMBER.zEnd) / 2));
   return worldUV(merge(parts), 4);
 }
 
@@ -131,7 +148,8 @@ function buildFloors() {
     box(38, 0.3, 16, 0, -0.14, -30),
     box(2 * CORRIDOR.halfW + 1.6, 0.4, CORRIDOR.zStart - CORRIDOR.zEnd + 4, 0, -0.18, (CORRIDOR.zStart + CORRIDOR.zEnd) / 2),
     box(2 * HALL.halfW + 1, 0.4, HALL.zStart - HALL.zEnd, 0, -0.18, (HALL.zStart + HALL.zEnd) / 2),
-    box(20, 0.4, 28, 0, -0.18, -167),
+    box(2 * CHAMBER.halfW + 1, 0.4, CHAMBER.zStart - CHAMBER.zEnd, 0, -0.18, (CHAMBER.zStart + CHAMBER.zEnd) / 2),
+    box(7, 0.3, 30, 0, -0.14, CHAMBER.zEnd - 15),
   ];
   return worldUV(merge(parts), 4);
 }
@@ -303,7 +321,7 @@ function WingedSuns() {
       <mesh position={[0, 15.1, HALL.zEnd + 0.02]} material={mat}>
         <planeGeometry args={[8.6, 1.6]} />
       </mesh>
-      <mesh position={[0, 15.1, HALL.zEnd - 1.02]} rotation={[0, Math.PI, 0]} material={mat}>
+      <mesh position={[0, 11.75, CHAMBER.zEnd - 1.02]} rotation={[0, Math.PI, 0]} material={mat}>
         <planeGeometry args={[8.6, 1.6]} />
       </mesh>
     </group>

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CORRIDOR, HALL, HALL_COLUMN_X } from "./layout";
+import { CHAMBER, CORRIDOR, HALL, HALL_COLUMN_X } from "./layout";
 
 /**
  * The visitor's lamp: a light that exists only in the stone shaders. No
@@ -56,6 +56,12 @@ export function roomAt(z: number): Room | null {
   }
   if (z <= HALL.zStart && z > HALL.zEnd) {
     return { min: new THREE.Vector3(-AISLE.hall, 0, HALL.zEnd), max: new THREE.Vector3(AISLE.hall, HALL.height, HALL.zStart) };
+  }
+  if (z <= CHAMBER.zStart && z > CHAMBER.zEnd) {
+    return {
+      min: new THREE.Vector3(-CHAMBER.halfW, 0, CHAMBER.zEnd),
+      max: new THREE.Vector3(CHAMBER.halfW, CHAMBER.height, CHAMBER.zStart),
+    };
   }
   return null;
 }

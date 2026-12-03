@@ -12,7 +12,7 @@
  * (CHAPTER_SHOTS maps one to the other). The 3D camera, the scene lighting
  * and the page's light all read camera progress from this one store.
  */
-import { CHAPTER_SHOTS } from "@/components/scene/layout";
+import { CHAPTER_SHOTS, SHOT } from "@/components/scene/layout";
 
 
 export type SectionBox = { top: number; height: number };
@@ -51,22 +51,34 @@ export const GATE_LINE = 0.62;
 export type Knot = { y: number; p: number };
 
 /**
- * Merge chapter anchors with extra waypoints (scroll offset → camera
- * progress) into one increasing curve. Chapter i lands on camera shot
- * `shots[i]` (its index when no map is given). Chapter knots that fall inside
- * the waypoints' progress range are dropped, so the waypoints alone shape
- * that stretch.
+ * A place the camera stops: centred on scroll offset `y`, it holds camera
+ * progress `p` for `hold` pixels of scroll (0: it passes straight through).
+ * Waypoints carry a `group` (the corridor's doors, the format's two rounds).
  */
-export function buildKnots(anchors: number[], waypoints: Knot[], shots: readonly number[] = []): Knot[] {
-  const chapter = anchors.map((y, i) => ({ y, p: shots[i] ?? i }));
-  if (!waypoints.length) return chapter;
-  const lo = Math.min(...waypoints.map((w) => w.p));
-  const hi = Math.max(...waypoints.map((w) => w.p));
-  const merged = [...chapter.filter((k) => k.p <= lo || k.p >= hi || k.p === 0), ...waypoints].sort((a, b) => a.y - b.y);
+export type Stop = { y: number; hold: number; p: number; group?: string };
+
+/**
+ * Merge chapter stops with waypoint stops into one curve. A chapter stop that
+ * falls strictly inside a waypoint group's progress range is dropped, so the
+ * group alone shapes that stretch. Each stop gives one knot, or two (start and
+ * end) when it holds. Knots keep y strictly and p non-strictly increasing.
+ */
+export function buildKnots(chapters: readonly Stop[], waypoints: readonly Stop[]): Knot[] {
+  const ranges = new Map<string, [number, number]>();
+  for (const w of waypoints) {
+    const key = w.group ?? "";
+    const r = ranges.get(key);
+    ranges.set(key, r ? [Math.min(r[0], w.p), Math.max(r[1], w.p)] : [w.p, w.p]);
+  }
+  const inside = (p: number) => [...ranges.values()].some(([lo, hi]) => p > lo && p < hi);
+  const kept = [...chapters.filter((c, i) => i === 0 || !inside(c.p)), ...waypoints];
+  const knots = kept
+    .flatMap((s): Knot[] => (s.hold > 0 ? [{ y: s.y - s.hold / 2, p: s.p }, { y: s.y + s.hold / 2, p: s.p }] : [{ y: s.y, p: s.p }]))
+    .sort((a, b) => a.y - b.y);
   const out: Knot[] = [];
-  for (const k of merged) {
+  for (const k of knots) {
     const prev = out[out.length - 1];
-    if (prev && (k.y <= prev.y || k.p <= prev.p)) continue;
+    if (prev && (k.y <= prev.y || k.p < prev.p)) continue;
     out.push(k);
   }
   return out;
@@ -112,6 +124,9 @@ export function subscribeActive(listener: Listener) {
   };
 }
 
+/** A hold written on an element, in viewport heights, as pixels. */
+const holdOf = (el: Element, attr: string, viewport: number) => (Number(el.getAttribute(attr)) || 0) * viewport;
+
 /** Re-measure section positions. Call after layout changes (resize, fonts). */
 export function measureJourney() {
   if (typeof document === "undefined") return;
@@ -130,14 +145,25 @@ export function measureJourney() {
     viewport,
     maxScroll,
   );
-  // Each timeline gate becomes a camera waypoint: the camera stands before
-  // gate N exactly when phase N opens on the page.
+  const chapterStops: Stop[] = journey.anchors.map((y, i) => ({
+    y,
+    hold: i === 0 ? 0 : holdOf(sections[i], "data-chapter-hold", viewport),
+    p: journey.chapterShots[i] ?? i,
+  }));
+  // A waypoint's hold starts as its block's top reaches the reading line.
+  const waypoint = (el: HTMLElement, p: number, group: string): Stop => {
+    const hold = holdOf(el, "data-hold", viewport);
+    return { y: el.getBoundingClientRect().top + scrollY - viewport * GATE_LINE + hold / 2, hold, p, group };
+  };
+  // Each corridor door is a waypoint: the camera stands before door N while milestone N is read.
   const gates = Array.from(document.querySelectorAll<HTMLElement>("[data-gate]"));
-  const waypoints =
-    journey.gateShots.length === gates.length
-      ? gates.map((el, i) => ({ y: el.getBoundingClientRect().top + scrollY - viewport * GATE_LINE, p: journey.gateShots[i] }))
-      : [];
-  journey.knots = buildKnots(journey.anchors, waypoints, journey.chapterShots);
+  const doors = journey.gateShots.length === gates.length ? gates.map((el, i) => waypoint(el, journey.gateShots[i], "doors")) : [];
+  // Named waypoints stop the camera at a named shot (the two rounds before Anubis).
+  const named = Array.from(document.querySelectorAll<HTMLElement>("[data-waypoint]")).flatMap((el) => {
+    const p = SHOT[el.dataset.waypoint as keyof typeof SHOT];
+    return p === undefined ? [] : [waypoint(el, p, "format")];
+  });
+  journey.knots = buildKnots(chapterStops, [...doors, ...named]);
   updateJourney(scrollY);
 }
 

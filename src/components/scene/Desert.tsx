@@ -25,7 +25,7 @@ export function duneHeight(x: number, z: number) {
     0.9 * Math.sin(x * 0.07 + z * 0.05) +
     0.35 * Math.sin(x * 0.19 - z * 0.13);
   const dx = Math.max(Math.abs(x) - 26, 0);
-  const dz = Math.max(z - 44, -182 - z, 0);
+  const dz = Math.max(z - 44, -206 - z, 0);
   const t = Math.min(1, Math.hypot(dx, dz) / 46);
   const ground = (h - 1.4) * t * t * (3 - 2 * t) - 0.25;
   // The river: a flat bed with banks that slope up over a few metres.

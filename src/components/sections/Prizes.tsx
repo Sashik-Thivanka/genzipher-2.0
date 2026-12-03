@@ -14,7 +14,7 @@ const TIER = { gold: "var(--gz-tier-gold)", electrum: "var(--gz-tier-silver)", c
 export function Prizes() {
   const c = site.prizes;
   return (
-    <Chapter id="prizes" index={6} veil="center" className="flex min-h-[150svh] flex-col justify-center py-[16vh]">
+    <Chapter id="prizes" index={6} veil="center" hold={1} className="flex min-h-[150svh] flex-col justify-center py-[16vh]">
       <div data-chapter-anchor className="shell relative">
         <SectionHeading id="prizes" index={6} title={c.heading} lead={c.subheading} align="center" />
         <ol aria-label="Prizes" className="mx-auto mt-14 grid max-w-[52rem] gap-6 sm:grid-cols-[1fr_1.15fr_1fr] sm:items-end">

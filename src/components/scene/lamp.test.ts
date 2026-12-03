@@ -1,16 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
-import { CORRIDOR, HALL } from "./layout";
+import { CHAMBER, CORRIDOR, HALL } from "./layout";
 import { AISLE, lampDistance, roomAt } from "./lamp";
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 describe("roomAt", () => {
-  test("finds the corridor and the hall, and nothing outside", () => {
+  test("finds the corridor, the hall and the chamber, and nothing outside", () => {
     expect(roomAt(-70)?.max.y).toBe(CORRIDOR.height);
     expect(roomAt(-130)?.max.y).toBe(HALL.height);
+    expect(roomAt(-165)?.max.y).toBe(CHAMBER.height);
     expect(roomAt(20)).toBeNull();
-    expect(roomAt(-170)).toBeNull();
+    expect(roomAt(-190)).toBeNull();
   });
 });
 

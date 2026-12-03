@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { journey, setGateShots, shotForChapter } from "@/lib/journey";
 import { rig } from "./rig";
-import { aspectFix, GATE_STANDOFF, GATE_Z, SHOTS, smooth, zones } from "./layout";
+import { aspectFix, DOOR, DOOR_Z, SHOT, SHOTS, smooth, zones } from "./layout";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** Frame-rate independent exponential approach. */
@@ -51,11 +51,11 @@ export function CameraRig({ still, instant }: Props) {
   useEffect(() => {
     const N = SHOTS.length - 1;
     const at = new THREE.Vector3();
-    const shots = GATE_Z.map((gz) => {
-      for (let p = 2; p <= 4; p += 0.002) {
-        if (curves.p.getPoint(p / N, at).z <= gz + GATE_STANDOFF) return p;
+    const shots = DOOR_Z.map((gz) => {
+      for (let p = SHOT.journey; p <= SHOT.hallEntry; p += 0.002) {
+        if (curves.p.getPoint(p / N, at).z <= gz + DOOR.standoff) return p;
       }
-      return 3;
+      return SHOT.journey;
     });
     setGateShots(shots);
     return () => setGateShots([]);

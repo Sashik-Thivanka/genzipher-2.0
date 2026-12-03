@@ -83,47 +83,53 @@ describe("scrollForProgress", () => {
   });
 });
 
+const stops = (ys: number[], ps?: number[]) => ys.map((y, i) => ({ y, hold: 0, p: ps ? ps[i] : i }));
+
 describe("buildKnots and progressAlong", () => {
   const anchors = [0, 1000, 2000, 3000, 4000];
 
-  test("without waypoints, matches the chapter mapping", () => {
-    const knots = buildKnots(anchors, []);
+  test("without waypoints or holds, matches the chapter mapping", () => {
+    const knots = buildKnots(stops(anchors), []);
     for (const y of [0, 500, 1500, 2999, 4000]) expect(progressAlong(y, knots)).toBeCloseTo(progressFor(y, anchors), 9);
   });
 
-  test("waypoints reshape their stretch and replace chapter knots inside it", () => {
-    // Gates between chapters 1 and 3: the chapter-2 knot (y 2000) is dropped.
-    const knots = buildKnots(anchors, [
-      { y: 1200, p: 1.4 },
-      { y: 2600, p: 2.2 },
-    ]);
-    expect(knots.map((k) => k.p)).toEqual([0, 1, 1.4, 2.2, 3, 4]);
-    expect(progressAlong(1200, knots)).toBeCloseTo(1.4, 9);
-    expect(progressAlong(1900, knots)).toBeCloseTo(1.8, 9);
-    expect(progressAlong(2600, knots)).toBeCloseTo(2.2, 9);
-  });
-
-  test("stays increasing when a waypoint is out of order", () => {
-    const knots = buildKnots(anchors, [
-      { y: 1500, p: 1.5 },
-      { y: 1400, p: 1.6 },
-    ]);
-    for (let i = 1; i < knots.length; i++) {
-      expect(knots[i].y).toBeGreaterThan(knots[i - 1].y);
-      expect(knots[i].p).toBeGreaterThan(knots[i - 1].p);
-    }
-  });
-});
-
-describe("buildKnots with a chapter → shot map", () => {
   test("lands each chapter on its shot, so the camera passes unmapped shots between chapters", () => {
-    const knots = buildKnots([0, 1000, 2000], [], [0, 1, 3]);
+    const knots = buildKnots(stops([0, 1000, 2000], [0, 1, 3]), []);
     expect(knots.map((k) => k.p)).toEqual([0, 1, 3]);
-    // Halfway between chapters 1 and 2 the camera is at shot 2, the one no chapter composes.
     expect(progressAlong(1500, knots)).toBe(2);
   });
 
-  test("falls back to the chapter index without a map", () => {
-    expect(buildKnots([0, 1000], []).map((k) => k.p)).toEqual([0, 1]);
+  test("a hold is a flat stretch at its shot", () => {
+    const k = buildKnots([{ y: 0, hold: 0, p: 0 }, { y: 1000, hold: 400, p: 1 }, { y: 2000, hold: 0, p: 2 }], []);
+    expect(progressAlong(800, k)).toBe(1);
+    expect(progressAlong(1200, k)).toBe(1);
+    expect(progressAlong(1600, k)).toBeCloseTo(1.5, 5);
+  });
+
+  test("chapter stops inside a waypoint group are dropped, others kept", () => {
+    const chapters = [{ y: 0, hold: 0, p: 0 }, { y: 1000, hold: 0, p: 5 }, { y: 3000, hold: 0, p: 8 }, { y: 5000, hold: 0, p: 11 }];
+    const doors = [5.2, 5.4, 5.6].map((p, i) => ({ y: 1500 + i * 300, hold: 0, p, group: "doors" }));
+    const rounds = [{ y: 2800, hold: 100, p: 7, group: "format" }, { y: 3300, hold: 100, p: 9, group: "format" }];
+    const k = buildKnots(chapters, [...doors, ...rounds]);
+    expect(k.map((x) => x.p)).toEqual([0, 5, 5.2, 5.4, 5.6, 7, 7, 9, 9, 11]);
+  });
+
+  test("holds survive re-measure at another viewport", () => {
+    const k = buildKnots([{ y: 0, hold: 0, p: 0 }, { y: 700, hold: 900, p: 1 }, { y: 1500, hold: 0, p: 2 }], []);
+    for (let i = 1; i < k.length; i++) {
+      expect(k[i].y).toBeGreaterThan(k[i - 1].y);
+      expect(k[i].p).toBeGreaterThanOrEqual(k[i - 1].p);
+    }
+  });
+
+  test("stays increasing when a waypoint is out of order", () => {
+    const knots = buildKnots(stops(anchors), [
+      { y: 1500, hold: 0, p: 1.5, group: "g" },
+      { y: 1400, hold: 0, p: 1.6, group: "g" },
+    ]);
+    for (let i = 1; i < knots.length; i++) {
+      expect(knots[i].y).toBeGreaterThan(knots[i - 1].y);
+      expect(knots[i].p).toBeGreaterThanOrEqual(knots[i - 1].p);
+    }
   });
 });

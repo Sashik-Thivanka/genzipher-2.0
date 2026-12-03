@@ -1,51 +1,134 @@
 import { describe, expect, test } from "bun:test";
-import { chapters } from "@/content/site";
-import { aspectFix, CHAPTER_SHOTS, GATE_STANDOFF, GATE_Z, gateIgnition, SHOTS, smooth, TORCHES, zones } from "./layout";
+import * as THREE from "three";
+import { chapters, site } from "@/content/site";
+import {
+  ANUBIS,
+  aspectFix,
+  AVENUE_TABLETS,
+  BALANCE,
+  CHAMBER,
+  CHAPTER_SHOTS,
+  DOOR,
+  DOOR_Z,
+  EAST_DOOR,
+  FORMAT_STELAE,
+  gateIgnition,
+  HALL,
+  layoutClass,
+  OBELISKS,
+  PARTNER_TABLETS,
+  PILLARS,
+  RIVER,
+  SHOT,
+  SHOTS,
+  smooth,
+  SPHINX_X,
+  SPHINX_Z,
+  TORCHES,
+  zones,
+} from "./layout";
 
-test("every chapter composes a camera shot, in page order, ending on the last", () => {
+test("chapters land on named shots, strictly increasing, ending on the last", () => {
   expect(CHAPTER_SHOTS).toHaveLength(chapters.length);
-  expect(CHAPTER_SHOTS[0]).toBe(0);
+  expect(CHAPTER_SHOTS[0]).toBe(SHOT.hero);
   expect(CHAPTER_SHOTS[CHAPTER_SHOTS.length - 1]).toBe(SHOTS.length - 1);
-  // Non-decreasing until the world gains a shot per chapter (plan Task 3 restores "strictly").
-  for (let i = 1; i < CHAPTER_SHOTS.length; i++) expect(CHAPTER_SHOTS[i]).toBeGreaterThanOrEqual(CHAPTER_SHOTS[i - 1]);
+  for (let i = 1; i < CHAPTER_SHOTS.length; i++) expect(CHAPTER_SHOTS[i]).toBeGreaterThan(CHAPTER_SHOTS[i - 1]);
+  expect(Object.keys(SHOT)).toHaveLength(SHOTS.length);
 });
 
-test("the timeline chapter is the corridor shot the gates are searched from", () => {
-  const timeline = chapters.findIndex((c) => c.id === "journey");
-  // CameraRig looks for each gate between camera progress 2 and 4.
-  expect(CHAPTER_SHOTS[timeline]).toBeGreaterThanOrEqual(2);
-  expect(CHAPTER_SHOTS[timeline]).toBeLessThanOrEqual(4);
-});
-
-// The sixth door arrives with the world layout (plan Task 3).
-test.skip("there is one gate per milestone, each lit by two torches", async () => {
-  const { site } = await import("@/content/site");
-  expect(GATE_Z).toHaveLength(site.journey.milestones.length);
-  for (const z of GATE_Z) expect(TORCHES.filter((t) => t[2] === z + 1.1)).toHaveLength(2);
-  // Torches are indexed by gate in Torches.tsx: gate g owns torches 2g and 2g + 1.
-  GATE_Z.forEach((z, g) => {
+test("one door per milestone, two torches each", () => {
+  expect(DOOR_Z).toHaveLength(site.journey.milestones.length);
+  // Torches are indexed by door in Torches.tsx: door g owns torches 2g and 2g + 1.
+  DOOR_Z.forEach((z, g) => {
     expect(TORCHES[2 * g][2]).toBe(z + 1.1);
     expect(TORCHES[2 * g + 1][2]).toBe(z + 1.1);
   });
 });
 
+test("the camera reads a door before passing the previous one's ruins", () => {
+  for (let i = 1; i < DOOR_Z.length; i++) expect(DOOR_Z[i] + DOOR.standoff).toBeLessThan(DOOR_Z[i - 1] - 1.5);
+});
+
+test("a door is lit where the camera stands to read it, and dark further back", () => {
+  for (const gz of DOOR_Z) {
+    expect(gateIgnition(gz, gz + DOOR.standoff)).toBeGreaterThan(0.9);
+    expect(gateIgnition(gz, gz + DOOR.standoff + 8)).toBe(0);
+  }
+});
+
+/** A solid the camera must keep clear of: an XZ box from the ground to `height`. */
+type Solid = { name: string; x: number; z: number; halfX: number; halfZ: number; height: number };
+
+const solids: Solid[] = [
+  { name: "Anubis", x: ANUBIS.x, z: ANUBIS.z, halfX: ANUBIS.halfX, halfZ: ANUBIS.halfZ, height: ANUBIS.height },
+  { name: "balance", x: BALANCE.x, z: BALANCE.z, halfX: BALANCE.armHalf + 0.4, halfZ: 0.6, height: BALANCE.height + 0.5 },
+  ...AVENUE_TABLETS.map((t) => ({ name: `tablet ${t.id}`, x: t.x, z: t.z, halfX: 1.6, halfZ: 1.6, height: 5.2 })),
+  ...FORMAT_STELAE.map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: 1.6, halfZ: 1.6, height: 5.2 })),
+  // A pillar, its trophy included.
+  ...PILLARS.map((p) => ({ name: `pillar ${p.place}`, x: p.x, z: p.z, halfX: p.radius, halfZ: p.radius, height: p.height + 1.4 })),
+  // A sphinx runs 2.6 m behind its mark to 2.9 m in front of it (its head toward the road), 0.7 m either side.
+  ...SPHINX_Z.flatMap((z) => [-1, 1].map((s) => ({ name: `sphinx ${z}`, x: s * (SPHINX_X - 0.15), z, halfX: 2.8, halfZ: 0.8, height: 3 }))),
+];
+
+test("the camera path clears every solid", () => {
+  const curve = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.p)), false, "catmullrom", 0.42);
+  const N = SHOTS.length - 1;
+  const v = new THREE.Vector3();
+  for (const s of solids) {
+    let closest = Infinity;
+    for (let p = 0; p <= N; p += 0.005) {
+      curve.getPoint(p / N, v);
+      const dx = Math.max(0, Math.abs(v.x - s.x) - s.halfX);
+      const dz = Math.max(0, Math.abs(v.z - s.z) - s.halfZ);
+      const dy = Math.max(0, v.y - s.height);
+      closest = Math.min(closest, Math.hypot(dx, dy, dz));
+    }
+    expect({ name: s.name, ok: closest >= 1.2 }).toEqual({ name: s.name, ok: true });
+  }
+});
+
+test("the east door, terrace and obelisks sit past the chamber", () => {
+  expect(CHAMBER.zStart).toBeLessThanOrEqual(HALL.zEnd);
+  expect(EAST_DOOR.z).toBe(CHAMBER.zEnd);
+  for (const [, z] of OBELISKS.slice(2)) expect(z).toBeLessThan(EAST_DOOR.z);
+  expect(RIVER.z + RIVER.halfW).toBeLessThan(EAST_DOOR.z - 20);
+  for (const t of PARTNER_TABLETS) expect(t.z).toBeLessThan(EAST_DOOR.z - 4);
+});
+
+test("the prize pillars stand in the chamber, first place centred and tallest", () => {
+  const first = PILLARS.find((p) => p.place === 1)!;
+  expect(first.x).toBe(0);
+  for (const p of PILLARS) {
+    expect(p.height).toBeLessThanOrEqual(first.height);
+    expect(p.z).toBeLessThan(CHAMBER.zStart);
+    expect(p.z).toBeGreaterThan(CHAMBER.zEnd);
+  }
+});
+
 describe("zones", () => {
-  test("night in the desert, inside the temple mid-journey, dawn at the end", () => {
-    expect(zones(0)).toEqual({ inside: 0, dawn: 0, night: 1 });
-    expect(zones(4.5).inside).toBe(1);
-    expect(zones(4.5).dawn).toBe(0);
-    expect(zones(9).inside).toBe(0);
-    expect(zones(9).dawn).toBe(1);
+  test("night on the avenue, inside from pylon to east door, dawn from partners on", () => {
+    for (const s of [SHOT.hero, SHOT.about, SHOT.chapter, SHOT.call]) expect(zones(s)).toEqual({ inside: 0, dawn: 0, night: 1 });
+    for (const s of [SHOT.journey, SHOT.round1, SHOT.anubis, SHOT.round2, SHOT.prizes]) expect(zones(s).inside).toBe(1);
+    for (const s of [SHOT.partners, SHOT.faq, SHOT.contact]) {
+      expect(zones(s).inside).toBe(0);
+      expect(zones(s).dawn).toBe(1);
+    }
   });
 
   test("changes smoothly", () => {
-    for (let p = 0; p < 10; p += 0.05) {
+    for (let p = 0; p < SHOTS.length - 1; p += 0.05) {
       const a = zones(p);
       const b = zones(p + 0.05);
       expect(Math.abs(a.inside - b.inside)).toBeLessThan(0.2);
       expect(Math.abs(a.dawn - b.dawn)).toBeLessThan(0.2);
     }
   });
+});
+
+test("layoutClass splits at square", () => {
+  expect(layoutClass(1.6)).toBe("wide");
+  expect(layoutClass(0.46)).toBe("tall");
+  expect(layoutClass(1)).toBe("wide");
 });
 
 describe("aspectFix", () => {
@@ -59,28 +142,4 @@ test("smooth clamps and eases", () => {
   expect(smooth(0, 1, -1)).toBe(0);
   expect(smooth(0, 1, 0.5)).toBe(0.5);
   expect(smooth(0, 1, 2)).toBe(1);
-});
-
-test("a gate is lit where the camera stands as its phase opens, and dark further back", () => {
-  for (const gz of GATE_Z) {
-    expect(gateIgnition(gz, gz + GATE_STANDOFF)).toBeGreaterThan(0.9);
-    expect(gateIgnition(gz, gz + GATE_STANDOFF + 8)).toBe(0);
-  }
-});
-
-test("the camera never passes through Anubis and his shrine", async () => {
-  const THREE = await import("three");
-  const { ANUBIS } = await import("./layout");
-  const curve = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.p)), false, "catmullrom", 0.42);
-  const N = SHOTS.length - 1;
-  const v = new THREE.Vector3();
-  let closest = Infinity;
-  for (let p = 3; p <= N; p += 0.005) {
-    curve.getPoint(p / N, v);
-    const dx = Math.max(0, Math.abs(v.x - ANUBIS.x) - ANUBIS.halfX);
-    const dz = Math.max(0, Math.abs(v.z - ANUBIS.z) - ANUBIS.halfZ);
-    const dy = Math.max(0, v.y - ANUBIS.height);
-    closest = Math.min(closest, Math.hypot(dx, dy, dz));
-  }
-  expect(closest).toBeGreaterThan(1.5);
 });

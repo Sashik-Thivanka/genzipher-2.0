@@ -362,7 +362,7 @@ export function withTempleShading<T extends THREE.Material>(mat: T, opts: { cont
         {
           vec3 w = vGzWorld;
           float ground = mix(0.5, 1.0, smoothstep(0.0, 2.6, w.y));
-          float ceil = w.z < -43.5 && w.z > -110.0 ? 12.4 : (w.z <= -110.0 && w.z > -152.0 ? 17.2 : 1e4);
+          float ceil = w.z < -43.5 && w.z > -110.0 ? 12.4 : (w.z <= -110.0 && w.z > -152.0 ? 17.2 : (w.z <= -152.0 && w.z > -176.0 ? 13.0 : 1e4));
           float roof = mix(0.62, 1.0, smoothstep(0.0, 3.0, ceil - w.y));
           diffuseColor.rgb *= ground * roof;
         }`,

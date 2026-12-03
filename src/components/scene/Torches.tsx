@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { BRAZIERS, GATE_Z, gateIgnition, OCULUS, smooth, TORCHES } from "./layout";
+import { BRAZIERS, DOOR_Z as GATE_Z, gateIgnition, OCULUS, smooth, TORCHES } from "./layout";
 import type { Materials } from "./materials";
 import { journey } from "@/lib/journey";
 import { rig } from "./rig";

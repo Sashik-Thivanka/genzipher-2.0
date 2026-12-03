@@ -10,7 +10,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 export function Partners() {
   const c = site.partners;
   return (
-    <Chapter id="partners" index={7} veil="left" className="flex min-h-[130svh] items-center py-[16vh]">
+    <Chapter id="partners" index={7} veil="left" hold={0.8} className="flex min-h-[130svh] items-center py-[16vh]">
       <div data-chapter-anchor className="shell relative">
         <div className="max-w-[40rem]">
           <SectionHeading id="partners" index={7} title={c.heading} />

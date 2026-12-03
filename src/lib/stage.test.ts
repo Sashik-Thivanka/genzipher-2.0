@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { SHOT } from "@/components/scene/layout";
 import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, restingEnter, restingExit, veilWeight } from "./stage";
 
 const VH = 1000;
@@ -56,8 +57,8 @@ test("the veil reaches full strength before its section fills half the view", ()
 describe("lightAt", () => {
   test("moonlight in the desert, torchlight inside, sunrise at the end", () => {
     const desert = lightAt(0);
-    const hall = lightAt(4.5);
-    const dawn = lightAt(9);
+    const hall = lightAt(SHOT.anubis);
+    const dawn = lightAt(SHOT.contact);
     // Moonlight is a near-neutral grey (the palette has no blue night); torchlight is far warmer.
     expect(Math.max(...desert.glow) - Math.min(...desert.glow)).toBeLessThan(30);
     expect(hall.glow[0] - hall.glow[2]).toBeGreaterThan(desert.glow[0] - desert.glow[2] + 60);
