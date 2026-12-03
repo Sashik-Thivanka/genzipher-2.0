@@ -3,6 +3,7 @@
 import { type ThreeElements, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type * as THREE from "three";
+import { useReducedMotion } from "@/lib/gsap";
 import { staged } from "../materials";
 import { layoutClass } from "../layout";
 import { pathPose } from "../path";
@@ -143,8 +144,10 @@ export function CarvedFace({
     if (carved) markLegible(surface.id, legible);
   }, [carved, legible, surface.id]);
 
+  // With reduced motion the page's copy reads on the veil (see globals.css), so the stone stays bare beneath it.
+  const still = useReducedMotion();
   // A carving painted for another class waits under bare stone until its repaint lands.
-  const fresh = carved !== null && carved.face === face && legible;
+  const fresh = carved !== null && carved.face === face && legible && !still;
   useEffect(() => {
     material.map = fresh ? carved.carving.color : null;
     material.bumpMap = fresh ? carved.carving.height : null;

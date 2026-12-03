@@ -11,6 +11,7 @@ import { Anubis } from "./Anubis";
 import { Beams } from "./Beams";
 import { CameraRig } from "./CameraRig";
 import { Desert } from "./Desert";
+import { Doors } from "./Doors";
 import { Dust } from "./Dust";
 import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
@@ -121,7 +122,8 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // so mounting never holds the main thread for long. Rendering starts once
   // everything is in place.
   const [built, setBuilt] = useState(0);
-  const PARTS = 8;
+  // One per entry in `parts` below.
+  const PARTS = 10;
   useEffect(() => {
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
@@ -135,6 +137,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.statues.sphinx} />,
     <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
     <Tablets key="tablets" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    <Doors key="doors" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
     <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,

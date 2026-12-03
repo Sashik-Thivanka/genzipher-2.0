@@ -465,6 +465,13 @@
 html[data-carving="off"] [data-carved] {
   opacity: 1;
 }
+/* Below lg the doors fill the frame: the timeline's line and dots would cross their carving, so they step aside while it shows. */
+@media (width < 64rem) {
+  html[data-scene="ready"]:not([data-carving="off"]) [data-gate-mark] {
+    opacity: 0;
+  }
+}
+
 /* A carving too small to read at this viewport (see CarvedFace): show its copy, on a dark backdrop over the bare stone. */
 html[data-scene="ready"] [data-carved][data-legible="false"] {
   opacity: 1;

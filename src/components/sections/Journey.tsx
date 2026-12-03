@@ -21,14 +21,15 @@ export function Journey() {
           </p>
           <SectionHeading id="journey" index={4} title={c.heading} lead={c.subtext} className="mt-4" />
 
-          <ol data-gates className="relative mt-20">
-            <span aria-hidden className="absolute top-3 bottom-[8vh] left-[7px] w-[2px] bg-line">
+          <ol data-gates className="relative mt-[60vh]">
+            <span aria-hidden data-gate-mark className="absolute top-3 bottom-[8vh] left-[7px] w-[2px] bg-line">
               <span data-gate-fill className="absolute inset-0 origin-top bg-strong" />
             </span>
             {c.milestones.map((m, i) => (
               <li key={m.title} data-gate data-hold="0.6" className="group relative pb-[22vh] pl-10 last:pb-[6vh] sm:pl-12">
                 <span
                   aria-hidden
+                  data-gate-mark
                   className="absolute top-[0.625rem] left-0 size-4 rounded-full border-[1.5px] border-strong bg-canvas transition-[background-color,border-color,box-shadow] duration-500 group-[.is-next]:border-brand group-[.is-next]:bg-brand group-[.is-next]:shadow-[0_0_0_6px_rgb(205_163_111/0.35)]"
                 />
                 <CarvedCopy id={`door-${i}`}>

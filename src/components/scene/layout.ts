@@ -117,10 +117,10 @@ export const DOOR = { halfW: 2.8, height: 9.4, slabDepth: 0.5, standoff: 6.5 } a
 /** The door's torches and plate light over the last few metres of the approach. */
 export const gateIgnition = (gateZ: number, cameraZ: number) => smooth(gateZ + DOOR.standoff + 6, gateZ + DOOR.standoff - 1, cameraZ);
 /** Height of the carved face's centre on a door slab. */
-export const DOOR_FACE_Y = 4.3;
+export const DOOR_FACE_Y = 4.15;
 export const DOOR_FACE: Record<LayoutClass, Face> = {
   wide: { w: 5.4, h: 5.3, pad: 0.22 },
-  tall: { w: 4.2, h: 5.6, pad: 0.2 },
+  tall: { w: 4.0, h: 5.6, pad: 0.2 },
 };
 export const HALL = { zStart: -110, zEnd: -152, halfW: 22, height: 17.2, oculus: 3.6 } as const;
 /** The hall's oculus: an open square in the roof over the middle of the floor. */
