@@ -39,16 +39,17 @@ export function VisitorLamp() {
   }, [state]);
 
   useFrame((_, dt) => {
-    const strength = rig.inside;
+    state.ray.setFromCamera(state.ndc, camera);
+    const { origin, direction } = state.ray.ray;
+    const room = roomAt(origin.z, origin.x);
+    // Inside the temple, and outdoors where a carved stela stands to be read.
+    const strength = Math.max(rig.inside, room?.outdoor ?? 0);
     if (strength <= 0.001) {
       (LAMP.gzLampColor.value as THREE.Color).setRGB(0, 0, 0);
       state.placed = false;
       return;
     }
 
-    state.ray.setFromCamera(state.ndc, camera);
-    const { origin, direction } = state.ray.ray;
-    const room = roomAt(origin.z);
     state.target.copy(origin).addScaledVector(direction, lampDistance(origin, direction, room));
 
     // Ease toward the target (snap on the first frame indoors).

@@ -62,8 +62,8 @@ type Solid = { name: string; x: number; z: number; halfX: number; halfZ: number;
 const solids: Solid[] = [
   { name: "Anubis", x: ANUBIS.x, z: ANUBIS.z, halfX: ANUBIS.halfX, halfZ: ANUBIS.halfZ, height: ANUBIS.height },
   { name: "balance", x: BALANCE.x, z: BALANCE.z, halfX: BALANCE.armHalf + 0.4, halfZ: 0.6, height: BALANCE.height + 0.5 },
-  ...AVENUE_TABLETS.map((t) => ({ name: `tablet ${t.id}`, x: t.x, z: t.z, halfX: 1.6, halfZ: 1.6, height: 5.2 })),
-  ...FORMAT_STELAE.map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: 1.6, halfZ: 1.6, height: 5.2 })),
+  ...AVENUE_TABLETS.map((t) => ({ name: `tablet ${t.id}`, x: t.x, z: t.z, halfX: 1.7, halfZ: 1.7, height: 6 })),
+  ...FORMAT_STELAE.map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: 1.7, halfZ: 1.7, height: 6 })),
   // A pillar, its trophy included.
   ...PILLARS.map((p) => ({ name: `pillar ${p.place}`, x: p.x, z: p.z, halfX: p.radius, halfZ: p.radius, height: p.height + 1.4 })),
   // A sphinx runs 2.6 m behind its mark to 2.9 m in front of it (its head toward the road), 0.7 m either side.

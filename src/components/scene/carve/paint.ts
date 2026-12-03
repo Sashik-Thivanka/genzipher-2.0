@@ -19,14 +19,14 @@ export type Carving = {
 
 /** Pigment left in the letters: dark ochre for copy, gilt for emphasis and the next milestone. */
 const PIGMENT: Record<CarveStyle, { color: string; alpha: number }> = {
-  heading: { color: "#6b3f1d", alpha: 0.88 },
-  body: { color: "#5a3a24", alpha: 0.8 },
-  bold: { color: "#c9a061", alpha: 0.95 },
-  label: { color: "#5a3a24", alpha: 0.8 },
-  next: { color: "#d8b06a", alpha: 1 },
+  heading: { color: "#3e2410", alpha: 0.94 },
+  body: { color: "#36210f", alpha: 0.92 },
+  bold: { color: "#8a5a14", alpha: 1 },
+  label: { color: "#4a2e18", alpha: 0.9 },
+  next: { color: "#a86e12", alpha: 1 },
 };
 /** The stone's own colour, under the photograph's grain. */
-const STONE = "#cdb48f";
+const STONE = "#e2cda6";
 /** Metres of stone per tile of the photographed texture. */
 const PHOTO_TILE = 2.2;
 const MAX_CANVAS = 2048;

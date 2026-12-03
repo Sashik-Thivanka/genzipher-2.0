@@ -465,7 +465,10 @@
 html[data-carving="off"] [data-carved] {
   opacity: 1;
 }
-/* A carving too small to read at this viewport (see CarvedFace): show its copy. */
+/* A carving too small to read at this viewport (see CarvedFace): show its copy, on a dark backdrop over the bare stone. */
 html[data-scene="ready"] [data-carved][data-legible="false"] {
   opacity: 1;
+  background: rgb(12 9 8 / 0.78);
+  padding: 1rem 1.25rem;
+  border-radius: 0.5rem;
 }

@@ -22,11 +22,21 @@ type Props = {
   maxTexelsPerM: number;
   grainCount?: number;
   bumpScale?: number;
+  /** Self-light from the carving's own colour, so the copy reads in moonlight and between torches. */
+  glow?: number;
   /** Called with each new carving (null when it is taken down), e.g. to seed its sand. */
   onCarving?: (carving: Carving | null, face: Face) => void;
+  /**
+   * The stone the face is cut into, built for the current face size: its
+   * material group 0 is the carved panel (UVs over [0,1]²), the rest wear
+   * `material`. Without it the carving is a bare plane.
+   */
+  stone?: { build: (face: Face) => THREE.BufferGeometry; material: THREE.Material };
 } & Omit<ThreeElements["group"], "ref">;
 
 let measure: Measure | null = null;
+/** The panel's colour before its carving is painted (the carving's own stone, without the photo). */
+const BARE = "#cdb48f";
 /** Wait after the last resize before re-laying out. */
 const DEBOUNCE_MS = 200;
 
@@ -49,12 +59,28 @@ function markLegible(id: string, legible: boolean | null) {
  * stone. Re-lays out only when the layout class changes (debounced); swaps
  * the new textures in when they are ready and disposes the old.
  */
-export function CarvedFace({ surface, createMaterial, base, maxTexelsPerM, grainCount = 0, bumpScale = 4, onCarving, ...group }: Props) {
+export function CarvedFace({
+  surface,
+  createMaterial,
+  base,
+  maxTexelsPerM,
+  grainCount = 0,
+  bumpScale = 4,
+  glow = 0.34,
+  onCarving,
+  stone,
+  ...group
+}: Props) {
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
   const cls = layoutClass(size.width / size.height);
   const material = useMemo(() => createMaterial(), [createMaterial]);
   const [carved, setCarved] = useState<{ carving: Carving; face: Face; layout: CarvedLayout } | null>(null);
+  // The stone follows the layout class at once; its panel shows bare stone until the carving is painted.
+  const face = surface.faces[cls];
+  const build = stone?.build;
+  const geometry = useMemo(() => build?.(face) ?? null, [build, face]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
   const current = useRef<Carving | null>(null);
   const viewport = useRef({ w: size.width, h: size.height, dpr });
   const onCarvingRef = useRef(onCarving);
@@ -107,28 +133,40 @@ export function CarvedFace({ surface, createMaterial, base, maxTexelsPerM, grain
     [material, surface],
   );
 
-  useEffect(() => {
-    if (!carved) return;
-    material.map = carved.carving.color;
-    material.bumpMap = carved.carving.height;
-    material.bumpScale = bumpScale;
-    material.needsUpdate = true;
-  }, [carved, material, bumpScale]);
-
-  // Is the stone readable at this viewport? If not, the page shows the copy instead.
-  useEffect(() => {
-    if (!carved) return;
+  // Is the stone readable at this viewport? If not, the page shows the copy, and the panel goes bare.
+  const legible = useMemo(() => {
+    if (!carved) return true;
     const pose = pathPose(surface.read(), size.width / size.height);
-    markLegible(surface.id, xHeightPx(surface, carved.layout.bodySize, pose, size.height).px >= MIN_X_HEIGHT_PX);
+    return xHeightPx(surface, carved.layout.bodySize, pose, size.height).px >= MIN_X_HEIGHT_PX;
   }, [carved, surface, size.width, size.height]);
+  useEffect(() => {
+    if (carved) markLegible(surface.id, legible);
+  }, [carved, legible, surface.id]);
+
+  // A carving painted for another class waits under bare stone until its repaint lands.
+  const fresh = carved !== null && carved.face === face && legible;
+  useEffect(() => {
+    material.map = fresh ? carved.carving.color : null;
+    material.bumpMap = fresh ? carved.carving.height : null;
+    material.bumpScale = bumpScale;
+    material.color.set(fresh ? "#ffffff" : BARE);
+    material.emissiveMap = fresh ? carved.carving.color : null;
+    material.emissive.set(fresh ? "#ffffff" : "#000000");
+    material.emissiveIntensity = glow;
+    material.needsUpdate = true;
+  }, [carved, fresh, material, bumpScale, glow]);
 
   const [rx, ry, rz] = surface.rotation;
   return (
     <group position={surface.center} rotation={[rx, ry, rz, "YXZ"]} {...group}>
-      {carved && (
-        <mesh position-z={0.004} material={material}>
-          <planeGeometry args={[carved.face.w, carved.face.h]} />
-        </mesh>
+      {geometry && stone ? (
+        <mesh geometry={geometry} material={[material, stone.material]} />
+      ) : (
+        fresh && (
+          <mesh position-z={0.004} material={material}>
+            <planeGeometry args={[face.w, face.h]} />
+          </mesh>
+        )
       )}
     </group>
   );

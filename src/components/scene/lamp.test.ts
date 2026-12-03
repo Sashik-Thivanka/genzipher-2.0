@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
-import { CHAMBER, CORRIDOR, HALL } from "./layout";
+import { AVENUE_TABLETS, CHAMBER, CORRIDOR, HALL } from "./layout";
 import { AISLE, lampDistance, roomAt } from "./lamp";
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -12,6 +12,26 @@ describe("roomAt", () => {
     expect(roomAt(-165)?.max.y).toBe(CHAMBER.height);
     expect(roomAt(20)).toBeNull();
     expect(roomAt(-190)).toBeNull();
+  });
+});
+
+describe("roomAt outdoors", () => {
+  test("a shallow box before each avenue stela when the camera is near", () => {
+    for (const t of AVENUE_TABLETS) {
+      const side = Math.sign(Math.sin(t.rotY));
+      const room = roomAt(t.z + 2, t.x + side * 6);
+      expect(room?.outdoor).toBeGreaterThan(0.9);
+      // The lamp's ray toward the stela stops short of its face.
+      const origin = v(t.x + side * 6, 3, t.z + 2);
+      const d = lampDistance(origin, v(-side, 0, 0), room);
+      expect(d).toBeLessThan(6);
+      expect(d).toBeGreaterThan(3);
+    }
+  });
+
+  test("nothing far from a stela", () => {
+    expect(roomAt(-18, 0.5 + 30)).toBeNull();
+    expect(roomAt(60, 0)).toBeNull();
   });
 });
 

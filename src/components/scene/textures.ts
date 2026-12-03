@@ -41,12 +41,15 @@ export function fonts() {
  */
 export async function loadTextureFonts(): Promise<boolean> {
   const f = fonts();
+  // Only the first family of each stack: next/font's fallback faces are local(Arial), and where
+  // Arial isn't installed (Linux) loading the whole stack rejects though the real font is fine.
+  const first = (stack: string) => stack.split(",")[0].trim();
   try {
     const faces = await Promise.all([
-      document.fonts.load(`64px ${f.glyph}`, "𓂀𓋹𓁟"),
-      document.fonts.load(`400 64px ${f.display}`, "IV"),
-      document.fonts.load(`400 64px ${f.body}`, "Aa"),
-      document.fonts.load(`700 64px ${f.body}`, "Aa"),
+      document.fonts.load(`64px ${first(f.glyph)}`, "𓂀𓋹𓁟"),
+      document.fonts.load(`400 64px ${first(f.display)}`, "IV"),
+      document.fonts.load(`400 64px ${first(f.body)}`, "Aa"),
+      document.fonts.load(`700 64px ${first(f.body)}`, "Aa"),
     ]);
     return faces.every((list) => list.length > 0);
   } catch {

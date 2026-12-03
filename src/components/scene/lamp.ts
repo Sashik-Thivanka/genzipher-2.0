@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CHAMBER, CORRIDOR, HALL, HALL_COLUMN_X } from "./layout";
+import { AVENUE_TABLETS, CHAMBER, CORRIDOR, HALL, HALL_COLUMN_X, smooth, STELA } from "./layout";
 
 /**
  * The visitor's lamp: a light that exists only in the stone shaders. No
@@ -34,7 +34,11 @@ export const LAMP_UNIFORMS_GLSL = /* glsl */ `
   uniform float gzLampRange;
 `;
 
-export type Room = { min: THREE.Vector3; max: THREE.Vector3 };
+/** `outdoor`: how strongly the lamp burns out here (0–1); absent indoors, where the temple sets it. */
+export type Room = { min: THREE.Vector3; max: THREE.Vector3; outdoor?: number };
+
+/** Within this many metres of an avenue stela, the visitor raises the lamp to read it. */
+const TABLET_REACH = 12;
 
 /**
  * The aisle the camera walks down: bounded by the faces of the nearest
@@ -46,8 +50,24 @@ export const AISLE = {
   hall: Math.min(...HALL_COLUMN_X.map(Math.abs)) - 1.5,
 } as const;
 
-/** The aisle volume the camera is in, or null outside the temple. */
-export function roomAt(z: number): Room | null {
+/**
+ * The aisle volume the camera is in; outdoors, a shallow box before the
+ * nearest avenue stela so the lamp rakes its carving; else null.
+ */
+export function roomAt(z: number, x = 0): Room | null {
+  for (const t of AVENUE_TABLETS) {
+    const dist = Math.hypot(x - t.x, z - t.z);
+    if (dist > TABLET_REACH) continue;
+    // The stela faces mostly across the road: the box runs from its face out over the road.
+    const side = Math.sign(Math.sin(t.rotY));
+    const face = t.x + side * (STELA.depth / 2) * Math.abs(Math.sin(t.rotY));
+    const far = face + side * TABLET_REACH;
+    return {
+      min: new THREE.Vector3(Math.min(face, far), 0, t.z - 4),
+      max: new THREE.Vector3(Math.max(face, far), 7, t.z + 4),
+      outdoor: smooth(TABLET_REACH, TABLET_REACH - 4, dist),
+    };
+  }
   if (z <= CORRIDOR.zStart && z > CORRIDOR.zEnd) {
     return {
       min: new THREE.Vector3(-AISLE.corridor, 0, CORRIDOR.zEnd),

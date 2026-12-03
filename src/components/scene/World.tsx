@@ -17,6 +17,7 @@ import { createMaterials, disposeMaterials, type Materials } from "./materials";
 import { buildStatues, disposeStatues, type Statues } from "./statues";
 import { Sky } from "./Sky";
 import { Temple } from "./Temple";
+import { Tablets } from "./Tablets";
 import { loadTextureFonts } from "./textures";
 import { Torches } from "./Torches";
 import { VisitorLamp } from "./VisitorLamp";
@@ -133,6 +134,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
     <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.statues.sphinx} />,
     <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
+    <Tablets key="tablets" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,

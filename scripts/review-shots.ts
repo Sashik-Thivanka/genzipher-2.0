@@ -28,13 +28,29 @@ mkdirSync(out, { recursive: true });
 const { chromium } = await import(PW);
 const browser = await chromium.launch({ executablePath: BROWSER, args: ["--use-gl=angle", "--ignore-gpu-blocklist"] });
 
-const ready = (page: { waitForFunction: (f: () => boolean, a?: unknown, o?: { timeout: number }) => Promise<unknown> }) =>
-  page.waitForFunction(() => document.documentElement.dataset.scene === "ready", undefined, { timeout: 60_000 });
+type Page = {
+  goto: (url: string, o?: { waitUntil?: string; timeout?: number }) => Promise<unknown>;
+  reload: (o?: { waitUntil?: string }) => Promise<unknown>;
+  waitForFunction: (f: () => boolean, a?: unknown, o?: { timeout: number }) => Promise<unknown>;
+};
+const isReady = () => document.documentElement.dataset.scene === "ready";
+/**
+ * Load a page and wait for the live world. Headless GPU start-up sometimes
+ * stalls a fresh browser for half a minute: give it 40 s, then reload once.
+ */
+async function open(page: Page, url: string) {
+  await page.goto(url, { waitUntil: "commit", timeout: 60_000 });
+  try {
+    await page.waitForFunction(isReady, undefined, { timeout: 40_000 });
+  } catch {
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(isReady, undefined, { timeout: 60_000 });
+  }
+}
 
 if (args.includes("--resize")) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(`${base}/?quality=${quality}`);
-  await ready(page);
+  await open(page, `${base}/?quality=${quality}`);
   const chapters: number = await page.evaluate(() => document.querySelectorAll("[data-chapter]").length);
   for (let c = 1; c < chapters; c++) {
     await page.evaluate((i: number) => document.querySelector(`[data-chapter="${i}"]`)?.scrollIntoView({ block: "center" }), c);
@@ -49,13 +65,11 @@ if (args.includes("--resize")) {
   const only = flag("chapters")?.split(",").map(Number);
   for (const [w, h] of sizes) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
-    await page.goto(`${base}/?quality=${quality}&shot=0`);
-    await ready(page);
+    await open(page, `${base}/?quality=${quality}&shot=0`);
     const chapters: number = await page.evaluate(() => document.querySelectorAll("[data-chapter]").length);
     for (let c = 0; c < chapters; c++) {
       if (only && !only.includes(c)) continue;
-      await page.goto(`${base}/?quality=${quality}&shot=${c}`);
-      await ready(page);
+      await open(page, `${base}/?quality=${quality}&shot=${c}`);
       await page.waitForTimeout(2500);
       await page.screenshot({ path: join(out, `ch${c}-${w}x${h}.png`) });
     }
