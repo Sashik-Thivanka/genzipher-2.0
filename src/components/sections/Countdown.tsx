@@ -1,60 +1,55 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { site } from "@/content/site";
+import { timeLeft } from "@/lib/countdown";
 
-type Props = {
-  to: string;
-  label: string;
-  /** Shown instead of the clock once the deadline has passed. */
-  closed: string;
-};
-
-const UNITS = [
-  { key: "d", label: "Days", ms: 86_400_000 },
-  { key: "h", label: "Hours", ms: 3_600_000 },
-  { key: "m", label: "Minutes", ms: 60_000 },
-] as const;
-
-function split(remaining: number) {
-  let rest = Math.max(0, remaining);
-  return UNITS.map((u) => {
-    const value = Math.floor(rest / u.ms);
-    rest -= value * u.ms;
-    return { ...u, value };
-  });
-}
+const KEYS = ["days", "hours", "minutes", "seconds"] as const;
 
 /**
- * Days, hours and minutes to a deadline. Minute resolution on purpose: it
- * updates twice a minute instead of re-rendering every second. Once the
- * deadline passes it says so instead of sitting at zero.
+ * The hero's countdown to the current milestone (`site.countdown`): days,
+ * hours, minutes and seconds, as the design system's Countdown Units. Holds
+ * at zero once the target passes, until the next milestone is set by hand.
+ * Screen readers get the label and the date once, not a ticking clock.
  */
-export function Countdown({ to, label, closed }: Props) {
-  const target = new Date(to).getTime();
+export function Countdown() {
+  const c = site.countdown;
+  const target = Date.parse(c.target);
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     const update = () => setNow(Date.now());
     update();
-    const id = window.setInterval(update, 30_000);
+    const id = window.setInterval(update, 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  if (Number.isNaN(target)) return null;
-  if (now !== null && now >= target) return <p className="text-sm leading-snug text-secondary">{closed}</p>;
-  const parts = split(target - (now ?? target));
-  const date = new Date(target).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const left = timeLeft(target, now ?? target);
+  const date = new Date(target).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Colombo",
+  });
 
   return (
-    <div className="flex flex-wrap items-center gap-3" role="timer" aria-label={`${label} ${date}`}>
-      <p className="label mr-2 max-w-[7rem] text-secondary">{label}</p>
-      {/* Countdown Unit (design system): a surface tile, the value in serif, the unit as an overline. */}
-      {parts.map((p) => (
-        <p key={p.key} className="flex w-[5.5rem] flex-col items-center gap-2 rounded-lg border border-line bg-surface px-3 py-4">
-          <span className="display tabular text-[2.5rem] leading-none tracking-normal text-primary">{now === null ? "––" : String(p.value).padStart(2, "0")}</span>
-          <span className="label text-secondary">{p.label}</span>
-        </p>
-      ))}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <p className="label max-w-[8rem] text-secondary">
+        {c.label}
+        <span className="sr-only"> {date}, Sri Lanka time</span>
+      </p>
+      <div aria-hidden className="flex gap-1.5 sm:gap-3">
+        {KEYS.map((k, i) => (
+          <p key={k} className="flex w-[4.75rem] flex-col items-center gap-1.5 rounded-lg border border-line bg-surface/80 px-1 py-3 sm:w-[5.25rem] sm:py-4">
+            <span className="display tabular text-[1.75rem] leading-none tracking-normal text-primary sm:text-[2.25rem]">
+              {now === null ? "––" : String(left[k]).padStart(2, "0")}
+            </span>
+            <span className="label-micro text-secondary">{c.units[i]}</span>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

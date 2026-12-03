@@ -442,3 +442,26 @@
 .cut-veil {
   transition: opacity 240ms linear !important;
 }
+
+/*
+ * Carved copy: text the 3D world carves into stone (tablets, doors, pillars).
+ * While the live world is on screen the stone carries it and this copy turns
+ * transparent, keeping its place in the layout (the scroll length and the
+ * camera's waypoints are measured from it) and in the accessibility tree.
+ * With reduced motion, a lost or absent world, or carvings off (fonts failed)
+ * it reads on the veil like any other text.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-scene="ready"]:not([data-carving="off"]) [data-carved] {
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-glide);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-carved] {
+    opacity: 1;
+  }
+}
+html[data-carving="off"] [data-carved] {
+  opacity: 1;
+}

@@ -3,7 +3,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { site } from "@/content/site";
 import { bandUV, batter, box, colossusGeometry, columnGeometry, merge, strut, worldUV } from "./geometry";
 import {
   COLOSSI,
@@ -25,6 +24,7 @@ import { createPennantMaterial } from "./shaders";
 import { numeralTexture, wingedSunTexture } from "./textures";
 
 const TILE = 8;
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 const TOP_X = 0.84;
 const TOP_Z = 0.78;
 const towerX = (side: number) => side * (PYLON.door / 2 + PYLON.towerW / 2);
@@ -317,8 +317,8 @@ function WingedSuns() {
 function GatePlates() {
   const plates = useMemo(
     () =>
-      site.timeline.phases.map((p) => {
-        const map = numeralTexture(p.numeral);
+      GATE_Z.map((_, i) => {
+        const map = numeralTexture(ROMAN[i]);
         return { map, mat: new THREE.MeshBasicMaterial({ map, color: new THREE.Color(0.3, 0.3, 0.3) }) };
       }),
     [],

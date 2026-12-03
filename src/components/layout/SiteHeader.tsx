@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { chapters, site } from "@/content/site";
 import { useActiveChapter } from "@/lib/useActiveChapter";
 import { scrollToTarget, setScrollLocked } from "@/components/providers/SmoothScroll";
-import { RegisterCta } from "@/components/ui/RegisterCta";
+import { ActionButton } from "@/components/ui/ActionButton";
 import { Wordmark } from "./Wordmark";
 
-/** Chapters worth a header link (the hero and finale have the logo and CTA). */
-const NAV = chapters.filter((c) => ["hackathon", "timeline", "prizes", "sponsors", "team"].includes(c.id));
+/** The content team's menu, minus Home (the logo is the way home). */
+const NAV = site.nav.filter((n) => n.href !== "#top");
+/** The chapter a menu link points to. */
+const idOf = (href: string) => href.slice(1);
 
 /**
  * The header floats in the scene: no panel, the haze below it (.haze-top)
@@ -62,11 +64,11 @@ export function SiteHeader() {
           {/* Nav Link (design system): Label/MD, the active link marked by a small gold dot. */}
           <ul className="flex items-center gap-1">
             {NAV.map((c) => {
-              const current = chapters[active]?.id === c.id;
+              const current = chapters[active]?.id === idOf(c.href);
               return (
-                <li key={c.id}>
+                <li key={c.href}>
                   <a
-                    href={`#${c.id}`}
+                    href={c.href}
                     aria-current={current ? "true" : undefined}
                     className={`flex flex-col items-center gap-1.5 px-3 py-2 text-sm leading-5 font-medium transition-colors duration-150 hover:text-primary ${
                       current ? "text-primary" : "text-secondary"
@@ -84,7 +86,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-3 sm:gap-5">
           {/* A wrapper owns visibility: the cartouche's own inline-flex would beat `hidden`. */}
           <span className={pastHero && !open ? "hidden min-[360px]:block" : "hidden sm:block"}>
-            <RegisterCta size="sm" className="lg:px-5 lg:py-3 lg:text-sm" />
+            <ActionButton size="sm" className="lg:px-5 lg:py-3 lg:text-sm" />
           </span>
           <button
             ref={menuButton}
@@ -115,15 +117,15 @@ export function SiteHeader() {
         >
           <nav aria-label="Sections" className="shell flex min-h-full flex-col justify-between gap-12 py-10">
             <ul className="flex flex-col gap-1">
-              {chapters.slice(1).map((c, i) => (
-                <li key={c.id}>
+              {NAV.map((c, i) => (
+                <li key={c.href}>
                   <a
-                    href={`#${c.id}`}
+                    href={c.href}
                     onClick={(e) => {
                       // Unlock scrolling first, then travel to the chapter.
                       e.preventDefault();
                       setOpen(false);
-                      requestAnimationFrame(() => scrollToTarget(`#${c.id}`));
+                      requestAnimationFrame(() => scrollToTarget(c.href));
                     }}
                     className="flex items-baseline gap-4 border-b border-hairline py-4 font-display text-[1.625rem] leading-9 text-primary active:text-intent"
                   >
@@ -134,7 +136,7 @@ export function SiteHeader() {
               ))}
             </ul>
             <div className="flex flex-col items-start gap-6">
-              <RegisterCta />
+              <ActionButton />
               <p className="label text-secondary">{site.event.presenter}</p>
             </div>
           </nav>

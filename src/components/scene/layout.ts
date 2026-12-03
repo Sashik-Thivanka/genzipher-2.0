@@ -44,7 +44,8 @@ export const SHOTS: readonly Shot[] = [
 ];
 
 /** The shot each chapter composes, by chapter index. Shots 4, 7 and 8 are passed through. */
-export const CHAPTER_SHOTS: readonly number[] = [0, 1, 3, 5, 6, 8, 9];
+// Temporary until the world gains a shot per chapter (plan Task 3).
+export const CHAPTER_SHOTS: readonly number[] = [0, 1, 1, 2, 3, 5, 5, 6, 8, 9];
 
 export const PYLON = { z: -40, towerW: 15, towerH: 23, depth: 7, door: 6, gateTop: 16 } as const;
 export const CORRIDOR = { zStart: -43.5, zEnd: -110, halfW: 8, height: 12.4, columnX: 5 } as const;

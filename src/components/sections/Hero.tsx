@@ -1,40 +1,40 @@
 import { site } from "@/content/site";
-import { RegisterCta } from "@/components/ui/RegisterCta";
+import { ActionButton } from "@/components/ui/ActionButton";
 import { Countdown } from "./Countdown";
 import { HeroMotion } from "./HeroMotion";
 
 /** The bronze logo, pre-encoded at four widths (AVIF, with WebP for older browsers). */
 const LOGO_WIDTHS = [480, 800, 1200, 1600];
 const logoSet = (ext: string) => LOGO_WIDTHS.map((w) => `/brand/genzipher-logo-${w}.${ext} ${w}w`).join(", ");
-/** Matches the logo's width classes below: 86vw, then 46vw from lg (clear of the temple), never past 54rem. */
-const LOGO_SIZES = "(min-width: 1878px) 54rem, (min-width: 1024px) 46vw, 86vw";
+/** Matches the logo's width classes below: 86vw, then 42vw from lg (clear of the temple), never past 50rem. */
+const LOGO_SIZES = "(min-width: 1905px) 50rem, (min-width: 1024px) 42vw, 86vw";
 
 /**
- * Chapter 0: the night desert. The tagline over the bronze logo, the offer in
- * one line, who it is for and who runs it as two labelled facts, and the one
- * call to action, straight on the scene. A cue under the temple says
- * scrolling walks you in. As you descend, each group recedes past the camera.
+ * Chapter 0: the night desert. The presenter over the bronze logo, the
+ * tagline and intro, the three highlights, the action (Coming Soon until
+ * registration opens) and the countdown, straight on the scene. As you
+ * descend, each group recedes past the camera.
  */
 export function Hero() {
-  const e = site.event;
+  const h = site.hero;
+  const pack = h.delegatePack;
   return (
     <section
       id="top"
       data-chapter={0}
       aria-labelledby="top-title"
-      className="relative flex min-h-svh flex-col justify-end pt-(--header-h)"
+      className="relative flex min-h-svh flex-col justify-end pt-[calc(var(--header-h)+4svh)]"
     >
       <HeroMotion />
 
-      <div className="shell relative pb-[13svh] sm:pb-[15svh]">
-        {/* Three depth groups, so each leaves before it reaches the header: the title, the offer, the action. */}
+      <div className="shell relative pb-[11svh] sm:pb-[12svh]">
         <div className="lg:pl-10">
-          <div data-depth data-depth-exit="0.62">
+          <div data-depth data-depth-exit="0.66">
             <p data-intro className="label flex items-center gap-3 text-secondary">
               <span aria-hidden className="h-px w-8 bg-strong" />
-              {e.tagline}
+              {h.preTitle}
             </p>
-            <h1 data-intro id="top-title" className="mt-6">
+            <h1 data-intro id="top-title" className="mt-5">
               <picture>
                 <source type="image/avif" srcSet={logoSet("avif")} sizes={LOGO_SIZES} />
                 {/* Already encoded per width and format, so it skips next/image's on-request optimizer. */}
@@ -44,38 +44,52 @@ export function Hero() {
                   sizes={LOGO_SIZES}
                   width={1895}
                   height={319}
-                  alt={`${e.wordmark} ${e.edition}`}
+                  alt={h.title}
                   fetchPriority="high"
-                  className="block h-auto w-[min(86vw,54rem)] select-none lg:w-[min(46vw,54rem)]"
+                  className="block h-auto w-[min(86vw,50rem)] select-none lg:w-[min(42vw,50rem)]"
                   draggable={false}
                 />
               </picture>
             </h1>
           </div>
 
-          <div data-depth data-depth-exit="0.46">
-            <p data-intro className="mt-6 max-w-[30rem] text-[clamp(1.125rem,1.55vw,1.4375rem)] leading-[1.45] text-primary sm:mt-7">
-              {e.pitch}
+          <div data-depth data-depth-exit="0.5">
+            <p data-intro className="mt-5 max-w-[34rem] font-display text-[clamp(1.25rem,1.7vw,1.625rem)] leading-[1.3] text-primary sm:mt-6">
+              {h.tagline}
             </p>
-            <dl data-intro className="mt-7 grid max-w-[34rem] grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-6">
-              {e.facts.map((f) => (
-                <div key={f.label} className="border-t border-line pt-3">
-                  <dt className="label text-secondary">{f.label}</dt>
-                  <dd className="mt-1.5 text-sm leading-[20px] text-primary/90">{f.value}</dd>
-                </div>
+            <p data-intro className="mt-3 max-w-[34rem] text-[0.9375rem] leading-[1.55] text-secondary sm:text-base">
+              {h.intro}
+            </p>
+            <ul data-intro className="mt-6 grid max-w-[40rem] gap-x-6 gap-y-3 sm:grid-cols-3">
+              {h.highlights.map((item) => (
+                <li key={item} className="border-t border-line pt-3 text-sm leading-[20px] text-primary/90">
+                  {item}
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
 
-          <div data-depth data-depth-exit="0.4">
-            <div data-intro className="mt-9">
-              <RegisterCta />
+          <div data-depth data-depth-exit="0.42">
+            <div data-intro className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+              <ActionButton label={h.primary} />
+              {pack.live && pack.url ? (
+                <a href={pack.url} className="label-micro rounded-full border border-strong px-6 py-3.5 text-primary hover:bg-primary hover:text-canvas">
+                  {pack.label}
+                </a>
+              ) : (
+                <span aria-disabled="true" className="label-micro inline-flex items-center gap-2 rounded-full border border-line px-6 py-3.5 text-secondary">
+                  {pack.label}
+                  <span aria-hidden className="text-line-bright">·</span>
+                  <span>
+                    <span className="sr-only">available </span>
+                    {pack.note}
+                  </span>
+                </span>
+              )}
             </div>
-            {site.registration.closesAt ? (
-              <div data-intro className="mt-4">
-                <Countdown to={site.registration.closesAt} label="Registration closes in" closed={site.registration.statuses.closed} />
-              </div>
-            ) : null}
+            <div data-intro className="mt-6">
+              <Countdown />
+            </div>
           </div>
         </div>
       </div>
@@ -86,10 +100,10 @@ export function Hero() {
         data-scroll-cue
         data-depth
         data-depth-exit="0.7"
-        className="pointer-events-none absolute bottom-[5svh] left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 sm:flex"
+        className="pointer-events-none absolute bottom-[3svh] left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 lg:flex"
       >
-        <span className="label-micro text-secondary">{e.scrollCue}</span>
-        <span className="scroll-cue relative block h-12 w-px overflow-hidden bg-line" />
+        <span className="label-micro text-secondary">{h.scrollCue}</span>
+        <span className="scroll-cue relative block h-10 w-px overflow-hidden bg-line" />
       </div>
     </section>
   );

@@ -4,13 +4,15 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { StageVeil } from "@/components/layout/StageVeil";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { SceneLayer } from "@/components/scene/SceneLayer";
-import { Finale } from "@/components/sections/Finale";
+import { About, ChapterInfo } from "@/components/sections/About";
+import { Call } from "@/components/sections/Call";
+import { Contact } from "@/components/sections/Contact";
+import { Faq } from "@/components/sections/Faq";
+import { Format } from "@/components/sections/Format";
 import { Hero } from "@/components/sections/Hero";
-import { Intro } from "@/components/sections/Intro";
+import { Journey } from "@/components/sections/Journey";
+import { Partners } from "@/components/sections/Partners";
 import { Prizes } from "@/components/sections/Prizes";
-import { Sponsors } from "@/components/sections/Sponsors";
-import { Team } from "@/components/sections/Team";
-import { Timeline } from "@/components/sections/Timeline";
 
 export default function Home() {
   return (
@@ -28,12 +30,15 @@ export default function Home() {
       <ChapterRail />
       <main id="main" className="relative">
         <Hero />
-        <Intro />
-        <Timeline />
+        <About />
+        <ChapterInfo />
+        <Call />
+        <Journey />
+        <Format />
         <Prizes />
-        <Sponsors />
-        <Team />
-        <Finale />
+        <Partners />
+        <Faq />
+        <Contact />
       </main>
       <SiteFooter />
     </>

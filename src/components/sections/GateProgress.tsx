@@ -1,52 +1,38 @@
 "use client";
 
-import { useRef } from "react";
-import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { useEffect, useRef } from "react";
+import { site } from "@/content/site";
+import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { GATE_LINE } from "@/lib/journey";
+import { nextMilestone } from "@/lib/milestones";
 
 /**
- * Fills the gate path with scroll and opens each gate as it reaches the
- * reading line. The most recently opened gate is the current one. Without
- * motion every gate is drawn open (the CSS default).
+ * The journey list's two live marks: the path fills with scroll, and the
+ * next milestone by date (the one still to come) is set in gold. The date
+ * check runs on the client, so a prerendered page never goes stale.
  */
 export function GateProgress() {
   const marker = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const list = marker.current?.parentElement?.querySelector<HTMLElement>("[data-gates]");
+    if (!list) return;
+    const next = nextMilestone(site.journey.milestones.map((m) => m.at), Date.now());
+    const gates = Array.from(list.querySelectorAll<HTMLElement>("[data-gate]"));
+    gates.forEach((g, i) => g.classList.toggle("is-next", i === next));
+  }, []);
 
   useGSAP(() => {
     const list = marker.current?.parentElement?.querySelector<HTMLElement>("[data-gates]");
     if (!list) return;
     const mm = gsap.matchMedia();
     mm.add(MOTION_OK, () => {
-      const fill = list.querySelector("[data-gate-fill]");
-      // The reading line is shared with the 3D camera, which reaches gate N as phase N opens.
       const line = `${GATE_LINE * 100}%`;
       gsap.fromTo(
-        fill,
+        list.querySelector("[data-gate-fill]"),
         { scaleY: 0 },
         { scaleY: 1, ease: "none", scrollTrigger: { trigger: list, start: `top ${line}`, end: `bottom ${line}`, scrub: 0.6 } },
       );
-      const gates = Array.from(list.querySelectorAll<HTMLElement>("[data-gate]"));
-      // The current gate is the last one open; it carries the gold halo.
-      const markCurrent = () => {
-        const open = gates.filter((g) => !g.classList.contains("is-closed"));
-        gates.forEach((g) => g.classList.toggle("is-current", g === open[open.length - 1]));
-      };
-      gates.forEach((gate) => {
-        gate.classList.add("is-closed");
-        ScrollTrigger.create({
-          trigger: gate,
-          start: `top ${line}`,
-          onEnter: () => {
-            gate.classList.remove("is-closed");
-            markCurrent();
-          },
-          onLeaveBack: () => {
-            gate.classList.add("is-closed");
-            markCurrent();
-          },
-        });
-      });
-      return () => gates.forEach((gate) => gate.classList.remove("is-closed", "is-current"));
     });
   });
 

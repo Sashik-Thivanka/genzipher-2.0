@@ -9,26 +9,30 @@ const link = "text-sm text-primary underline decoration-line-bright underline-of
  * It rises over the chapter rail (z-30) as it scrolls in; the header stays on top.
  */
 export function SiteFooter() {
-  const year = 2026;
   return (
     <footer className="relative z-[35] overflow-hidden border-t border-line bg-canvas">
       <div className="shell grid gap-12 pt-20 pb-16 md:grid-cols-12 md:gap-6">
         <div className="flex flex-col gap-5 md:col-span-5">
           <Wordmark />
-          <p className="max-w-[26rem] text-sm leading-[22px] text-secondary">
-            {site.event.tagline}. Organised by the {site.event.presenter}. CSSL, the Computer Society of Sri Lanka, is the
-            professional body for IT professionals in Sri Lanka.
-          </p>
+          <p className="max-w-[26rem] text-sm leading-[22px] text-secondary">{site.event.tagline}</p>
         </div>
 
-        <div className="md:col-span-4 md:col-start-7">
-          <h2 className="label text-secondary">Contact</h2>
+        <div className="md:col-span-2 md:col-start-6">
+          <h2 className="label text-secondary">Quick links</h2>
           <ul className="mt-5 flex flex-col gap-3">
-            <li>
-              <a href={`mailto:${site.sponsors.cta.email}`} className={link}>
-                {site.sponsors.cta.email}
-              </a>
-            </li>
+            {site.footer.quickLinks.map((l) => (
+              <li key={l.href + l.label}>
+                <a href={l.href} className="text-sm text-primary hover:text-honour">
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="md:col-span-3 md:col-start-8">
+          <h2 className="label text-secondary">Find us</h2>
+          <ul className="mt-5 flex flex-col gap-3">
             <li>
               <a href={site.contact.mapUrl} target="_blank" rel="noopener noreferrer" className={`${link} block max-w-[22rem] leading-[22px]`}>
                 {site.contact.address}
@@ -44,7 +48,8 @@ export function SiteFooter() {
             {site.contact.socials.map((s) => (
               <li key={s.name}>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:text-honour">
-                  {s.name}
+                  <span className="block">{s.name}</span>
+                  <span className="block text-xs text-secondary">{s.handle}</span>
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </li>
@@ -54,9 +59,7 @@ export function SiteFooter() {
       </div>
 
       <div className="shell flex flex-col gap-2 border-t border-hairline py-6 text-xs text-secondary sm:flex-row sm:justify-between">
-        <p>
-          © {year} {site.event.presenter}
-        </p>
+        <p>{site.footer.copyright}</p>
         <p>This site uses no trackers or third-party scripts. Its temple is drawn in code.</p>
       </div>
 

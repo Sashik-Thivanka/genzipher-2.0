@@ -3,8 +3,8 @@ import type { ChapterId } from "@/content/site";
 import { DecodeText } from "./DecodeText";
 import { Fraction } from "./Fraction";
 
-/** Chapters after the hero; the fraction counts them (01 / 07). */
-export const CHAPTER_COUNT = 6;
+/** Chapters after the hero; the fraction counts them (01 / 09). */
+export const CHAPTER_COUNT = 9;
 
 type Props = {
   id: ChapterId;
