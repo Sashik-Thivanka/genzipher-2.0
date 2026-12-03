@@ -15,7 +15,10 @@ export type Shot = {
   t: Vec3;
   /** Vertical field of view on a wide screen. */
   fov: number;
-  /** How far the camera may step back on tall screens without hitting a wall. */
+  /**
+   * How far the camera steps back on tall screens (without hitting a wall).
+   * Negative on reading shots: a phone needs the carving to fill its width.
+   */
   back: number;
   /**
    * Look-at target on tall screens. Wide shots leave room for text beside the
@@ -39,11 +42,14 @@ export const SHOT = {
   round2: 10,
   chamber: 11,
   prizes: 12,
-  aloft: 13,
-  eastDoor: 14,
-  partners: 15,
-  faq: 16,
-  contact: 17,
+  pillar1: 13,
+  pillar2: 14,
+  pillar3: 15,
+  aloft: 16,
+  eastDoor: 17,
+  partners: 18,
+  faq: 19,
+  contact: 20,
 } as const;
 
 /**
@@ -56,20 +62,23 @@ export const SHOTS: readonly Shot[] = [
   // hero: temple and pyramids right of the title; on phones, tilted down so they sit above it.
   { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -52, -200] },
   { p: [0.5, 4.2, 28], t: [-6, 3.4, 4], fov: 50, back: 3 }, // avenue: down the middle of the road, between the sphinxes
-  { p: [-2.55, 2.9, 8.35], t: [-8.6, 2.9, 6], fov: 50, back: 1.5 }, // about: square to the first stela
-  { p: [2.55, 2.9, -15.65], t: [8.6, 2.9, -18], fov: 50, back: 1.5 }, // chapter: square to the second stela
+  { p: [-2.55, 2.9, 8.35], t: [-8.6, 2.9, 6], fov: 50, back: -2.4 }, // about: square to the first stela
+  { p: [2.55, 2.9, -15.65], t: [8.6, 2.9, -18], fov: 50, back: -2.4 }, // chapter: square to the second stela
   { p: [0, 4.6, -12], t: [0, 11, -40], fov: 50, back: 7 }, // call: the pylon between its colossi
   { p: [0, 4.2, -30], t: [0, 5, -60], fov: 52, back: 4 }, // pylon: through the gate
-  { p: [0, 3.8, -44], t: [0, 4.6, -80], fov: 54, back: 2 }, // journey: the corridor's mouth, the first door ahead
-  { p: [0, 4.4, -111], t: [0, 5, -134.5], fov: 56, back: 2 }, // hall entrance, Anubis ahead under the oculus
-  { p: [-4.6, 3.2, -116], t: [-8.2, 3.2, -119.5], fov: 50, back: 1.5 }, // round 1: square to the left stela
+  { p: [0, 3.8, -44], t: [0, 4.6, -80], fov: 54, back: 0 }, // journey: the corridor's mouth, the first door ahead
+  { p: [0, 4.4, -111], t: [0, 5, -134.5], fov: 56, back: 0 }, // hall entrance, Anubis ahead under the oculus
+  { p: [-3.75, 3.2, -115.18], t: [-8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 1: square to the left stela
   { p: [0, 5.2, -117.5], t: [0, 4.6, -134.5], fov: 52, back: 2 }, // anubis: the balance before him
-  { p: [4.6, 3.2, -116], t: [8.2, 3.2, -119.5], fov: 50, back: 1.5 }, // round 2: square to the right stela
+  { p: [3.75, 3.2, -115.18], t: [8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 2: square to the right stela
   { p: [3.4, 4.6, -146], t: [0, 4, -166], fov: 54, back: 1 }, // past Anubis's right flank to the chamber door
   { p: [0, 3.6, -153.5], t: [0, 4.4, -165], fov: 52, back: 3 }, // prizes: the three pillars
+  { p: [0, 4.4, -160.2], t: [0, 4.4, -165], fov: 52, back: 1 }, // pillar 1: square to its shaft
+  { p: [-4.4, 3.6, -159.6], t: [-4.4, 3.6, -164.4], fov: 52, back: 1 }, // pillar 2
+  { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1 }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
-  { p: [0, 3.8, -180.5], t: [0, 0.4, -190], fov: 52, back: 3 }, // partners: the broken tablets in the sand
+  { p: [0, 4.6, -181], t: [0, 0.6, -187], fov: 52, back: 1 }, // partners: looking down on the broken tablets
   { p: [0, 6, -192], t: [0, 15, -420], fov: 52, back: 2 }, // faq: on over the dunes
   { p: [0, 15, -198], t: [0, 34, -520], fov: 50, back: 2 }, // contact: sunrise over the pyramids
 ];
@@ -107,9 +116,11 @@ export const DOOR_Z = CORRIDOR_COLUMN_Z.slice(1).map((z, i) => (z + CORRIDOR_COL
 export const DOOR = { halfW: 2.8, height: 9.4, slabDepth: 0.5, standoff: 6.5 } as const;
 /** The door's torches and plate light over the last few metres of the approach. */
 export const gateIgnition = (gateZ: number, cameraZ: number) => smooth(gateZ + DOOR.standoff + 6, gateZ + DOOR.standoff - 1, cameraZ);
+/** Height of the carved face's centre on a door slab. */
+export const DOOR_FACE_Y = 4.3;
 export const DOOR_FACE: Record<LayoutClass, Face> = {
-  wide: { w: 4.6, h: 5.8, pad: 0.25 },
-  tall: { w: 4.2, h: 6.4, pad: 0.2 },
+  wide: { w: 5.4, h: 5.3, pad: 0.22 },
+  tall: { w: 4.2, h: 5.6, pad: 0.2 },
 };
 export const HALL = { zStart: -110, zEnd: -152, halfW: 22, height: 17.2, oculus: 3.6 } as const;
 /** The hall's oculus: an open square in the roof over the middle of the floor. */
@@ -132,11 +143,14 @@ export const FORMAT_STELAE: readonly { id: "round1" | "round2"; x: number; z: nu
 /** The balance before Anubis's shrine: the heart against the feather. */
 export const BALANCE = { x: 0, z: -127.4, height: 3.2, armHalf: 1.6 } as const;
 
-/** Prize pillars, rising from the chamber floor. */
-export const PILLARS: readonly { place: 1 | 2 | 3; x: number; z: number; height: number; radius: number }[] = [
-  { place: 1, x: 0, z: -165, height: 6.4, radius: 0.95 },
-  { place: 2, x: -4.4, z: -164.4, height: 5.4, radius: 0.9 },
-  { place: 3, x: 4.4, z: -164.4, height: 4.6, radius: 0.9 },
+/**
+ * Prize pillars, rising from the chamber floor: square shafts `radius` from
+ * centre to face, carved on the face toward the hall, its centre `faceY` up.
+ */
+export const PILLARS: readonly { place: 1 | 2 | 3; x: number; z: number; height: number; radius: number; faceY: number }[] = [
+  { place: 1, x: 0, z: -165, height: 6.4, radius: 0.95, faceY: 4.4 },
+  { place: 2, x: -4.4, z: -164.4, height: 5.4, radius: 0.9, faceY: 3.6 },
+  { place: 3, x: 4.4, z: -164.4, height: 4.6, radius: 0.9, faceY: 2.8 },
 ];
 export const PILLAR_FACE: Record<LayoutClass, Face> = {
   wide: { w: 1.5, h: 2.6, pad: 0.1 },
@@ -148,18 +162,29 @@ export const AVENUE_TABLETS: readonly { id: "about" | "chapter"; x: number; z: n
   { id: "about", x: -8.6, z: 6, rotY: 1.2 },
   { id: "chapter", x: 8.6, z: -18, rotY: -1.2 },
 ];
+/** A stela's thickness, and the height of its carved face's centre. */
+export const STELA = { depth: 0.7, faceY: 2.9 } as const;
 export const STELA_FACE: Record<LayoutClass, Face> = {
-  wide: { w: 2.6, h: 3.9, pad: 0.18 },
-  tall: { w: 2.3, h: 4.4, pad: 0.15 },
+  wide: { w: 2.9, h: 4.3, pad: 0.18 },
+  tall: { w: 2.3, h: 4.5, pad: 0.12 },
 };
 
-/** Broken partner tablets lying in the sand beyond the east door: rotation (x tips it back), sunk into the sand by `sink`. */
-export const PARTNER_TABLETS: readonly { index: 0 | 1 | 2 | 3; x: number; z: number; rot: Vec3; sink: number }[] = [
-  { index: 0, x: -3.3, z: -186, rot: [-1.1, 0.18, 0.06], sink: 0.3 },
-  { index: 1, x: 3.3, z: -186, rot: [-1.15, -0.14, -0.05], sink: 0.35 },
-  { index: 2, x: -3.3, z: -192, rot: [-1.05, 0.1, -0.04], sink: 0.3 },
-  { index: 3, x: 3.3, z: -192, rot: [-1.12, -0.2, 0.07], sink: 0.4 },
+/**
+ * Broken partner tablets lying in the sand beyond the east door, two by two,
+ * leaning back toward the path. `rot` is Euler [pitch, yaw, roll] in "YXZ"
+ * order (pitch negative tips the face up); `y` is the face centre's height.
+ */
+export const PARTNER_TABLETS: readonly { index: 0 | 1 | 2 | 3; x: number; y: number; z: number; rot: Vec3 }[] = [
+  { index: 0, x: -1.5, y: 0.75, z: -185.4, rot: [-0.62, 0.3, 0.05] },
+  { index: 1, x: 1.5, y: 0.75, z: -185.4, rot: [-0.66, -0.3, -0.04] },
+  { index: 2, x: -1.5, y: 0.8, z: -188.4, rot: [-0.5, 0.18, -0.05] },
+  { index: 3, x: 1.5, y: 0.8, z: -188.4, rot: [-0.52, -0.18, 0.06] },
 ];
+export const PARTNER_TABLET = { depth: 0.45 } as const;
+export const PARTNER_FACE: Record<LayoutClass, Face> = {
+  wide: { w: 2.6, h: 2.8, pad: 0.15 },
+  tall: { w: 2.6, h: 2.8, pad: 0.15 },
+};
 
 /** Distant pyramids: [x, z, base radius (corner), height]. */
 export const PYRAMIDS: readonly (readonly [number, number, number, number])[] = [

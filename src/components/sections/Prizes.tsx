@@ -32,6 +32,12 @@ export function Prizes() {
           {c.footnote}
         </p>
       </div>
+      {/* Scroll room for the camera to stop square to each pillar in turn while its shaft is read. */}
+      <div aria-hidden className="mt-[20vh]">
+        {c.items.map((p) => (
+          <div key={p.place} data-waypoint={`pillar${p.place}`} data-hold="0.6" className="h-[45vh]" />
+        ))}
+      </div>
     </Chapter>
   );
 }

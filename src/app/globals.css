@@ -465,3 +465,7 @@
 html[data-carving="off"] [data-carved] {
   opacity: 1;
 }
+/* A carving too small to read at this viewport (see CarvedFace): show its copy. */
+html[data-scene="ready"] [data-carved][data-legible="false"] {
+  opacity: 1;
+}

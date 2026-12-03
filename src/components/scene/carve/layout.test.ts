@@ -1,0 +1,77 @@
+import { describe, expect, test } from "bun:test";
+import { parseRich } from "@/lib/rich";
+import { type CarveBlock, layoutCarving, type Measure, needsRelayout } from "./layout";
+
+/** Every character half an em wide, whatever the font. */
+const mono: Measure = (t, _f, s) => t.length * s * 0.5;
+const face = { w: 2, h: 3, pad: 0.1 };
+const prose: CarveBlock[] = [{ runs: [{ text: "word ".repeat(60).trim(), style: "body" }] }];
+
+describe("layoutCarving", () => {
+  test("fits by growing body size to the largest that fits", () => {
+    const l = layoutCarving(prose, face, mono);
+    expect(l.fits).toBe(true);
+    const bigger = layoutCarving(prose, face, mono, { minBody: l.bodySize + 0.002 });
+    expect(bigger.fits).toBe(false);
+  });
+
+  test("stops at maxBody when the copy is short", () => {
+    const l = layoutCarving([{ runs: [{ text: "Hi", style: "body" }] }], face, mono, { maxBody: 0.2 });
+    expect(l.bodySize).toBeCloseTo(0.2, 3);
+  });
+
+  test("never splits a word and keeps runs inside the padded face", () => {
+    const blocks: CarveBlock[] = [
+      { runs: [{ text: "A HEADING THAT WRAPS", style: "heading" }] },
+      { runs: [{ text: "LABEL LINE", style: "label" }] },
+      ...prose,
+    ];
+    const l = layoutCarving(blocks, face, mono);
+    const words = blocks.flatMap((b) => b.runs.flatMap((r) => r.text.split(" ")));
+    const placed = l.runs.flatMap((r) => r.text.split(" ").filter(Boolean));
+    expect(placed).toEqual(words);
+    for (const r of l.runs) {
+      expect(r.x).toBeGreaterThanOrEqual(face.pad - 1e-9);
+      const font = r.style === "heading" ? "display" : "body";
+      const tracking = r.style === "label" || r.style === "next" ? 0.12 * r.size * r.text.length : 0;
+      expect(r.x + mono(r.text, font, r.size) + tracking).toBeLessThanOrEqual(face.w - face.pad + 1e-9);
+      expect(r.y).toBeLessThanOrEqual(face.h - face.pad + 1e-9);
+    }
+  });
+
+  test("headings are 1.9× body and labels 0.8×", () => {
+    const l = layoutCarving(
+      [{ runs: [{ text: "Title", style: "heading" }] }, { runs: [{ text: "label", style: "label" }] }, { runs: [{ text: "body", style: "body" }] }],
+      face,
+      mono,
+    );
+    const size = (s: string) => l.runs.find((r) => r.style === s)!.size;
+    expect(size("heading")).toBeCloseTo(l.bodySize * 1.9, 9);
+    expect(size("label")).toBeCloseTo(l.bodySize * 0.8, 9);
+    expect(size("body")).toBeCloseTo(l.bodySize, 9);
+  });
+
+  test("bold runs keep their style", () => {
+    const runs = parseRich("a **b** c").map((r) => ({ text: r.text, style: r.bold ? ("bold" as const) : ("body" as const) }));
+    const l = layoutCarving([{ runs }], face, mono);
+    expect(l.runs.find((r) => r.text.trim() === "b")?.style).toBe("bold");
+    expect(l.runs.filter((r) => r.style === "body").map((r) => r.text.trim())).toEqual(["a", "c"]);
+  });
+
+  test("a word wider than the face does not fit", () => {
+    expect(layoutCarving([{ runs: [{ text: "x".repeat(200), style: "body" }] }], face, mono).fits).toBe(false);
+  });
+
+  test("lines are 1.45× their largest size apart, paragraphs 0.6 line further", () => {
+    const l = layoutCarving([{ runs: [{ text: "one", style: "body" }] }, { runs: [{ text: "two", style: "body" }] }], face, mono, { maxBody: 0.1 });
+    const [a, b] = l.runs;
+    expect(b.y - a.y).toBeCloseTo(0.1 * 1.45 * 1.6, 9);
+  });
+});
+
+test("relayout only when the layout class changes", () => {
+  expect(needsRelayout(1.6, 1.2)).toBe(false);
+  expect(needsRelayout(1.6, 0.8)).toBe(true);
+  expect(needsRelayout(0.5, 0.9)).toBe(false);
+  expect(needsRelayout(0.9, 1)).toBe(true);
+});

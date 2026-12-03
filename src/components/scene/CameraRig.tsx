@@ -5,16 +5,14 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { journey, setGateShots, shotForChapter } from "@/lib/journey";
 import { rig } from "./rig";
-import { aspectFix, DOOR, DOOR_Z, SHOT, SHOTS, smooth, zones } from "./layout";
+import { smooth, zones } from "./layout";
+import { DOOR_PROGRESS, pathPose } from "./path";
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** Frame-rate independent exponential approach. */
 const damp = (from: number, to: number, lambda: number, dt: number) => from + (to - from) * (1 - Math.exp(-lambda * dt));
 
 const _p = new THREE.Vector3();
 const _t = new THREE.Vector3();
-const _d = new THREE.Vector3();
-const _tt = new THREE.Vector3();
 
 type Props = {
   /** Reduced motion: cut between shots instead of travelling. */
@@ -34,32 +32,12 @@ export function CameraRig({ still, instant }: Props) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
 
-  const curves = useMemo(() => {
-    const p = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.p)), false, "catmullrom", 0.42);
-    const t = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.t)), false, "catmullrom", 0.42);
-    const tTall = new THREE.CatmullRomCurve3(
-      SHOTS.map((s) => new THREE.Vector3(...(s.tTall ?? s.t))),
-      false,
-      "catmullrom",
-      0.42,
-    );
-    return { p, t, tTall };
-  }, []);
-
-  // Tell the page where the camera stands before each gate, so scrolling to
-  // phase N of the timeline brings the camera to gate N as its torches light.
+  // Tell the page where the camera stands before each door, so scrolling to
+  // milestone N brings the camera to door N as its torches light.
   useEffect(() => {
-    const N = SHOTS.length - 1;
-    const at = new THREE.Vector3();
-    const shots = DOOR_Z.map((gz) => {
-      for (let p = SHOT.journey; p <= SHOT.hallEntry; p += 0.002) {
-        if (curves.p.getPoint(p / N, at).z <= gz + DOOR.standoff) return p;
-      }
-      return SHOT.journey;
-    });
-    setGateShots(shots);
+    setGateShots([...DOOR_PROGRESS]);
     return () => setGateShots([]);
-  }, [curves]);
+  }, []);
 
   const state = useMemo(() => ({ intro: instant || still ? 1 : 0, mx: 0, my: 0, tmx: 0, tmy: 0 }), [instant, still]);
 
@@ -93,25 +71,11 @@ export function CameraRig({ still, instant }: Props) {
     rig.inside = z.inside;
     rig.dawn = z.dawn;
 
-    // Position along the path; chapter i lands exactly on shot i.
-    const N = SHOTS.length - 1;
-    const u = clamp(rig.progress / N, 0, 1);
-    curves.p.getPoint(u, _p);
-    curves.t.getPoint(u, _t);
-    const i = clamp(Math.floor(rig.progress), 0, N - 1);
-    const f = clamp(rig.progress - i, 0, 1);
-    let fov = SHOTS[i].fov + (SHOTS[i + 1].fov - SHOTS[i].fov) * f;
-    const back = SHOTS[i].back + (SHOTS[i + 1].back - SHOTS[i].back) * f;
-
-    // Tall screens: centre the subject, step back along the view axis, widen the lens.
-    const nf = aspectFix(size.width / size.height);
-    if (nf > 0) {
-      curves.tTall.getPoint(u, _tt);
-      _t.lerp(_tt, nf);
-      _d.subVectors(_p, _t).normalize();
-      _p.addScaledVector(_d, nf * back);
-      fov *= 1 + nf * 0.36;
-    }
+    // The composed pose along the path (tall screens reframe; see pathPose).
+    const pose = pathPose(rig.progress, size.width / size.height);
+    _p.set(...pose.p);
+    _t.set(...pose.t);
+    let fov = pose.fov;
 
     // Opening dolly: a long lens easing in from further back.
     if (state.intro < 1) {

@@ -15,3 +15,9 @@ test("reduced motion and a lost world show the copy", () => {
 test("copy shows when carvings are off (fonts failed)", () => {
   expect(css).toMatch(/html\[data-carving="off"\][^{]*\[data-carved\][^{]*\{[^}]*opacity:\s*1/);
 });
+
+test("copy shows where the stone is too small to read at this viewport", () => {
+  expect(css).toMatch(/html\[data-scene="ready"\][^{]*\[data-carved\]\[data-legible="false"\][^{]*\{[^}]*opacity:\s*1/);
+  // It must come after the rule that hides carved copy, so it wins.
+  expect(css.indexOf('[data-legible="false"]')).toBeGreaterThan(css.indexOf('html[data-scene="ready"]:not([data-carving="off"]) [data-carved]'));
+});

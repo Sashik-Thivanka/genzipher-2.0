@@ -161,7 +161,8 @@ export function measureJourney() {
   // Named waypoints stop the camera at a named shot (the two rounds before Anubis).
   const named = Array.from(document.querySelectorAll<HTMLElement>("[data-waypoint]")).flatMap((el) => {
     const p = SHOT[el.dataset.waypoint as keyof typeof SHOT];
-    return p === undefined ? [] : [waypoint(el, p, "format")];
+    // Waypoints group by chapter: the rounds at Anubis, the prize pillars.
+    return p === undefined ? [] : [waypoint(el, p, el.closest<HTMLElement>("[data-chapter]")?.id ?? "named")];
   });
   journey.knots = buildKnots(chapterStops, [...doors, ...named]);
   updateJourney(scrollY);

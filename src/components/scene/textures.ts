@@ -30,16 +30,27 @@ export function fonts() {
   return {
     glyph: cssVar("--font-hieroglyphs", "'Noto Sans Egyptian Hieroglyphs'"),
     display: cssVar("--font-cagliostro", "sans-serif"),
+    body: cssVar("--font-cabin", "sans-serif"),
   };
 }
 
-/** Make sure the glyph font is ready before any canvas draws with it. */
-export async function loadTextureFonts() {
+/**
+ * Make sure every font a canvas draws with is ready: the glyphs, Cagliostro
+ * and Cabin at both weights the carvings use. Resolves false if any is
+ * missing; the reliefs only get plainer, but carved copy then stays in HTML.
+ */
+export async function loadTextureFonts(): Promise<boolean> {
   const f = fonts();
   try {
-    await Promise.all([document.fonts.load(`64px ${f.glyph}`, "𓂀𓋹𓁟"), document.fonts.load(`400 64px ${f.display}`, "IV")]);
+    const faces = await Promise.all([
+      document.fonts.load(`64px ${f.glyph}`, "𓂀𓋹𓁟"),
+      document.fonts.load(`400 64px ${f.display}`, "IV"),
+      document.fonts.load(`400 64px ${f.body}`, "Aa"),
+      document.fonts.load(`700 64px ${f.body}`, "Aa"),
+    ]);
+    return faces.every((list) => list.length > 0);
   } catch {
-    // Missing fonts only make the reliefs plainer; never block the scene.
+    return false;
   }
 }
 

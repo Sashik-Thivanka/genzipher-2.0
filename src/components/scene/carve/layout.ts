@@ -1,0 +1,143 @@
+import { type Face, layoutClass } from "../layout";
+
+/**
+ * Lays carved copy out on a stone face. Units are metres on the face, from
+ * its top-left corner; `y` is a run's baseline. Words never split: a line
+ * breaks only where the copy has a space. The body size is the largest in
+ * [minBody, maxBody] at which everything fits (bisection to 1 mm), and every
+ * other size follows from it.
+ */
+
+export type { Face };
+export type CarveStyle = "heading" | "body" | "bold" | "label" | "next";
+export type CarveRun = { text: string; style: CarveStyle };
+/** A paragraph. `gapBefore` is in body lines (default 0.6); `align` defaults to left. */
+export type CarveBlock = { runs: readonly CarveRun[]; gapBefore?: number; align?: "left" | "center" };
+export type CarveFont = "display" | "body" | "bold";
+/** Width in metres of `text` set in `font` at `size` metres. */
+export type Measure = (text: string, font: CarveFont, size: number) => number;
+/** `tracking`: extra space after every character, in metres. */
+export type PlacedRun = { text: string; style: CarveStyle; x: number; y: number; size: number; font: CarveFont; tracking: number };
+export type CarvedLayout = { runs: PlacedRun[]; bodySize: number; fits: boolean };
+export type CarveOptions = { minBody?: number; maxBody?: number; headingScale?: number };
+
+/** Font, size relative to body, and tracking (per em) for each style. */
+export const STYLE: Record<CarveStyle, { font: CarveFont; scale: number; tracking: number }> = {
+  heading: { font: "display", scale: 1.9, tracking: 0 },
+  body: { font: "body", scale: 1, tracking: 0 },
+  bold: { font: "bold", scale: 1, tracking: 0 },
+  label: { font: "body", scale: 0.8, tracking: 0.12 },
+  next: { font: "bold", scale: 0.8, tracking: 0.12 },
+};
+export const LINE_HEIGHT = 1.45;
+const PARAGRAPH_GAP = 0.6;
+/** Baseline below a line's top, in ems: half the leading plus the ascent. */
+const BASELINE = 1.15;
+
+type Segment = { text: string; style: CarveStyle; size: number; font: CarveFont; tracking: number; width: number };
+type Word = { segments: Segment[]; width: number; space: number };
+type Line = { words: Word[]; width: number; size: number; align: "left" | "center"; gap: number };
+
+/** Split a block into unbreakable words; segments with no space between them stay one word. */
+function words(block: CarveBlock, body: number, headingScale: number, measure: Measure): Word[] {
+  const out: Word[] = [];
+  let spaced = true;
+  for (const run of block.runs) {
+    const st = STYLE[run.style];
+    const size = body * (run.style === "heading" ? headingScale : st.scale);
+    const tracking = st.tracking * size;
+    const width = (t: string) => measure(t, st.font, size) + tracking * t.length;
+    for (const part of run.text.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        spaced = true;
+        continue;
+      }
+      const seg: Segment = { text: part, style: run.style, size, font: st.font, tracking, width: width(part) };
+      const last = out[out.length - 1];
+      if (!spaced && last) {
+        last.segments.push(seg);
+        last.width += seg.width;
+      } else {
+        out.push({ segments: [seg], width: seg.width, space: width(" ") });
+      }
+      spaced = false;
+    }
+  }
+  return out;
+}
+
+function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number): CarvedLayout {
+  const avail = face.w - 2 * face.pad;
+  const lines: Line[] = [];
+  let fits = true;
+  blocks.forEach((block, bi) => {
+    const gap = bi === 0 ? 0 : (block.gapBefore ?? PARAGRAPH_GAP) * LINE_HEIGHT * body;
+    let line: Line = { words: [], width: 0, size: 0, align: block.align ?? "left", gap };
+    for (const w of words(block, body, headingScale, measure)) {
+      if (w.width > avail) fits = false;
+      const add = line.words.length ? w.space + w.width : w.width;
+      if (line.words.length && line.width + add > avail) {
+        lines.push(line);
+        line = { words: [], width: 0, size: 0, align: line.align, gap: 0 };
+      }
+      line.width += line.words.length ? w.space + w.width : w.width;
+      line.size = Math.max(line.size, ...w.segments.map((s) => s.size));
+      line.words.push(w);
+    }
+    if (line.words.length) lines.push(line);
+  });
+
+  const height = lines.reduce((h, l) => h + l.gap + l.size * LINE_HEIGHT, 0);
+  if (height > face.h - 2 * face.pad + 1e-9) fits = false;
+
+  // Centre the copy vertically in whatever room is left.
+  let top = face.pad + Math.max(0, (face.h - 2 * face.pad - height) / 2);
+  const runs: PlacedRun[] = [];
+  for (const line of lines) {
+    top += line.gap;
+    const y = top + line.size * BASELINE;
+    let x = face.pad + (line.align === "center" ? (avail - line.width) / 2 : 0);
+    let open: PlacedRun | null = null;
+    line.words.forEach((w, wi) => {
+      w.segments.forEach((seg, si) => {
+        const spaced = wi > 0 && si === 0;
+        if (spaced) x += w.space;
+        if (open && open.style === seg.style) {
+          open.text += (spaced ? " " : "") + seg.text;
+        } else {
+          open = { text: seg.text, style: seg.style, x, y, size: seg.size, font: seg.font, tracking: seg.tracking };
+          runs.push(open);
+        }
+        x += seg.width;
+      });
+    });
+    top += line.size * LINE_HEIGHT;
+  }
+  return { runs, bodySize: body, fits };
+}
+
+export function layoutCarving(blocks: readonly CarveBlock[], face: Face, measure: Measure, opts: CarveOptions = {}): CarvedLayout {
+  const { minBody = 0.05, maxBody = 0.16, headingScale = STYLE.heading.scale } = opts;
+  const at = (b: number) => place(blocks, face, measure, b, headingScale);
+  const largest = at(maxBody);
+  if (largest.fits) return largest;
+  let best = at(minBody);
+  if (!best.fits) return best;
+  let lo = minBody;
+  let hi = maxBody;
+  while (hi - lo > 0.001) {
+    const mid = (lo + hi) / 2;
+    const r = at(mid);
+    if (r.fits) {
+      lo = mid;
+      best = r;
+    } else {
+      hi = mid;
+    }
+  }
+  return best;
+}
+
+/** A carving re-lays out only when the screen changes layout class. */
+export const needsRelayout = (prevAspect: number, nextAspect: number) => layoutClass(prevAspect) !== layoutClass(nextAspect);
