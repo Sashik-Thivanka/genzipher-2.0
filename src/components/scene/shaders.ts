@@ -16,6 +16,63 @@ const HASH = /* glsl */ `
   float gzHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 `;
 
+/**
+ * A photographed texture laid over a surface in world space, as detail: it
+ * multiplies the painted colour by the photo divided by its mean colour, so
+ * the paint keeps its hue and the photo adds grain, pits and weathering.
+ * `scale` is metres per tile; `mix` how strongly it shows close up (it fades
+ * to a third of that far away, where tiling would show).
+ */
+export type Detail = { map: THREE.Texture; mean: THREE.Color; scale: number; mix: number };
+
+const DETAIL_UNIFORMS_GLSL = /* glsl */ `
+  uniform sampler2D uDetail;
+  uniform vec3 uDetailMean;
+  uniform float uDetailScale;
+  uniform float uDetailMix;
+  varying vec3 vGzNormalW;
+`;
+
+/** Triplanar detail: three projections blended by the world normal. */
+const DETAIL_GLSL = /* glsl */ `
+  {
+    vec3 nw = abs(normalize(vGzNormalW));
+    nw = pow(nw, vec3(4.0));
+    nw /= (nw.x + nw.y + nw.z);
+    vec3 q = vGzWorld / uDetailScale;
+    vec3 d = texture2D(uDetail, q.zy).rgb * nw.x + texture2D(uDetail, q.xz).rgb * nw.y + texture2D(uDetail, q.xy).rgb * nw.z;
+    float far = 1.0 - 0.66 * smoothstep(25.0, 90.0, length(vGzWorld - cameraPosition));
+    diffuseColor.rgb *= mix(vec3(1.0), d / uDetailMean, uDetailMix * far);
+  }
+`;
+
+function withWorldNormal(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace("varying vec3 vGzWorld;", "varying vec3 vGzWorld;\nvarying vec3 vGzNormalW;")
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vGzNormalW = mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal;
+      #else
+        vGzNormalW = mat3(modelMatrix) * objectNormal;
+      #endif`,
+    );
+}
+
+function withDetail(shader: THREE.WebGLProgramParametersWithUniforms, detail: Detail) {
+  Object.assign(shader.uniforms, {
+    uDetail: { value: detail.map },
+    uDetailMean: { value: detail.mean },
+    uDetailScale: { value: detail.scale },
+    uDetailMix: { value: detail.mix },
+  });
+  withWorldNormal(shader);
+  shader.fragmentShader = shader.fragmentShader
+    .replace("varying vec3 vGzWorld;", `varying vec3 vGzWorld;\n${DETAIL_UNIFORMS_GLSL}`)
+    .replace("#include <color_fragment>", `#include <color_fragment>\n${DETAIL_GLSL}`);
+}
+
 function withWorldPosition(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", WORLD_VARYING_VERTEX.join("\n"))
@@ -36,20 +93,39 @@ function withWorldPosition(shader: THREE.WebGLProgramParametersWithUniforms) {
  * lighting, fading with distance so it never shimmers), broad colour drift,
  * and grains that glint at the moon or the sun as the camera moves.
  */
-export function createSandMaterial() {
-  const uniforms = { uGlint: { value: new THREE.Color(0, 0, 0) } };
+export function createSandMaterial(photo?: { map: THREE.Texture; height: THREE.Texture; mean: THREE.Color }) {
+  const uniforms = {
+    uGlint: { value: new THREE.Color(0, 0, 0) },
+    uSand: { value: photo?.map ?? null },
+    uSandH: { value: photo?.height ?? null },
+    uSandMean: { value: photo?.mean ?? new THREE.Color(1, 1, 1) },
+  };
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.defines = photo ? { GZ_SAND_PHOTO: "" } : {};
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     withWorldPosition(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uGlint;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform vec3 uGlint;\nuniform sampler2D uSand;\nuniform sampler2D uSandH;\nuniform vec3 uSandMean;",
+      )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         vec2 gzP = vGzWorld.xz;
         float gzDrift = 0.5 + 0.25 * sin(gzP.x * 0.021 + sin(gzP.y * 0.017) * 2.0) + 0.25 * sin(gzP.y * 0.027 + sin(gzP.x * 0.011) * 1.6);
-        diffuseColor.rgb *= 0.86 + 0.24 * gzDrift;`,
+        diffuseColor.rgb *= 0.86 + 0.24 * gzDrift;
+        #ifdef GZ_SAND_PHOTO
+        {
+          // The photographed sand, 3.2 m a tile close up and a second, larger scale further out to break the repeat.
+          float dist = length(vGzWorld - cameraPosition);
+          vec3 near = texture2D(uSand, gzP / 3.2).rgb;
+          vec3 wide = texture2D(uSand, gzP / 23.0 + 0.37).rgb;
+          vec3 photo = mix(near, wide, smoothstep(12.0, 60.0, dist));
+          diffuseColor.rgb *= mix(vec3(1.0), photo / uSandMean, 0.8 * (1.0 - 0.6 * smoothstep(40.0, 160.0, dist)));
+        }
+        #endif`,
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -68,6 +144,18 @@ export function createSandMaterial() {
           vec2 dirB = vec2(0.55, 0.83);
           float b = cos(dot(gzP, dirB) * 6.8 + warp * 1.7) * 0.07 * gzPatch * (1.0 - smoothstep(8.0, 48.0, dist));
           vec3 bumpW = vec3(dirA.x * a + dirB.x * b, 0.0, dirA.y * a + dirB.y * b);
+          #ifdef GZ_SAND_PHOTO
+          {
+            // Grain relief from the photo's height map, close up only.
+            vec2 uv = gzP / 3.2;
+            float e = 1.0 / 1024.0;
+            float h0 = texture2D(uSandH, uv).r;
+            float hx = texture2D(uSandH, uv + vec2(e, 0.0)).r;
+            float hz = texture2D(uSandH, uv + vec2(0.0, e)).r;
+            float k = 0.9 * (1.0 - smoothstep(6.0, 30.0, dist));
+            bumpW += vec3(hx - h0, 0.0, hz - h0) / (e * 3.2) * 0.02 * k;
+          }
+          #endif
           normal = normalize(normal - (viewMatrix * vec4(bumpW, 0.0)).xyz);
         }`,
       )
@@ -350,10 +438,11 @@ export function createPoolMaterial(color: THREE.ColorRepresentation, strength: n
  * - the visitor's lamp: a shader-only light (see lamp.ts) that rakes across
  *   carvings wherever the visitor points.
  */
-export function withTempleShading<T extends THREE.Material>(mat: T, opts: { contact: boolean }) {
+export function withTempleShading<T extends THREE.Material>(mat: T, opts: { contact: boolean; detail?: Detail }) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, LAMP);
     withWorldPosition(shader);
+    if (opts.detail) withDetail(shader, opts.detail);
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${LAMP_UNIFORMS_GLSL}`);
     if (opts.contact) {
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -371,6 +460,6 @@ export function withTempleShading<T extends THREE.Material>(mat: T, opts: { cont
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${LAMP_GLSL}\n#include <opaque_fragment>`);
   };
   // Contact shading changes the program; the lamp alone does not need a separate key.
-  mat.customProgramCacheKey = () => `gzTemple:${opts.contact ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `gzTemple:${opts.contact ? 1 : 0}:${opts.detail ? 1 : 0}`;
   return mat;
 }

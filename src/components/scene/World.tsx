@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { QUALITY, type Quality } from "@/lib/quality";
 import { Atmosphere } from "./Atmosphere";
 import { installAtmosphere } from "./air";
+import { disposeImageSets, type ImageSets, loadImageSets } from "./images";
 import { Anubis } from "./Anubis";
 import { Beams } from "./Beams";
 import { CameraRig } from "./CameraRig";
@@ -84,9 +85,17 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     let alive = true;
     let materials: Materials | null = null;
     let statues: Statues | null = null;
-    loadTextureFonts()
-      .then(() => createMaterials(quality))
+    let images: ImageSets | null = null;
+    // Photos download while the fonts load; painting waits for both.
+    Promise.all([loadTextureFonts(), loadImageSets(quality.imageSize)])
+      .then(([, sets]) => {
+        images = sets;
+        if (!alive) return null;
+        performance.mark("gz:images-ready");
+        return createMaterials(quality, sets);
+      })
       .then((m) => {
+        if (!m) return null;
         performance.mark("gz:textures-ready");
         materials = m;
         return alive ? buildStatues(quality.sculpt) : null;
@@ -102,6 +111,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
       alive = false;
       if (materials) disposeMaterials(materials);
       if (statues) disposeStatues(statues);
+      if (images) disposeImageSets(images);
     };
   }, [quality]);
   const materials = kit?.materials ?? null;

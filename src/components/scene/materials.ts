@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Quality } from "@/lib/quality";
+import type { ImageSets } from "./images";
 import {
   capitalTexture,
   corniceTexture,
@@ -15,7 +16,7 @@ import {
   starCeilingTexture,
   statueTextures,
 } from "./textures";
-import { withTempleShading } from "./shaders";
+import { type Detail, withTempleShading } from "./shaders";
 
 const CONTACT = { contact: true };
 const FLAT = { contact: false };
@@ -33,13 +34,44 @@ export async function staged<T>(gen: Generator<void, T, void>) {
   return step.value;
 }
 
+/** A photo's mean colour, so detail can divide it out and keep the painted hue. */
+function meanColor(tex: THREE.Texture) {
+  const { c, ctx } = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    return { c, ctx: c.getContext("2d", { willReadFrequently: true })! };
+  })();
+  ctx.drawImage(tex.image as CanvasImageSource, 0, 0, c.width, c.height);
+  const px = ctx.getImageData(0, 0, c.width, c.height).data;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    r += px[i];
+    g += px[i + 1];
+    b += px[i + 2];
+  }
+  const n = (px.length / 4) * 255;
+  // Means are in the texture's sRGB space; the shader samples linear values, so convert.
+  return new THREE.Color().setRGB(r / n, g / n, b / n, THREE.SRGBColorSpace);
+}
+
 /**
  * The world's materials, created once and shared. Lambert for stone, sand
  * and sculpture (cheap, matte, right for sandstone and granite); Phong only
  * where metal must catch light. Height maps exist on the high tier only.
  */
-export async function createMaterials(q: Quality) {
+export async function createMaterials(q: Quality, images: ImageSets) {
   const size = q.textureSize;
+  const mean = {
+    sand: meanColor(images.sand.color),
+    sandstone: meanColor(images.sandstone.color),
+    granite: meanColor(images.granite.color),
+    tablet: meanColor(images.tablet.color),
+  };
+  const detail = (set: keyof typeof mean, scale: number, mix: number): Detail => ({ map: images[set].color, mean: mean[set], scale, mix });
+  const SANDSTONE = detail("sandstone", 2.4, 0.75);
+  const GRANITE = detail("granite", 1.6, 0.7);
   const wall = await staged(reliefTextures(size, "wall", q.bump));
   await frame();
   const frieze = await staged(reliefTextures(size, "frieze", q.bump));
@@ -64,8 +96,11 @@ export async function createMaterials(q: Quality) {
   const frond = frondTexture();
   const glow = glowTexture();
 
-  const stone = withTempleShading(new THREE.MeshLambertMaterial({ map: wall.map, color: "#f4e4c6" }), CONTACT);
-  const friezeStone = withTempleShading(new THREE.MeshLambertMaterial({ map: frieze.map, color: "#f4e4c6" }), CONTACT);
+  const stone = withTempleShading(new THREE.MeshLambertMaterial({ map: wall.map, color: "#f4e4c6" }), { contact: true, detail: SANDSTONE });
+  const friezeStone = withTempleShading(new THREE.MeshLambertMaterial({ map: frieze.map, color: "#f4e4c6" }), {
+    contact: true,
+    detail: SANDSTONE,
+  });
   if (wall.height && frieze.height) {
     stone.bumpMap = wall.height;
     stone.bumpScale = 2.2;
@@ -74,16 +109,16 @@ export async function createMaterials(q: Quality) {
   }
 
   // Statues: sandstone sphinxes, darker quartzite colossi, and the striped cloth both wear.
-  const statue = withTempleShading(new THREE.MeshLambertMaterial({ map: carved.map, color: "#e8d3ac" }), CONTACT);
-  const granite = withTempleShading(new THREE.MeshLambertMaterial({ map: carved.map, color: "#a89480" }), CONTACT);
+  const statue = withTempleShading(new THREE.MeshLambertMaterial({ map: carved.map, color: "#e8d3ac" }), { contact: true, detail: SANDSTONE });
+  const granite = withTempleShading(new THREE.MeshLambertMaterial({ map: carved.map, color: "#a89480" }), { contact: true, detail: GRANITE });
   const nemes = withTempleShading(new THREE.MeshLambertMaterial({ map: cloth.map, color: "#f2e6d0" }), CONTACT);
   // Anubis: dark polished stone that catches the oculus light along its back and ears.
   const basalt = withTempleShading(
     new THREE.MeshPhongMaterial({ map: carved.map, color: "#4a413a", specular: "#6b5c4c", shininess: 28 }),
-    CONTACT,
+    { contact: true, detail: detail("granite", 1.2, 0.35) },
   );
   // Obelisks: one stone each, inscribed down every face.
-  const obelisk = withTempleShading(new THREE.MeshLambertMaterial({ map: monolith.map, color: "#f0dcbd" }), CONTACT);
+  const obelisk = withTempleShading(new THREE.MeshLambertMaterial({ map: monolith.map, color: "#f0dcbd" }), { contact: true, detail: SANDSTONE });
   if (monolith.height) {
     obelisk.bumpMap = monolith.height;
     obelisk.bumpScale = 2.0;
@@ -123,15 +158,19 @@ export async function createMaterials(q: Quality) {
   return {
     stone,
     frieze: friezeStone,
-    painted: withTempleShading(new THREE.MeshLambertMaterial({ map: cornice }), CONTACT),
-    capital: withTempleShading(new THREE.MeshLambertMaterial({ map: capital }), CONTACT),
+    painted: withTempleShading(new THREE.MeshLambertMaterial({ map: cornice }), { contact: true, detail: detail("sandstone", 2.4, 0.45) }),
+    capital: withTempleShading(new THREE.MeshLambertMaterial({ map: capital }), { contact: true, detail: detail("sandstone", 2.4, 0.45) }),
     granite,
     statue,
     nemes,
     basalt,
     obelisk,
     ceiling: withTempleShading(new THREE.MeshLambertMaterial({ map: stars }), FLAT),
-    floor: withTempleShading(new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }), FLAT),
+    floor: withTempleShading(new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }), { contact: false, detail: detail("sandstone", 3, 0.6) }),
+    /** Weathered stone for carved faces (stelae, door slabs, pillars, partner tablets). */
+    tabletPhoto: { map: images.tablet.color, height: images.tablet.height, mean: mean.tablet },
+    tabletDetail: detail("tablet", 2.2, 0.7),
+    sandPhoto: { map: images.sand.color, height: images.sand.height, mean: mean.sand },
     wood: new THREE.MeshLambertMaterial({ map: sculpture, color: "#5a3e28" }),
     trunk: new THREE.MeshLambertMaterial({ map: sculpture, color: "#4a3523" }),
     frond: new THREE.MeshLambertMaterial({ map: frond, alphaTest: 0.45, side: THREE.DoubleSide }),

@@ -26,6 +26,8 @@ export type Quality = {
   torchLights: number;
   duneSegments: number;
   textureSize: number;
+  /** Photographed textures' size (see scene/images.ts). */
+  imageSize: 2048 | 1024;
   /** Cell size of the sculpted statues, relative to the high tier (larger is coarser). */
   sculpt: number;
 };
@@ -42,6 +44,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     torchLights: 3,
     duneSegments: 160,
     textureSize: 1024,
+    imageSize: 2048,
     sculpt: 1,
   },
   low: {
@@ -55,6 +58,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     torchLights: 2,
     duneSegments: 96,
     textureSize: 512,
+    imageSize: 1024,
     sculpt: 1.7,
   },
 };

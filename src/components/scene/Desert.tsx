@@ -180,7 +180,7 @@ type Props = { materials: Materials; segments: number; /** The sculpted sphinx (
 
 export function Desert({ materials: m, segments, sphinx }: Props) {
   const dunes = useMemo(() => buildDunes(segments), [segments]);
-  const sand = useMemo(() => createSandMaterial(), []);
+  const sand = useMemo(() => createSandMaterial(m.sandPhoto), [m.sandPhoto]);
   const horizon = useMemo(() => ({ g: buildHorizon(), mat: createHorizonMaterial() }), []);
   const water = useMemo(() => createWaterMaterial(), []);
   const pyramidMats = useMemo(() => PYRAMIDS.map(([, , , h]) => createPyramidMaterial(h * 0.8 - 2)), []);
