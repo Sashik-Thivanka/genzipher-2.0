@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { LOAD_STEPS, loadedFraction, markLoaded, PRELOADER_CAP_MS, signsShown, subscribeLoading } from "./loading";
 
-test("five load steps, a six-second cap", () => {
+test("five load steps, the last the world's first frame, and a twelve-second cap", () => {
   expect(LOAD_STEPS).toHaveLength(5);
   expect(new Set(LOAD_STEPS).size).toBe(5);
-  expect(PRELOADER_CAP_MS).toBe(6000);
+  expect(LOAD_STEPS.at(-1)).toBe("frame");
+  // Long enough for a mid-range phone to draw the world's first frame, so the hero is never shown on the poster first.
+  expect(PRELOADER_CAP_MS).toBe(12000);
 });
 
 test("each distinct step counts once, equally", () => {
@@ -33,7 +35,8 @@ test("signs decode in proportion to what has loaded", () => {
 });
 
 test("work held for the preloader runs once it lets go, and at once after", async () => {
-  const { afterPreloader, markPreloaderGone } = await import("./loading");
+  const { afterPreloader, markPreloaderGone, preloaderShowing } = await import("./loading");
+  expect(preloaderShowing()).toBe(true);
   const ran: string[] = [];
   afterPreloader(() => ran.push("a"));
   const cancel = afterPreloader(() => ran.push("cancelled"));
@@ -42,6 +45,7 @@ test("work held for the preloader runs once it lets go, and at once after", asyn
   markPreloaderGone();
   markPreloaderGone();
   expect(ran).toEqual(["a"]);
+  expect(preloaderShowing()).toBe(false);
   afterPreloader(() => ran.push("b"));
   expect(ran).toEqual(["a", "b"]);
 });

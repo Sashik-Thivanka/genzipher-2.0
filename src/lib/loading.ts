@@ -6,8 +6,12 @@
  */
 export type LoadStep = "fonts" | "images" | "carvings" | "statues" | "frame";
 export const LOAD_STEPS: readonly LoadStep[] = ["fonts", "images", "carvings", "statues", "frame"];
-/** The preloader never covers the hero for longer than this after navigation starts. */
-export const PRELOADER_CAP_MS = 6000;
+/**
+ * The preloader never covers the hero for longer than this after navigation
+ * starts: long enough for a mid-range phone to draw the world's first frame,
+ * so the visitor never waits on the bare poster after it lets go.
+ */
+export const PRELOADER_CAP_MS = 12000;
 
 const done = new Set<LoadStep>();
 const listeners = new Set<() => void>();
@@ -45,6 +49,9 @@ export function markPreloaderGone(): void {
   for (const fn of waiting) fn();
   waiting.clear();
 }
+
+/** Whether the preloader still covers the page. */
+export const preloaderShowing = () => !gone;
 
 /** Run `fn` once the preloader lets go (at once if it already has). Returns a cancel. */
 export function afterPreloader(fn: () => void): () => void {

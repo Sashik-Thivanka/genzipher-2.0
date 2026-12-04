@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
-import { type LoadStep, markLoaded } from "@/lib/loading";
+import { type LoadStep, markLoaded, preloaderShowing } from "@/lib/loading";
 import { anchorFor, journey, measureJourney, shotForChapter, subscribeActive } from "@/lib/journey";
 import { detectTier, type Tier } from "@/lib/quality";
 import { scrollToTarget } from "@/components/providers/SmoothScroll";
@@ -26,6 +26,8 @@ export function SceneLayer() {
   const still = useReducedMotion();
   const [tier, setTier] = useState<Tier | null>(null);
   const [ready, setReady] = useState(false);
+  // Under the preloader the world appears at once (the preloader's crumble is the reveal); after it, it fades in.
+  const [cut, setCut] = useState(false);
   // ?shot=N jumps straight to chapter N's composed shot (for review screenshots).
   const [shot] = useState(() =>
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("shot"),
@@ -39,7 +41,8 @@ export function SceneLayer() {
       });
     }
 
-    // Let the page paint and hydrate before WebGL starts competing for the main thread.
+    // The preloader covers the page while the world loads, so start at once,
+    // a frame after hydration; without it, wait until the page is idle.
     const start = () => {
       performance.mark("gz:scene-start");
       const t = detectTier();
@@ -48,6 +51,10 @@ export function SceneLayer() {
       if (t === "off") skipScene();
       setTier(t);
     };
+    if (preloaderShowing()) {
+      const id = requestAnimationFrame(start);
+      return () => cancelAnimationFrame(id);
+    }
     // Safari has no requestIdleCallback; fall back to a short timeout.
     const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
     if (idle) {
@@ -63,18 +70,19 @@ export function SceneLayer() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night">
       {/* The poster follows the journey's light too: torchlit stone inside, then sunrise. */}
-      <div className={`absolute inset-0 transition-opacity duration-[1400ms] ${ready ? "opacity-0" : "opacity-100"}`}>
+      <div className={`absolute inset-0 ${cut ? "" : "transition-opacity duration-[1400ms]"} ${ready ? "opacity-0" : "opacity-100"}`}>
         <ScenePoster />
         <div className="poster-inside absolute inset-0" />
         <div className="poster-dawn absolute inset-0" />
       </div>
       {live ? (
-        <div className={`absolute inset-0 transition-opacity duration-[1400ms] ${ready ? "opacity-100" : "opacity-0"}`}>
+        <div className={`absolute inset-0 ${cut ? "" : "transition-opacity duration-[1400ms]"} ${ready ? "opacity-100" : "opacity-0"}`}>
           <World
             tier={tier}
             still={still}
             instant={shot !== null}
             onReady={() => {
+              setCut(preloaderShowing());
               setReady(true);
               // Lets automated checks wait for the first live frame, and time it.
               document.documentElement.dataset.scene = "ready";

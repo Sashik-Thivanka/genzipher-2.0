@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
+import { fitInk, type InkMetrics } from "@/lib/ink";
 import { transliterate } from "@/lib/glyphs";
 import { loadedFraction, markLoaded, markPreloaderGone, PRELOADER_CAP_MS, signsShown, subscribeLoading } from "@/lib/loading";
 
@@ -13,6 +14,42 @@ const FADE_MS = 300;
 const GRAINS = 3000;
 
 type Phase = "loading" | "leaving" | "gone";
+type Fit = { scale: number; dy: number };
+
+/** A glyph's ink and font metrics at `px`, by canvas. */
+function measure(ctx: CanvasRenderingContext2D, text: string, family: string, px: number): InkMetrics {
+  ctx.font = `${px}px ${family}`;
+  const m = ctx.measureText(text);
+  return {
+    fontAscent: m.fontBoundingBoxAscent ?? px * 0.8,
+    fontDescent: m.fontBoundingBoxDescent ?? px * 0.2,
+    inkAscent: m.actualBoundingBoxAscent,
+    inkDescent: m.actualBoundingBoxDescent,
+    inkWidth: m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+  };
+}
+
+/**
+ * Line the cartouche up by its ink: every letter centred in its cell, and
+ * every sign centred, as tall as the capitals and no wider than its cell
+ * (hieroglyphs range from low and wide to tall through the baseline).
+ */
+function fitCells(el: HTMLElement): { sign: Fit; letter: Fit }[] {
+  const ctx = document.createElement("canvas").getContext("2d");
+  const cells = Array.from(el.querySelectorAll<HTMLElement>("[data-cell]"));
+  if (!ctx || !cells.length) return [];
+  const px = parseFloat(getComputedStyle(el).fontSize);
+  const letterFamily = getComputedStyle(cells[0].querySelector("[data-letter]")!).fontFamily;
+  const signFamily = getComputedStyle(cells[0].querySelector("[data-sign]")!).fontFamily;
+  const cap = measure(ctx, "H", letterFamily, px);
+  const maxWidth = cells[0].getBoundingClientRect().width * 0.92;
+  return CELLS.map(({ letter, sign }) => ({
+    sign: fitInk(measure(ctx, sign, signFamily, px), { maxWidth, targetHeight: (cap.inkAscent + cap.inkDescent) * 1.1 }),
+    letter: fitInk(measure(ctx, letter, letterFamily, px), { maxWidth }),
+  }));
+}
+
+const placed = (f: Fit | undefined): CSSProperties | undefined => (f ? { transform: `translateY(${f.dy}px) scale(${f.scale})` } : undefined);
 
 /**
  * The cartouche the page opens on: GENZIPHER spelled in hieroglyphs, each
@@ -28,6 +65,34 @@ export function Preloader() {
   const [phase, setPhase] = useState<Phase>("loading");
   const cartouche = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // The cartouche shows once its glyphs are measured in their real faces, so it never jumps into line.
+  const [fits, setFits] = useState<{ sign: Fit; letter: Fit }[] | null>(null);
+
+  useLayoutEffect(() => {
+    const el = cartouche.current;
+    if (!el) return;
+    let alive = true;
+    const fit = () => alive && setFits(fitCells(el));
+    const sign = el.querySelector<HTMLElement>("[data-sign]");
+    const letter = el.querySelector<HTMLElement>("[data-letter]");
+    // A face that fails to load must not keep the cartouche hidden: measure whatever is there.
+    const load = (node: HTMLElement | null, text: string) =>
+      node
+        ? document.fonts.load(`${getComputedStyle(node).fontSize} ${getComputedStyle(node).fontFamily}`, text).catch(() => undefined)
+        : Promise.resolve();
+    // Both faces in (or a second gone by: measure what there is, and again as faces arrive).
+    void Promise.race([
+      Promise.all([load(sign, CELLS.map((c) => c.sign).join("")), load(letter, WORD)]),
+      new Promise((r) => setTimeout(r, 1000)),
+    ]).then(fit);
+    document.fonts.addEventListener("loadingdone", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      alive = false;
+      document.fonts.removeEventListener("loadingdone", fit);
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
 
   useEffect(() => {
     void document.fonts.ready.then(() => markLoaded("fonts"));
@@ -80,27 +145,29 @@ export function Preloader() {
       <div
         ref={cartouche}
         data-cartouche
-        className="relative flex items-center rounded-full border-2 border-honour/70 py-[0.45em] pr-[1.1em] pl-[0.9em] text-[clamp(1.5rem,6vw,3.25rem)] leading-none text-honour"
+        className="relative flex items-center rounded-full border-2 border-honour/70 px-[0.9em] py-[0.5em] text-[clamp(1.5rem,6vw,3.25rem)] leading-none text-honour opacity-0 transition-opacity duration-300 data-fitted:opacity-100"
+        data-fitted={fits ? "" : undefined}
       >
         {CELLS.map(({ letter, sign }, i) => (
-          <span key={i} data-cell className="grid w-[1.05em] place-items-center [grid-template-areas:'cell']">
+          <span key={i} data-cell className="grid h-[1em] w-[1.05em] place-items-center [grid-template-areas:'cell']">
             <span
-              className="font-glyph transition-opacity duration-300 [grid-area:cell]"
-              style={{ opacity: i < shown ? 0 : 1 }}
+              data-sign
+              className="block font-glyph leading-none transition-opacity duration-300 [grid-area:cell] [-webkit-text-stroke:0.03em_currentColor]"
+              style={{ opacity: i < shown ? 0 : 1, ...placed(fits?.[i].sign) }}
             >
               {sign}
             </span>
             <span
               data-letter
-              className="font-display transition-opacity duration-300 [grid-area:cell]"
-              style={{ opacity: i < shown ? 1 : 0 }}
+              className="block font-display leading-none transition-opacity duration-300 [grid-area:cell]"
+              style={{ opacity: i < shown ? 1 : 0, ...placed(fits?.[i].letter) }}
             >
               {letter}
             </span>
           </span>
         ))}
-        {/* The cartouche's tie: a bar across its right end. */}
-        <span className="absolute top-[12%] -right-[0.18em] bottom-[12%] w-[2px] bg-honour/70" />
+        {/* The cartouche's tie: a bar against its right end, a little taller than the ring's curve. */}
+        <span data-tie className="absolute top-[6%] -right-[4px] bottom-[6%] w-[2px] bg-honour/70" />
       </div>
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
     </div>
@@ -130,20 +197,24 @@ function crumble(el: HTMLElement, cv: HTMLCanvasElement, done: () => void): () =
   ctx.beginPath();
   ctx.roundRect(box.left + 1, box.top + 1, box.width - 2, box.height - 2, box.height / 2);
   ctx.stroke();
-  ctx.fillRect(box.right - 1 + parseFloat(style.fontSize) * 0.18 - 2, box.top + box.height * 0.12, 2, box.height * 0.76);
+  const tie = el.querySelector<HTMLElement>("[data-tie]")?.getBoundingClientRect();
+  if (tie) ctx.fillRect(tie.left, tie.top, tie.width, tie.height);
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  ctx.textBaseline = "alphabetic";
   for (const letter of el.querySelectorAll<HTMLElement>("[data-letter]")) {
+    // The box as placed (fitCells moved it to centre the ink); its baseline sits (ascent − descent) / 2 below its centre.
     const r = letter.getBoundingClientRect();
     const ls = getComputedStyle(letter);
     // Firefox leaves the `font` shorthand empty; build it from its parts.
     ctx.font = ls.font || `${ls.fontStyle} ${ls.fontWeight} ${ls.fontSize} ${ls.fontFamily}`;
-    ctx.fillText(letter.textContent ?? "", r.left + r.width / 2, r.top + r.height / 2);
+    const m = ctx.measureText(letter.textContent ?? "");
+    const base = r.top + r.height / 2 + ((m.fontBoundingBoxAscent ?? 0) - (m.fontBoundingBoxDescent ?? 0)) / 2;
+    ctx.fillText(letter.textContent ?? "", r.left + r.width / 2, base);
   }
   // Grains: random inked pixels, each keeping its colour.
   const x0 = Math.max(0, Math.floor(box.left - 4));
   const y0 = Math.max(0, Math.floor(box.top - 4));
-  const w = Math.min(W - x0, Math.ceil(box.width + 8 + parseFloat(style.fontSize) * 0.2));
+  const w = Math.min(W - x0, Math.ceil(box.width + 16));
   const h = Math.min(H - y0, Math.ceil(box.height + 8));
   const data = ctx.getImageData(x0, y0, w, h).data;
   const inked: number[] = [];
