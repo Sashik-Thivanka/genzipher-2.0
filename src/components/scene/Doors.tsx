@@ -48,7 +48,7 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
   const doors = useMemo(
     () =>
       DOORS.map((surface, i) => {
-        const grainsMat = createCrumbleMaterial("#c8a978");
+        const grainsMat = createCrumbleMaterial("#b98f5c");
         const u = grainsMat.uniforms;
         const slab = withDissolve(
           withTempleShading(new THREE.MeshLambertMaterial({ color: "#dcc6a2" }), { contact: true, detail: m.tabletDetail }),

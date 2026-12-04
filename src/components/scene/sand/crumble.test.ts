@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { DOOR, DOOR_FACE, DOOR_Z, type Vec3 } from "../layout";
-import { crumbleAt, crumbleGeometry, grainDelay, grainPosition, heapScale, slabGeometry } from "./crumble";
+import { crumbleAt, crumbleGeometry, erodeAt, GRAIN_LIFE, grainAlpha, grainPosition, heapScale, slabGeometry } from "./crumble";
 
 test("crumble is a pure function of camera z", () => {
   const z = DOOR_Z[2];
@@ -24,12 +24,29 @@ test("the door is whole at its reading spot, and starts to go as soon as the cam
   }
 });
 
-test("top grains leave first, all within [0, 0.6]", () => {
-  expect(grainDelay(0, 0.5)).toBeLessThan(grainDelay(1, 0.5));
-  for (const v of [0, 0.5, 1]) for (const j of [0, 1]) {
-    expect(grainDelay(v, j)).toBeGreaterThanOrEqual(0);
-    expect(grainDelay(v, j)).toBeLessThanOrEqual(0.6);
+test("the stone erodes top down, the carving before the slab, and every grain has time to land", () => {
+  expect(erodeAt(0, 0.5, 1)).toBeLessThan(erodeAt(1, 0.5, 1));
+  expect(erodeAt(0.5, 0.5, 0)).toBeLessThan(erodeAt(0.5, 0.5, 1));
+  for (const v of [0, 0.5, 1]) for (const n of [0, 1]) for (const kind of [0, 1] as const) {
+    expect(erodeAt(v, n, kind)).toBeGreaterThanOrEqual(0);
+    // A grain leaving last still lands before the door is gone (crumbleAt reaches 1).
+    expect(erodeAt(v, n, kind) + GRAIN_LIFE).toBeLessThanOrEqual(1);
   }
+});
+
+test("a grain is visible in flight and gone once it lands, where the heap takes over", () => {
+  expect(grainAlpha(-0.01)).toBe(0);
+  expect(grainAlpha(0)).toBe(1);
+  expect(grainAlpha(0.5)).toBe(1);
+  expect(grainAlpha(1)).toBe(0);
+  for (let g = 0; g < 1; g += 0.05) expect(grainAlpha(g + 0.05)).toBeLessThanOrEqual(grainAlpha(g));
+});
+
+test("grains swirl in flight and settle: the swirl is zero as they leave and as they land", () => {
+  const s: Vec3 = [0.3, 4, 0];
+  // Mid-flight, grains with different seeds are pushed different ways sideways beyond the plain fan.
+  const mid = [0.12, 0.37, 0.61, 0.88].map((seed) => grainPosition(s, seed, 0.5, 0)[0] - (s[0] + (((seed * 3.71) % 1) - 0.5) * 1.4 * 0.5));
+  expect(Math.max(...mid) - Math.min(...mid)).toBeGreaterThan(0.05);
 });
 
 test("grains peel off toward the visitor before they fall", () => {

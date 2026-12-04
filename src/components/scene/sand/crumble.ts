@@ -7,9 +7,10 @@ import { DOOR, DOOR_FACE_Y, type Face, smooth, type Vec3 } from "../layout";
 /**
  * A sealed door breaking into sand. Everything is a pure function of how far
  * the camera has walked past the reading position, so scrolling back rebuilds
- * the door exactly: the carving's letters leave first, then the slab, each
- * from the top down; grains fall under gravity with a little drift and come
- * to rest on the floor, where a heap grows.
+ * the door exactly: the carving's letters erode first, then the slab, each
+ * from the top down along a frayed front. Each grain leaves the moment the
+ * stone it came from erodes, swirls toward the visitor, falls, and fades as
+ * it lands, where a heap grows.
  *
  * Coordinates are the door's carved face frame: origin at the face centre,
  * +Z toward the visitor, the floor DOOR_FACE_Y below.
@@ -22,24 +23,55 @@ export const crumbleAt = (doorZ: number, cameraZ: number) => {
   return x >= 1 ? 1 : x * (1.4 - 0.4 * x);
 };
 
-/** When a grain leaves, by its height on the slab (v: 0 top … 1 bottom) and a jitter in [0, 1]. */
-export const grainDelay = (v: number, jitter: number) => 0.6 * (0.9 * Math.min(1, Math.max(0, v)) + 0.1 * Math.min(1, Math.max(0, jitter)));
+/** How long, in crumble progress, a grain takes from the stone to the floor. */
+export const GRAIN_LIFE = 0.3;
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const fract = (v: number) => v - Math.floor(v);
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 
 /**
- * Where a grain is at its own progress t (0 on the face → 1 on the floor):
- * it peels off toward the visitor (fast, then slowing), falls under gravity
- * with a little swirl, and fans out sideways so the sand spreads over the
- * floor instead of stacking where it lands. Mirrors the vertex shader below.
+ * The crumble progress at which the stone at a point erodes, and the grain
+ * there leaves: by its height (v: 0 the slab's top … 1 the floor), pushed up
+ * or down by the noise n in [0, 1] that frays the front, the carving (kind 0)
+ * before the slab (kind 1). The slab's shader and the grains' share this
+ * (EROSION_GLSL), so sand comes off exactly where stone disappears.
  */
-export function grainPosition(start: Vec3, seed: number, t: number, floorY: number): Vec3 {
-  const peel = 1 - (1 - t) * (1 - t);
-  const fall = t * t;
-  const swirl = 0.12 * Math.sin(t * 9.42 + seed * 40) * t;
-  const spread = (seed - 0.5) * 1.6 * t + swirl;
-  const forward = (0.3 + fract(seed * 7.13) * 1.4) * peel;
-  return [start[0] + spread, start[1] + (floorY - start[1]) * fall, start[2] + forward];
+export function erodeAt(v: number, n: number, kind: 0 | 1): number {
+  const h = clamp01(v + (n - 0.5) * 0.18);
+  return 0.6 * (0.9 * h + 0.1 * n) * 0.55 + kind * 0.27;
 }
-const fract = (v: number) => v - Math.floor(v);
+
+/** A grain's opacity over its flight g (0 leaving … 1 landed): it fades as it lands, where the heap takes over. */
+export const grainAlpha = (g: number) => (g < 0 ? 0 : 1 - smoothstep(0.7, 1, g));
+
+/**
+ * Where a grain is at its own flight progress g (0 on the stone → 1 on the
+ * floor): it peels off toward the visitor (fast, then slowing), lifts a
+ * little before it falls, fans out sideways, and is carried round in a
+ * swirl: the curl of a stream function, so the flow neither bunches the
+ * grains up nor thins them out, and it is zero as the grain leaves and as it
+ * lands. Mirrors the vertex shader below.
+ */
+export function grainPosition(start: Vec3, seed: number, g: number, floorY: number): Vec3 {
+  const [r1, r2, r3] = [fract(seed * 7.13), fract(seed * 3.71), fract(seed * 5.27)];
+  const peel = 1 - (1 - g) * (1 - g);
+  const qx = start[0] * 1.3 + seed * 6;
+  const qy = start[1] * 0.9 + g * 2;
+  // ψ = sin(qx)·cos(qy); curl ψ = (∂ψ/∂qy, −∂ψ/∂qx).
+  const cx = -Math.sin(qx) * Math.sin(qy);
+  const cz = -Math.cos(qx) * Math.cos(qy);
+  const swirl = 0.35 * Math.sin(Math.PI * g);
+  const lift = (0.15 + 0.3 * r3) * Math.sin(Math.PI * g) * (1 - g);
+  return [
+    start[0] + (r2 - 0.5) * 1.4 * g + swirl * cx,
+    start[1] + lift + (floorY - start[1]) * g * g,
+    start[2] + (0.25 + 1.1 * r1) * peel + swirl * cz,
+  ];
+}
 
 /** The heap on the floor, as a fraction of its full height. */
 export const heapScale = (t: number) => smooth(0.15, 1, t);
@@ -80,7 +112,8 @@ export function crumbleGeometry(grains: Float32Array, face: Face, seed: number, 
     seeds.set([rand(), 0], i * 2);
   }
   for (let i = letters; i < n; i++) {
-    start.set([(rand() * 2 - 1) * DOOR.halfW, FLOOR + rand() * DOOR.height, -rand() * DOOR.slabDepth], i * 3);
+    // Most near the face, where the erosion shows.
+    start.set([(rand() * 2 - 1) * DOOR.halfW, FLOOR + rand() * DOOR.height, -(rand() ** 3) * DOOR.slabDepth], i * 3);
     seeds.set([rand(), 1], i * 2);
   }
   const g = new THREE.BufferGeometry();
@@ -93,8 +126,15 @@ export function crumbleGeometry(grains: Float32Array, face: Face, seed: number, 
   return g;
 }
 
-/** Shared timing, in GLSL: when a grain (or a slab pixel) at height v leaves. Letters go first. */
-const DELAY_GLSL = /* glsl */ `
+/**
+ * When the stone at a world point erodes (erodeAt, in TS): shared by the
+ * slab's dissolve and the grains, so each grain leaves the moment the stone
+ * it came from disappears. Needs uniforms uErodeTop (the slab's top, world y)
+ * and uErodeHeight.
+ */
+const EROSION_GLSL = /* glsl */ `
+  uniform float uErodeTop;
+  uniform float uErodeHeight;
   float gzNoiseHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float gzValueNoise(vec2 p) {
     vec2 i = floor(p);
@@ -102,9 +142,12 @@ const DELAY_GLSL = /* glsl */ `
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(gzNoiseHash(i), gzNoiseHash(i + vec2(1.0, 0.0)), f.x), mix(gzNoiseHash(i + vec2(0.0, 1.0)), gzNoiseHash(i + 1.0), f.x), f.y);
   }
-  float gzDelay(float v, float jitter, float kind) {
-    float d = 0.6 * (0.9 * clamp(v, 0.0, 1.0) + 0.1 * jitter);
-    return d * 0.55 + kind * 0.27;
+  // Two octaves of smooth noise, so the front frays rather than steps.
+  float gzErodeNoise(vec2 xy) { return 0.6 * gzValueNoise(xy * 7.0) + 0.4 * gzValueNoise(xy * 29.0 + 3.1); }
+  float gzErode(vec2 xy, float kind) {
+    float n = gzErodeNoise(xy);
+    float h = clamp((uErodeTop - xy.y) / uErodeHeight + (n - 0.5) * 0.18, 0.0, 1.0);
+    return 0.6 * (0.9 * h + 0.1 * n) * 0.55 + kind * 0.27;
   }
 `;
 
@@ -112,57 +155,62 @@ const vertex = /* glsl */ `
   attribute vec3 aStart;
   attribute vec2 aSeed;
   uniform float uT;
-  uniform float uTop;
   uniform float uFloorY;
-  uniform float uHeight;
-  uniform float uHalfW;
   uniform float uSize;
   uniform vec3 uColor;
   uniform float uLight;
   ${LAMP_UNIFORMS_GLSL}
+  ${EROSION_GLSL}
   varying vec3 vColor;
   varying float vAlpha;
   varying float vKind;
-  ${DELAY_GLSL}
-  float gzFract(float v) { return v - floor(v); }
   void main() {
     float seed = aSeed.x;
-    float v = (uTop - aStart.y) / uHeight;
-    float g = clamp((uT - gzDelay(v, gzFract(seed * 3.7), aSeed.y)) / 0.4, 0.0, 1.0);
+    float r1 = fract(seed * 7.13);
+    float r2 = fract(seed * 3.71);
+    float r3 = fract(seed * 5.27);
+    // Leave when the stone here erodes (the slab's shader uses the same front).
+    vec2 at = (modelMatrix * vec4(aStart, 1.0)).xy;
+    float g = (uT - gzErode(at, aSeed.y)) / ${GRAIN_LIFE.toFixed(2)};
+    vAlpha = g < 0.0 ? 0.0 : 1.0 - smoothstep(0.7, 1.0, g);
+    g = clamp(g, 0.0, 1.0);
+    // Peel toward the visitor, lift, fan out and fall, carried round a curl-noise swirl (grainPosition, in TS).
     vec3 s = aStart;
-    vAlpha = step(0.0001, g);
-    // Peel toward the visitor, fall with a swirl, fan out over the floor (grainPosition, in TS).
     float peel = 1.0 - (1.0 - g) * (1.0 - g);
-    float fall = g * g;
-    float swirl = 0.12 * sin(g * 9.42 + seed * 40.0) * g;
+    vec2 q = vec2(s.x * 1.3 + seed * 6.0, s.y * 0.9 + g * 2.0);
+    vec2 curl = vec2(-sin(q.x) * sin(q.y), -cos(q.x) * cos(q.y));
+    float swirl = 0.35 * sin(3.14159265 * g);
+    float lift = (0.15 + 0.3 * r3) * sin(3.14159265 * g) * (1.0 - g);
     vec3 p = vec3(
-      s.x + (seed - 0.5) * 1.6 * g + swirl,
-      s.y + (uFloorY - s.y) * fall,
-      s.z + (0.3 + gzFract(seed * 7.13) * 1.4) * peel
+      s.x + (r2 - 0.5) * 1.4 * g + swirl * curl.x,
+      s.y + lift + (uFloorY - s.y) * g * g,
+      s.z + (0.25 + 1.1 * r1) * peel + swirl * curl.y
     );
-    // Some slab grains are crumbs (heavier, larger), and some the dust that billows up where the sand lands.
+    // Some slab grains are crumbs (heavier, larger, darker); some the dust that billows where the sand lands.
     float slab = step(0.5, aSeed.y);
-    float crumb = slab * step(0.97, gzFract(seed * 29.3));
-    float dust = slab * (1.0 - crumb) * step(0.9, gzFract(seed * 17.1)) * step(0.001, uT);
+    float crumb = slab * step(0.97, fract(seed * 29.3));
+    float dust = slab * (1.0 - crumb) * step(0.92, fract(seed * 17.1));
     if (dust > 0.5) {
       float rise = smoothstep(0.0, 1.0, g);
       p = vec3(
-        s.x * (1.0 + 0.5 * rise),
-        uFloorY + 0.05 + rise * (0.4 + 1.2 * gzFract(seed * 5.3)),
-        0.25 + (0.4 + gzFract(seed * 7.13) * 1.6) * rise
+        s.x * (1.0 + 0.6 * rise) + swirl * curl.x,
+        uFloorY + 0.05 + rise * (0.5 + 1.3 * fract(seed * 5.3)),
+        0.3 + (0.5 + fract(seed * 7.13) * 1.8) * rise
       );
-      vAlpha *= 0.22 * sin(3.14159 * g);
+      vAlpha = g > 0.0 ? 0.16 * sin(3.14159265 * g) : 0.0;
     }
     vKind = dust;
     vec4 world = modelMatrix * vec4(p, 1.0);
     vec4 mv = viewMatrix * world;
     float dist = -mv.z;
     float lamp = pow(clamp(1.0 - length(gzLampPos - world.xyz) / gzLampRange, 0.0, 1.0), 2.0);
-    vColor = (uColor * (0.55 + 0.45 * gzFract(seed * 5.9)) * uLight + uColor * gzLampColor * lamp * 0.5) * (1.0 - 0.25 * crumb);
-    // Fade grains that blow up against the lens.
-    vAlpha *= smoothstep(0.9, 2.2, dist);
-    float size = uSize * (0.6 + 0.8 * gzFract(seed * 3.3)) * (1.0 + 2.2 * crumb + 7.0 * dust);
-    gl_PointSize = vAlpha > 0.0 ? size / max(dist, 0.4) : 0.0;
+    // Grains vary from shadowed to sunlit sand; the lamp warms the near ones, never to white.
+    vec3 tint = uColor * (0.55 + 0.45 * r3);
+    vColor = min(tint * uLight + tint * gzLampColor * lamp * 0.2, vec3(1.0)) * (1.0 - 0.3 * crumb);
+    // Fade grains that would blow up against the lens, and keep the near ones grain-sized.
+    vAlpha *= smoothstep(1.4, 3.2, dist);
+    float size = uSize * (0.6 + 0.8 * fract(seed * 3.3)) * (1.0 + 2.2 * crumb + 8.0 * dust);
+    gl_PointSize = vAlpha > 0.0 ? size / max(dist, 1.6) : 0.0;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -174,9 +222,10 @@ const fragment = /* glsl */ `
   void main() {
     float r = length(gl_PointCoord - 0.5);
     if (vAlpha <= 0.0 || r > 0.5) discard;
-    // Grains are hard little discs; dust is a soft puff.
-    float a = vKind > 0.5 ? vAlpha * pow(1.0 - 2.0 * r, 2.0) : vAlpha;
-    gl_FragColor = vec4(vColor * (1.0 - 0.5 * r * (1.0 - vKind)), a);
+    // Grains are small soft-edged discs, shaded toward one side; dust is a soft puff.
+    float edge = vKind > 0.5 ? pow(1.0 - 2.0 * r, 2.0) : smoothstep(0.5, 0.3, r);
+    float shade = vKind > 0.5 ? 1.0 : 1.0 - 0.45 * clamp(gl_PointCoord.y - 0.25, 0.0, 1.0);
+    gl_FragColor = vec4(vColor * shade, vAlpha * edge);
     #include <colorspace_fragment>
   }
 `;
@@ -194,10 +243,9 @@ export function createCrumbleMaterial(color: THREE.ColorRepresentation): THREE.S
     uniforms: {
       ...LAMP,
       uT: { value: 0 },
-      uTop: { value: TOP },
+      uErodeTop: { value: DOOR.height },
+      uErodeHeight: { value: DOOR.height },
       uFloorY: { value: FLOOR },
-      uHeight: { value: DOOR.height },
-      uHalfW: { value: DOOR.halfW },
       uSize: { value: 30 },
       uColor: { value: new THREE.Color(color) },
       uLight: { value: 1 },
@@ -209,9 +257,11 @@ export function createCrumbleMaterial(color: THREE.ColorRepresentation): THREE.S
 
 /**
  * Let a stone material (already patched by withTempleShading, which gives it
- * vGzWorld and gzHash) dissolve with the door's uT, top down, through a
- * noisy front with a dark rim of sand. `kind` 0 is the carved panel (it goes
- * first), 1 the slab. `topY` is the slab's top in world space.
+ * vGzWorld) erode with the door's uT along the front the grains share
+ * (EROSION_GLSL): just ahead of the front the stone turns to loose sand,
+ * paler and grainy, and frays away in grain-sized cells. `kind` 0 is the
+ * carved panel (it goes first), 1 the slab. `topY` is the slab's top in
+ * world space.
  */
 export function withDissolve<T extends THREE.Material>(mat: T, u: { uT: { value: number } }, kind: 0 | 1, topY: number): T {
   const prev = mat.onBeforeCompile;
@@ -219,33 +269,32 @@ export function withDissolve<T extends THREE.Material>(mat: T, u: { uT: { value:
   mat.onBeforeCompile = (shader, renderer) => {
     prev.call(mat, shader, renderer);
     shader.uniforms.uT = u.uT;
-    shader.uniforms.uDissolveTop = { value: topY };
+    shader.uniforms.uErodeTop = { value: topY };
+    shader.uniforms.uErodeHeight = { value: DOOR.height };
     shader.uniforms.uDissolveKind = { value: kind };
-    shader.uniforms.uDissolveHeight = { value: DOOR.height };
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
         uniform float uT;
-        uniform float uDissolveTop;
         uniform float uDissolveKind;
-        uniform float uDissolveHeight;
-        ${DELAY_GLSL}`,
+        ${EROSION_GLSL}`,
       )
       .replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
-        // A ragged, eroding front: two octaves of smooth noise, so it frays rather than steps.
-        float gzN = 0.6 * gzValueNoise(vGzWorld.xy * 7.0) + 0.4 * gzValueNoise(vGzWorld.xy * 29.0 + 3.1);
-        float gzGone = gzDelay((uDissolveTop - vGzWorld.y) / uDissolveHeight + (gzN - 0.5) * 0.18, gzN, uDissolveKind) - uT;
-        // Just behind the front the stone frays into grains: cells of grain size drop out at random.
-        float gzFray = gzNoiseHash(floor(vGzWorld.xy * 160.0) + floor(vGzWorld.z * 160.0));
-        if (gzGone < 0.03 * gzFray) discard;`,
+        float gzGone = gzErode(vGzWorld.xy, uDissolveKind) - uT;
+        // Just behind the front the stone frays into grains: grain-sized cells drop out at random.
+        float gzFray = gzNoiseHash(floor(vGzWorld.xy * 140.0) + floor(vGzWorld.z * 140.0));
+        if (gzGone < 0.025 * gzFray) discard;`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.035, gzGone));`,
+        // Ahead of the front the stone loosens into sand: paler, warmer and speckled with grain.
+        float gzLoose = 1.0 - smoothstep(0.0, 0.05, gzGone);
+        vec3 gzSand = vec3(0.62, 0.42, 0.21) * (0.8 + 0.4 * gzFray);
+        diffuseColor.rgb = mix(diffuseColor.rgb, gzSand, gzLoose * 0.8);`,
       );
   };
   mat.customProgramCacheKey = () => `${prevKey()}:dissolve`;
