@@ -67,6 +67,22 @@ function words(block: CarveBlock, body: number, headingScale: number, measure: M
   return out;
 }
 
+/** A word that only separates its neighbours ("7:00 PM | ONLINE"): dropped where a line breaks beside it. */
+const isSeparator = (w: Word) => w.segments.map((s) => s.text).join("") === "|";
+
+/** Drop separators left at either end of a wrapped line, with the space that joined them. */
+function trimSeparators(line: Line): Line {
+  while (line.words.length > 1 && isSeparator(line.words[line.words.length - 1])) {
+    const w = line.words.pop()!;
+    line.width -= w.space + w.width;
+  }
+  while (line.words.length > 1 && isSeparator(line.words[0])) {
+    const w = line.words.shift()!;
+    line.width -= w.width + line.words[0].space;
+  }
+  return line;
+}
+
 function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number): CarvedLayout {
   const avail = face.w - 2 * face.pad;
   const lines: Line[] = [];
@@ -78,14 +94,14 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
       if (w.width > avail) fits = false;
       const add = line.words.length ? w.space + w.width : w.width;
       if (line.words.length && line.width + add > avail) {
-        lines.push(line);
+        lines.push(trimSeparators(line));
         line = { words: [], width: 0, size: 0, align: line.align, gap: 0 };
       }
       line.width += line.words.length ? w.space + w.width : w.width;
       line.size = Math.max(line.size, ...w.segments.map((s) => s.size));
       line.words.push(w);
     }
-    if (line.words.length) lines.push(line);
+    if (line.words.length) lines.push(trimSeparators(line));
   });
 
   const height = lines.reduce((h, l) => h + l.gap + l.size * LINE_HEIGHT, 0);

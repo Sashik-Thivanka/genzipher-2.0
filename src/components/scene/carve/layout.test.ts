@@ -8,6 +8,21 @@ const face = { w: 2, h: 3, pad: 0.1 };
 const prose: CarveBlock[] = [{ runs: [{ text: "word ".repeat(60).trim(), style: "body" }] }];
 
 describe("layoutCarving", () => {
+  test("a | separator never hangs at the end of a line or opens the next", () => {
+    const text = Array.from({ length: 30 }, (_, i) => ["DEC 19, 2026", "7:00 PM", "ONLINE"][i % 3]).join(" | ");
+    for (const maxBody of [0.08, 0.1, 0.12, 0.14]) {
+      const l = layoutCarving([{ runs: [{ text, style: "label" }] }], face, mono, { maxBody, minBody: maxBody });
+      const lines = new Map<number, string[]>();
+      for (const r of l.runs) lines.set(r.y, [...(lines.get(r.y) ?? []), r.text]);
+      expect(lines.size).toBeGreaterThan(2);
+      for (const parts of lines.values()) {
+        const line = parts.join(" ").trim();
+        expect(line.startsWith("|")).toBe(false);
+        expect(line.endsWith("|")).toBe(false);
+      }
+    }
+  });
+
   test("fits by growing body size to the largest that fits", () => {
     const l = layoutCarving(prose, face, mono);
     expect(l.fits).toBe(true);
