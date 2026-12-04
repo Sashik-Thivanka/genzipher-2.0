@@ -1,34 +1,18 @@
 "use client";
 
 import { useMemo } from "react";
-import * as THREE from "three";
 import { CarvedFace } from "./carve/CarvedFace";
 import { SURFACES } from "./carve/surfaces";
 import type { Face } from "./layout";
 import { STELA } from "./layout";
 import type { Materials } from "./materials";
 import { createSandMaterial } from "./shaders";
+import { driftGeometry } from "./drift";
 import { STELA_RIM, stelaGeometry } from "./stela";
 
 /** Ground level along the avenue. */
 const GROUND = -0.25;
 const AVENUE = SURFACES.filter((s) => s.id === "about" || s.id === "chapter");
-
-/** A low drift of sand: a squashed dome, paler on its crest. */
-function driftGeometry() {
-  const g = new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  const pos = g.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const crest = new THREE.Color("#d8bd92");
-  const foot = new THREE.Color("#a5845c");
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    c.copy(foot).lerp(crest, pos.getY(i));
-    colors.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  return g;
-}
 
 /**
  * Chapters 1–2: two stelae beside the avenue of sphinxes, turned to the road,

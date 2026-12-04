@@ -40,10 +40,11 @@ test("thirteen carved surfaces, each with its reading pose", () => {
 /**
  * A landscape phone is too short for long copy on any stela: 326 px under the
  * header hold about 13 lines of 15 px text. There the page shows those
- * blocks' HTML copy instead (see CarvedFace), and the doors, pillars and
- * partner tablets must still read on stone.
+ * blocks' HTML copy instead (see CarvedFace). The four partner tablets are
+ * framed together beside the chapter's copy, too far off to read in 390 px,
+ * so they fall back there too; the doors and pillars must still read on stone.
  */
-const SHORT_FALLBACK = new Set(["about", "chapter", "round-0", "round-1"]);
+const SHORT_FALLBACK = new Set(["about", "chapter", "round-0", "round-1", "partner-0", "partner-1", "partner-2", "partner-3"]);
 
 test("every carved surface is legible at its reading shot on every test viewport", () => {
   const failures: string[] = [];

@@ -101,7 +101,7 @@ export const SURFACES: readonly CarvedSurface[] = [
       faces: PARTNER_FACE,
       read: () => SHOT.partners,
       blocks: () => partnerBlocks(t.index),
-      opts: { minBody: 0.12, maxBody: 0.45, headingScale: 1.45 },
+      opts: { minBody: 0.12, maxBody: 0.45, headingScale: 1.15 },
     };
   }),
 ];

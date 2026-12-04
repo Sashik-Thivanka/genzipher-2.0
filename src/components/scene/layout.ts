@@ -25,6 +25,8 @@ export type Shot = {
    * subject; on a phone the text spans the width, so the subject is centred.
    */
   tTall?: Vec3;
+  /** Camera position on tall screens, where a wide shot stands off to one side of its subject. */
+  pTall?: Vec3;
 };
 
 /** The camera path's shots by name; values index SHOTS. */
@@ -78,7 +80,7 @@ export const SHOTS: readonly Shot[] = [
   { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1 }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
-  { p: [0, 4.6, -181], t: [0, 0.6, -187], fov: 52, back: 1 }, // partners: looking down on the broken tablets
+  { p: [-2.8, 5.6, -178.8], t: [-3.4, 0.9, -187], fov: 52, back: 3, pTall: [0, 4.6, -181], tTall: [0, -0.4, -187] }, // partners: the tablets right of the copy (above it on phones)
   { p: [0, 6, -192], t: [0, 15, -420], fov: 52, back: 2 }, // faq: on over the dunes
   { p: [0, 15, -198], t: [0, 34, -520], fov: 50, back: 2 }, // contact: sunrise over the pyramids
 ];
@@ -175,15 +177,17 @@ export const STELA_FACE: Record<LayoutClass, Face> = {
  * order (pitch negative tips the face up); `y` is the face centre's height.
  */
 export const PARTNER_TABLETS: readonly { index: 0 | 1 | 2 | 3; x: number; y: number; z: number; rot: Vec3 }[] = [
-  { index: 0, x: -1.5, y: 0.75, z: -185.4, rot: [-0.62, 0.3, 0.05] },
-  { index: 1, x: 1.5, y: 0.75, z: -185.4, rot: [-0.66, -0.3, -0.04] },
-  { index: 2, x: -1.5, y: 0.8, z: -188.4, rot: [-0.5, 0.18, -0.05] },
-  { index: 3, x: 1.5, y: 0.8, z: -188.4, rot: [-0.52, -0.18, 0.06] },
+  { index: 0, x: -1.42, y: 0.6, z: -185.2, rot: [-0.82, 0.22, 0.05] },
+  { index: 1, x: 1.42, y: 0.6, z: -185.2, rot: [-0.86, -0.22, -0.04] },
+  { index: 2, x: -1.5, y: 2.15, z: -187.6, rot: [-0.3, 0.14, -0.05] },
+  { index: 3, x: 1.5, y: 2.15, z: -187.6, rot: [-0.32, -0.14, 0.06] },
 ];
+/** The rear pair stand on a bank of sand behind the front pair: its centre, half-extents and height. */
+export const PARTNER_BANK = { x: 0, z: -188.7, halfX: 4.6, halfZ: 2.4, height: 1.55 } as const;
 export const PARTNER_TABLET = { depth: 0.45 } as const;
 export const PARTNER_FACE: Record<LayoutClass, Face> = {
-  wide: { w: 2.6, h: 2.8, pad: 0.15 },
-  tall: { w: 2.6, h: 2.8, pad: 0.15 },
+  wide: { w: 2.3, h: 2.0, pad: 0.12 },
+  tall: { w: 2.3, h: 2.0, pad: 0.12 },
 };
 
 /** Distant pyramids: [x, z, base radius (corner), height]. */

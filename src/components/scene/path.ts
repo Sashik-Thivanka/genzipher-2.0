@@ -14,6 +14,7 @@ export const PATH = {
   p: curve((s) => s.p),
   t: curve((s) => s.t),
   tTall: curve((s) => s.tTall ?? s.t),
+  pTall: curve((s) => s.pTall ?? s.p),
 };
 
 export type Pose = { p: Vec3; t: Vec3; fov: number };
@@ -24,11 +25,12 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const _p = new THREE.Vector3();
 const _t = new THREE.Vector3();
 const _tt = new THREE.Vector3();
+const _pt = new THREE.Vector3();
 const _d = new THREE.Vector3();
 
 /**
  * The composed pose at `progress` for a screen of `aspect`: tall screens
- * centre the subject, step back along the view axis and widen the lens.
+ * centre the subject (and may stand elsewhere: pTall), step back along the view axis and widen the lens.
  * (The rig adds the opening dolly and pointer drift on top.)
  */
 export function pathPose(progress: number, aspect: number): Pose {
@@ -44,6 +46,8 @@ export function pathPose(progress: number, aspect: number): Pose {
   if (nf > 0) {
     PATH.tTall.getPoint(u, _tt);
     _t.lerp(_tt, nf);
+    PATH.pTall.getPoint(u, _pt);
+    _p.lerp(_pt, nf);
     _d.subVectors(_p, _t).normalize();
     _p.addScaledVector(_d, nf * back);
     fov *= 1 + nf * TALL_WIDEN;

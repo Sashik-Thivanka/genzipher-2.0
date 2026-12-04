@@ -9,6 +9,7 @@ import { installAtmosphere } from "./air";
 import { disposeImageSets, type ImageSets, loadImageSets } from "./images";
 import { Anubis } from "./Anubis";
 import { Beams } from "./Beams";
+import { BrokenTablets } from "./BrokenTablets";
 import { CameraRig } from "./CameraRig";
 import { Desert } from "./Desert";
 import { Doors } from "./Doors";
@@ -125,7 +126,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // everything is in place.
   const [built, setBuilt] = useState(0);
   // One per entry in `parts` below.
-  const PARTS = 12;
+  const PARTS = 13;
   useEffect(() => {
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
@@ -142,6 +143,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Doors key="doors" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
     <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
     <Weighing key="weighing" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    <BrokenTablets key="broken" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <Pillars key="pillars" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={Math.round(quality.crumbleGrains / 25)} still={still} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,
