@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cabin, Cagliostro, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { site } from "@/content/site";
+import { PRELOADER_CAP_MS } from "@/lib/loading";
 import "./globals.css";
 
 /** Display, headings and scores: Cagliostro, a sans with flared, chiselled strokes. */
@@ -44,10 +45,12 @@ export const viewport: Viewport = {
 };
 
 /*
- * Runs before first paint: opt into motion styles only when the visitor
- * allows motion, so reduced-motion and no-JS visitors never see hidden text.
+ * Runs before first paint: mark that JS runs (the preloader shows only then,
+ * and only for what is left of its cap: PRELOADER_CAP_MS from navigation start),
+ * and opt into motion styles only when the visitor allows motion, so
+ * reduced-motion and no-JS visitors never see hidden text.
  */
-const motionOptIn = `try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js-motion')}catch(e){}`;
+const motionOptIn = `var d=document.documentElement,l=${PRELOADER_CAP_MS}-performance.now();d.classList.add('js');if(l<1000)d.classList.add('js-late');d.style.setProperty('--preloader-left',Math.max(0,l)+'ms');try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js-motion')}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -377,7 +377,40 @@
    */
   .js-motion:not(.intro-ready) [data-intro] {
     opacity: 0;
-    animation: intro-fallback 0.6s var(--ease-glide) 2.5s forwards;
+    /* After the preloader's own fallback below, so the hero never shows beneath it and then restarts. */
+    animation: intro-fallback 0.6s var(--ease-glide) 6.6s forwards;
+  }
+}
+
+/*
+ * The preloader (Preloader.tsx). Only with JS (the head script adds .js), so
+ * visitors without it go straight to the page; and not at all when the page
+ * first parses within a second of the cap (.js-late). If the bundle never takes
+ * over, it gives up on its own after the cap; normally React removes it.
+ */
+.preloader {
+  display: none;
+}
+.js .preloader {
+  display: flex;
+  /* --preloader-left: what is left of the cap, counted from navigation start (the head script sets it). */
+  animation: preloader-cap 0.4s linear var(--preloader-left, 6s) forwards;
+}
+.js-late .preloader {
+  display: none;
+}
+/* Leaving: the umber layer fades off the hero (with reduced motion, the cartouche too). */
+.preloader[data-phase="leaving"] .preloader-veil,
+.preloader[data-phase="leaving"][data-still] [data-cartouche] {
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: inherit;
+  transition-timing-function: ease-out;
+}
+@keyframes preloader-cap {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 

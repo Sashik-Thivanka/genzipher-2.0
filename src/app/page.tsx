@@ -1,4 +1,5 @@
 import { ChapterRail } from "@/components/layout/ChapterRail";
+import { Preloader } from "@/components/layout/Preloader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { StageVeil } from "@/components/layout/StageVeil";
@@ -41,6 +42,7 @@ export default function Home() {
         <Contact />
       </main>
       <SiteFooter />
+      <Preloader />
     </>
   );
 }

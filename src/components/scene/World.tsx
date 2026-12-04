@@ -3,6 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
+import { markLoaded } from "@/lib/loading";
 import { QUALITY, type Quality } from "@/lib/quality";
 import { Atmosphere } from "./Atmosphere";
 import { installAtmosphere } from "./air";
@@ -97,17 +98,20 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
         images = sets;
         if (!alive) return null;
         performance.mark("gz:images-ready");
+        markLoaded("images");
         return createMaterials(quality, sets);
       })
       .then((m) => {
         if (!m) return null;
         performance.mark("gz:textures-ready");
+        markLoaded("carvings");
         materials = m;
         return alive ? buildStatues(quality.sculpt) : null;
       })
       .then((s) => {
         if (!s) return;
         performance.mark("gz:statues-ready");
+        markLoaded("statues");
         statues = s;
         if (alive && materials) setKit({ materials, statues: s });
         else disposeStatues(s);

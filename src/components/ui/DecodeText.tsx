@@ -4,6 +4,7 @@ import { Fragment, useRef, type ElementType } from "react";
 import { parseAccents } from "@/lib/accents";
 import { SCRAMBLE_GLYPHS } from "@/lib/glyphs";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { afterPreloader } from "@/lib/loading";
 
 type Props = {
   text: string;
@@ -38,7 +39,7 @@ export function DecodeText({ text, as: Tag = "span", id, className = "", duratio
   const words = parseAccents(text);
 
   const { contextSafe } = useGSAP(
-    () => {
+    (_, safe) => {
       if (!root.current || trigger === "hover" || prefersReducedMotion()) return;
       const overlays = overlaysOf(root.current);
       // Waiting for scroll: start scrambled so the reveal reads as a decode.
@@ -46,7 +47,10 @@ export function DecodeText({ text, as: Tag = "span", id, className = "", duratio
         overlays.forEach((o) => (o.el.textContent = scramble(o.chars, 0)));
         root.current.toggleAttribute("data-decoding", true);
       }
-      decode(root.current, overlays, duration, trigger === "view" ? root.current : null, delay);
+      const el = root.current;
+      if (trigger === "view") decode(el, overlays, duration, el, delay);
+      // A decode on mount waits for the preloader, so it plays where it can be seen.
+      else return afterPreloader(safe!(() => decode(el, overlays, duration, null, delay)));
     },
     { dependencies: [text, duration, trigger, delay], scope: root },
   );

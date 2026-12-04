@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
+import { type LoadStep, markLoaded } from "@/lib/loading";
 import { anchorFor, journey, measureJourney, shotForChapter, subscribeActive } from "@/lib/journey";
 import { detectTier, type Tier } from "@/lib/quality";
 import { scrollToTarget } from "@/components/providers/SmoothScroll";
@@ -11,6 +12,10 @@ import { ScenePoster } from "./ScenePoster";
 
 // three.js is the heaviest part of the page: load it only on the client, after first paint.
 const World = dynamic(() => import("./World"), { ssr: false });
+
+/** Without a live world there is nothing more to wait for: the preloader lets go once the fonts are in. */
+const SCENE_STEPS: readonly LoadStep[] = ["images", "carvings", "statues", "frame"];
+const skipScene = () => SCENE_STEPS.forEach(markLoaded);
 
 /**
  * The fixed backdrop: the painted poster first, then the live world fading
@@ -40,6 +45,7 @@ export function SceneLayer() {
       const t = detectTier();
       // The page's depth-of-field blur keys off this (see globals.css).
       document.documentElement.dataset.tier = t;
+      if (t === "off") skipScene();
       setTier(t);
     };
     // Safari has no requestIdleCallback; fall back to a short timeout.
@@ -72,6 +78,7 @@ export function SceneLayer() {
               setReady(true);
               // Lets automated checks wait for the first live frame, and time it.
               document.documentElement.dataset.scene = "ready";
+              markLoaded("frame");
               performance.mark("gz:scene-ready");
             }}
             onLost={() => {
@@ -79,6 +86,7 @@ export function SceneLayer() {
               setTier("off");
               document.documentElement.dataset.tier = "off";
               document.documentElement.dataset.scene = "lost";
+              skipScene();
             }}
           />
         </div>
