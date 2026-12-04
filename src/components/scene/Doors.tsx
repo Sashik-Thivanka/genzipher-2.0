@@ -8,9 +8,7 @@ import type { Face } from "./carve/layout";
 import type { Carving } from "./carve/paint";
 import { SURFACES } from "./carve/surfaces";
 import { DOOR, DOOR_Z } from "./layout";
-import { usePointerNdc } from "./pointer";
 import type { Materials } from "./materials";
-import { rig } from "./rig";
 import { createSandMaterial, withTempleShading } from "./shaders";
 import { createCrumbleMaterial, crumbleAt, crumbleGeometry, heapScale, slabGeometry, withDissolve } from "./sand/crumble";
 
@@ -19,7 +17,6 @@ const DOORS = SURFACES.filter((s) => s.id.startsWith("door-"));
 const GRAIN_REACH = 30;
 /** Of a door's grains, the share that come off the letters (the rest from the slab). */
 const LETTER_SHARE = 0.7;
-const TRICKLE_S = 1.2;
 /** A grain's diameter in metres. */
 const GRAIN_M = 0.014;
 
@@ -67,11 +64,6 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
           slab,
           createMaterial: () => withDissolve(m.createCarved(), u, 0, DOOR.height),
           stone: { build: (face: Face) => slabGeometry(face), material: slab },
-          box: new THREE.Box3(
-            new THREE.Vector3(-DOOR.halfW, 0, DOOR_Z[i] - DOOR.slabDepth / 2),
-            new THREE.Vector3(DOOR.halfW, DOOR.height, DOOR_Z[i] + DOOR.slabDepth / 2),
-          ),
-          trickleUntil: -1,
         };
       }),
     [m],
@@ -104,29 +96,20 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
   );
   useEffect(() => () => geometries.current.forEach((g) => g?.dispose()), []);
 
-  // Hovering a sealed slab (fine pointers only) starts a short trickle of sand down its edges.
-  const pointer = usePointerNdc();
-  const ray = useMemo(() => new THREE.Raycaster(), []);
-
   useFrame(({ camera }) => {
     const cz = camera.position.z;
     // Pixels per metre at 1 m: grains keep their real size at any fov and resolution.
     const fov = (camera as THREE.PerspectiveCamera).fov;
     const size = (GRAIN_M * height * dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
-    if (pointer.current) ray.setFromCamera(pointer.current, camera);
     doors.forEach((d, i) => {
       let t = crumbleAt(d.z, cz);
       // Reduced motion: sealed until the camera cuts past, then gone.
       if (still) t = t > 0.5 ? 1 : 0;
       d.u.uT.value = t;
-      d.u.uTime.value = rig.time;
       d.u.uSize.value = size;
       const near = Math.abs(cz - d.z) < GRAIN_REACH;
-      if (near && t === 0 && pointer.current && ray.ray.intersectsBox(d.box)) d.trickleUntil = rig.time + TRICKLE_S;
-      const trickle = THREE.MathUtils.clamp((d.trickleUntil - rig.time) / 0.4, 0, 1);
-      d.u.uTrickle.value = still ? 0 : trickle;
       const p = points.current[i];
-      if (p) p.visible = !still && near && (t > 0 && t < 1.02 ? true : trickle > 0);
+      if (p) p.visible = !still && near && t > 0 && t < 1.02;
       const h = heaps.current[i];
       if (h) {
         const k = heapScale(t);

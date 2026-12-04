@@ -116,8 +116,6 @@ const vertex = /* glsl */ `
   uniform float uFloorY;
   uniform float uHeight;
   uniform float uHalfW;
-  uniform float uTime;
-  uniform float uTrickle;
   uniform float uSize;
   uniform vec3 uColor;
   uniform float uLight;
@@ -133,13 +131,6 @@ const vertex = /* glsl */ `
     float g = clamp((uT - gzDelay(v, gzFract(seed * 3.7), aSeed.y)) / 0.4, 0.0, 1.0);
     vec3 s = aStart;
     vAlpha = step(0.0001, g);
-    // Hovering a sealed slab: a few slab grains trickle down its edges.
-    if (uT < 0.001 && aSeed.y > 0.5 && gzFract(seed * 13.7) > 0.96 && uTrickle > 0.0) {
-      g = gzFract(uTime * 0.45 + seed * 3.1);
-      s.x = sign(s.x) * uHalfW;
-      s.z = 0.05;
-      vAlpha = uTrickle;
-    }
     // Peel toward the visitor, fall with a swirl, fan out over the floor (grainPosition, in TS).
     float peel = 1.0 - (1.0 - g) * (1.0 - g);
     float fall = g * g;
@@ -192,8 +183,6 @@ const fragment = /* glsl */ `
 
 export type CrumbleUniforms = {
   uT: { value: number };
-  uTrickle: { value: number };
-  uTime: { value: number };
   uLight: { value: number };
   uSize: { value: number };
 };
@@ -209,8 +198,6 @@ export function createCrumbleMaterial(color: THREE.ColorRepresentation): THREE.S
       uFloorY: { value: FLOOR },
       uHeight: { value: DOOR.height },
       uHalfW: { value: DOOR.halfW },
-      uTime: { value: 0 },
-      uTrickle: { value: 0 },
       uSize: { value: 30 },
       uColor: { value: new THREE.Color(color) },
       uLight: { value: 1 },

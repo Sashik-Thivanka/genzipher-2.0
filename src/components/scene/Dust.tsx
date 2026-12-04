@@ -7,7 +7,7 @@ import { rng } from "@/lib/random";
 import { ATMO } from "./air";
 import { rig } from "./rig";
 import { oculusBoost } from "./balance";
-import { WIND } from "./gust";
+import { WIND } from "./wind";
 
 const BOX = new THREE.Vector3(56, 18, 56);
 
