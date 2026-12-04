@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { BRAZIERS, DOOR_Z as GATE_Z, gateIgnition, OCULUS, SHOT, smooth, TORCHES } from "./layout";
+import { BRAZIERS, CHAMBER, DOOR_Z as GATE_Z, gateIgnition, OCULUS, PILLARS, SHOT, smooth, TORCHES } from "./layout";
 import { oculusBoost } from "./balance";
 import type { Materials } from "./materials";
 import { journey } from "@/lib/journey";
@@ -128,14 +128,18 @@ const FIRE = new THREE.Color("#ff8a3a");
 const SHAFT = new THREE.Color("#ffd27a");
 const BRAZIER_CENTRE = new THREE.Vector3(0, 3.4, BRAZIERS[0][2] + 0.8);
 const SHAFT_AT = new THREE.Vector3(OCULUS.x, 15.5, OCULUS.z);
+/** Under the chamber roof's slit, over the pillars. */
+const SLIT_AT = new THREE.Vector3(0, CHAMBER.height - 0.6, PILLARS[0].z + 0.6);
+const SLIT = new THREE.Color("#ffe2b0");
 
 /**
  * Fire. Every flame is a turbulent billboard with a soft halo, and sparks
  * rise above each fire: three draw calls for all of them. Real point lights
  * are expensive, so a small pool follows the camera to the brightest interior
  * torches, fading far ones out before handing a light on so nothing pops.
- * One more light does double duty: outside it is the braziers washing the
- * pylon in firelight; inside it falls through the oculus onto the hall floor.
+ * One more light does triple duty: outside it is the braziers washing the
+ * pylon in firelight; in the hall it falls through the oculus; in the prize
+ * chamber, through the roof's slit onto the pillars and their trophies.
  * Gate torches ignite as you reach them: the moment the page opens that
  * gate's phase (the same scroll point the timeline uses), with a short flare.
  * A pool light stays with its lamp until it has faded out, then moves on, so
@@ -329,13 +333,16 @@ export function Torches({ materials: m, lights }: Props) {
     if (s) {
       const p = rig.progress;
       const brazier = 1 - smooth(SHOT.pylon, SHOT.pylon + 0.5, p);
-      const oculus = smooth(SHOT.hallEntry - 0.8, SHOT.hallEntry, p) * (1 - smooth(SHOT.chamber + 0.05, SHOT.chamber + 0.75, p)) * oculusBoost(p);
+      // Each hand-over happens in the dark: the oculus dims as the camera turns to the chamber door, the slit lights after.
+      const oculus = smooth(SHOT.hallEntry - 0.8, SHOT.hallEntry, p) * (1 - smooth(SHOT.chamber - 0.6, SHOT.chamber - 0.25, p)) * oculusBoost(p);
+      const slit = smooth(SHOT.chamber - 0.15, SHOT.chamber + 0.4, p) * (1 - smooth(SHOT.eastDoor, SHOT.eastDoor + 0.6, p));
       const inHall = p > SHOT.pylon + 0.85;
-      s.position.copy(inHall ? SHAFT_AT : BRAZIER_CENTRE);
-      s.color.copy(inHall ? SHAFT : FIRE);
-      s.distance = inHall ? 30 : 60;
+      const inChamber = p > SHOT.chamber - 0.2;
+      s.position.copy(inChamber ? SLIT_AT : inHall ? SHAFT_AT : BRAZIER_CENTRE);
+      s.color.copy(inChamber ? SLIT : inHall ? SHAFT : FIRE);
+      s.distance = inChamber ? 24 : inHall ? 30 : 60;
       const fire = 0.86 + 0.14 * Math.sin(t * 9.3) * Math.sin(t * 3.7 + 1.3);
-      s.intensity = brazier * 220 * fire + oculus * 170;
+      s.intensity = brazier * 220 * fire + oculus * 170 + slit * 130;
     }
   });
 

@@ -1,0 +1,201 @@
+"use client";
+
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { rng } from "@/lib/random";
+import { CarvedFace } from "./carve/CarvedFace";
+import { SURFACES } from "./carve/surfaces";
+import { type Face, PILLARS } from "./layout";
+import type { Materials } from "./materials";
+import { usePointerNdc } from "./pointer";
+import { rig } from "./rig";
+import { pillarRise } from "./rise";
+import { createPourMaterial, pourGeometry } from "./sand/pour";
+import { withTempleShading } from "./shaders";
+import { TROPHY_HEIGHT, type TrophyKind, trophyGeometry } from "./trophy";
+
+const KIND: Record<1 | 2 | 3, TrophyKind> = { 1: "gold", 2: "electrum", 3: "copper" };
+const METAL: Record<TrophyKind, { color: string; specular: string; emissive: string }> = {
+  gold: { color: "#d9a945", specular: "#fff0c0", emissive: "#3a2506" },
+  electrum: { color: "#d2c7a8", specular: "#ffffff", emissive: "#2a261c" },
+  copper: { color: "#c27a45", specular: "#ffd2a8", emissive: "#2c1307" },
+};
+/** The cap and the trophy's plinth on top of each shaft. */
+const CAP = 0.26;
+const PLINTH = 0.12;
+/** How far below the floor a buried pillar sinks: shaft, cap, plinth and trophy all out of sight. */
+const bury = (height: number) => height + CAP + PLINTH + TROPHY_HEIGHT + 0.1;
+const HOVER_TURN = THREE.MathUtils.degToRad(15);
+
+/** A shaft with its carved panel (group 0) on the face toward the hall, in that face's frame. */
+function shaftGeometry(face: Face, radius: number, height: number, faceY: number) {
+  const r = radius;
+  const body = new THREE.BoxGeometry(2 * r, height, 2 * r).translate(0, height / 2 - faceY, -r);
+  const cap = new THREE.BoxGeometry(2 * r + 0.24, CAP, 2 * r + 0.24).translate(0, height - faceY + CAP / 2, -r);
+  const plinth = new THREE.BoxGeometry(0.8, PLINTH, 0.8).translate(0, height - faceY + CAP + PLINTH / 2, -r);
+  const stone = mergeGeometries([body, cap, plinth].map((g) => g.toNonIndexed()), false)!;
+  const panel = new THREE.PlaneGeometry(face.w, face.h).toNonIndexed().translate(0, 0, 0.003);
+  const merged = mergeGeometries([panel, stone], true)!;
+  [body, cap, plinth, stone, panel].forEach((g) => g.dispose());
+  return merged;
+}
+
+/** Cracks in the floor round a pillar's foot: dark, branching lines on a transparent square. */
+function crackTexture(seed: number) {
+  const N = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const ctx = c.getContext("2d")!;
+  const rand = rng(seed);
+  ctx.strokeStyle = "rgba(20, 12, 6, 0.85)";
+  ctx.lineCap = "round";
+  const crack = (x: number, y: number, a: number, len: number, w: number) => {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 0; s < len; s += 6) {
+      a += (rand() - 0.5) * 0.6;
+      x += Math.cos(a) * 6;
+      y += Math.sin(a) * 6;
+      ctx.lineTo(x, y);
+      if (rand() < 0.07 && w > 0.8) crack(x, y, a + (rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.6), len * 0.45, w * 0.6);
+    }
+    ctx.stroke();
+  };
+  // From the shaft's square edge (the middle third of the texture) outward.
+  for (let i = 0; i < 14; i++) {
+    const a = rand() * Math.PI * 2;
+    const x = N / 2 + Math.cos(a) * N * 0.2;
+    const y = N / 2 + Math.sin(a) * N * 0.2;
+    crack(x, y, a, 40 + rand() * 50, 2.2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+type Props = { materials: Materials; maxTexelsPerM: number; grains: number; still: boolean };
+
+/**
+ * Chapter 6: the prize chamber. Three square pillars rise from its floor as
+ * the camera enters, third place first, first place last and tallest in the
+ * middle; sand pours off their tops and the floor cracks round their feet.
+ * Each carries its prize carved on the face toward the hall and a trophy
+ * turning slowly on top, which turns toward a hovering pointer.
+ */
+export function Pillars({ materials: m, maxTexelsPerM, grains, still }: Props) {
+  const height = useThree((s) => s.size.height);
+  const dpr = useThree((s) => s.viewport.dpr);
+  const pillars = useMemo(
+    () =>
+      PILLARS.map((p) => {
+        const kind = KIND[p.place];
+        const metal = METAL[kind];
+        const crack = crackTexture(17 + p.place * 5);
+        return {
+          p,
+          surface: SURFACES.find((s) => s.id === `pillar-${p.place}`)!,
+          trophy: trophyGeometry(kind),
+          metal: new THREE.MeshPhongMaterial({ color: metal.color, specular: metal.specular, emissive: metal.emissive, shininess: 90 }),
+          stone: { build: (face: Face) => shaftGeometry(face, p.radius, p.height, p.faceY), material: m.tabletStone },
+          crack,
+          crackMat: withTempleShading(
+            new THREE.MeshLambertMaterial({ map: crack, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+            { contact: false },
+          ),
+          pour: createPourMaterial("#c9ab7c"),
+          pourGeo: pourGeometry(p.radius, grains, 71 + p.place),
+          spin: p.place * 2.1,
+          hover: 0,
+        };
+      }),
+    [m.tabletStone, grains],
+  );
+  useEffect(
+    () => () => {
+      for (const x of pillars) {
+        x.trophy.dispose();
+        x.metal.dispose();
+        x.crack.dispose();
+        x.crackMat.dispose();
+        x.pour.dispose();
+        x.pourGeo.dispose();
+      }
+    },
+    [pillars],
+  );
+
+  const lifts = useRef<(THREE.Group | null)[]>([]);
+  const trophies = useRef<(THREE.Mesh | null)[]>([]);
+  const pointer = usePointerNdc();
+  const ray = useMemo(() => new THREE.Raycaster(), []);
+  const sphere = useMemo(() => new THREE.Sphere(), []);
+  const ndc = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(({ camera }, delta) => {
+    const fov = (camera as THREE.PerspectiveCamera).fov;
+    const size = (0.012 * height * dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
+    if (pointer.current) ray.setFromCamera(pointer.current, camera);
+    pillars.forEach((x, i) => {
+      const rise = pillarRise(x.p.place, rig.progress);
+      const lift = lifts.current[i];
+      if (lift) {
+        lift.position.y = -(1 - rise) * bury(x.p.height);
+        lift.visible = rise > 0.001;
+      }
+      x.crackMat.opacity = THREE.MathUtils.smoothstep(rise, 0, 0.12);
+      // Sand pours while the pillar moves.
+      const moving = rise > 0 && rise < 1 ? Math.min(1, rise / 0.08, (1 - rise) / 0.15) : 0;
+      x.pour.uniforms.uOn.value = still ? 0 : moving;
+      x.pour.uniforms.uTop.value = Math.max(0, (lift?.position.y ?? 0) + x.p.height + CAP);
+      x.pour.uniforms.uTime.value = rig.time;
+      x.pour.uniforms.uSize.value = size;
+
+      const t = trophies.current[i];
+      if (!t) return;
+      // Hovered: turn up to 15° toward the pointer, then drift back to the slow turn.
+      let want = 0;
+      if (pointer.current && rise > 0.99) {
+        sphere.set(t.getWorldPosition(ndc), TROPHY_HEIGHT * 0.6);
+        if (ray.ray.intersectsSphere(sphere)) {
+          const centre = ndc.project(camera).x;
+          want = THREE.MathUtils.clamp((pointer.current.x - centre) * 8, -1, 1) * HOVER_TURN;
+        }
+      }
+      x.hover += (want - x.hover) * Math.min(1, delta * 6);
+      if (!still && !(want !== 0)) x.spin += delta * 0.25;
+      t.rotation.y = x.spin + x.hover;
+    });
+  });
+
+  return (
+    <group>
+      {pillars.map((x, i) => (
+        <group key={x.p.place}>
+          <group
+            ref={(g) => {
+              lifts.current[i] = g;
+            }}
+          >
+            <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} maxTexelsPerM={maxTexelsPerM} stone={x.stone} glow={0.6} />
+            <mesh
+              ref={(t) => {
+                trophies.current[i] = t;
+              }}
+              geometry={x.trophy}
+              material={x.metal}
+              position={[x.p.x, x.p.height + CAP + PLINTH, x.p.z]}
+              castShadow
+            />
+          </group>
+          <mesh material={x.crackMat} position={[x.p.x, 0.02, x.p.z]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[x.p.radius * 5, x.p.radius * 5]} />
+          </mesh>
+          <points geometry={x.pourGeo} material={x.pour} position={[x.p.x, 0, x.p.z]} frustumCulled={false} />
+        </group>
+      ))}
+    </group>
+  );
+}

@@ -8,6 +8,7 @@ import type { Face } from "./carve/layout";
 import type { Carving } from "./carve/paint";
 import { SURFACES } from "./carve/surfaces";
 import { DOOR, DOOR_Z } from "./layout";
+import { usePointerNdc } from "./pointer";
 import type { Materials } from "./materials";
 import { rig } from "./rig";
 import { createSandMaterial, withTempleShading } from "./shaders";
@@ -104,16 +105,7 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
   useEffect(() => () => geometries.current.forEach((g) => g?.dispose()), []);
 
   // Hovering a sealed slab (fine pointers only) starts a short trickle of sand down its edges.
-  const pointer = useRef<THREE.Vector2 | null>(null);
-  useEffect(() => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
-    const move = (e: PointerEvent) => {
-      pointer.current ??= new THREE.Vector2();
-      pointer.current.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => window.removeEventListener("pointermove", move);
-  }, []);
+  const pointer = usePointerNdc();
   const ray = useMemo(() => new THREE.Raycaster(), []);
 
   useFrame(({ camera }) => {

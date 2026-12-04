@@ -16,6 +16,7 @@ import { Dust } from "./Dust";
 import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
 import { buildStatues, disposeStatues, type Statues } from "./statues";
+import { Pillars } from "./Pillars";
 import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { Tablets } from "./Tablets";
@@ -124,7 +125,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // everything is in place.
   const [built, setBuilt] = useState(0);
   // One per entry in `parts` below.
-  const PARTS = 11;
+  const PARTS = 12;
   useEffect(() => {
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
@@ -141,6 +142,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Doors key="doors" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
     <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
     <Weighing key="weighing" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    <Pillars key="pillars" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={Math.round(quality.crumbleGrains / 25)} still={still} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,
     <VisitorLamp key="lamp" />,

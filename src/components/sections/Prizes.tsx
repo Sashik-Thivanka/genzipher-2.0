@@ -14,13 +14,17 @@ const TIER = { gold: "var(--gz-tier-gold)", electrum: "var(--gz-tier-silver)", c
 export function Prizes() {
   const c = site.prizes;
   return (
-    <Chapter id="prizes" index={6} veil="center" hold={1} className="flex min-h-[150svh] flex-col justify-center py-[16vh]">
-      <div data-chapter-anchor className="shell relative">
-        <SectionHeading id="prizes" index={6} title={c.heading} lead={c.subheading} align="center" />
+    <Chapter id="prizes" index={6} veil="center" hold={1} className="flex min-h-[150svh] flex-col py-[12vh]">
+      {/* The anchor (centred when the camera arrives) is the heading with room above it, so the heading sits low, under the pillars' carvings. */}
+      <div className="shell relative">
+        <div data-chapter-anchor className="pt-[50vh]">
+          <SectionHeading id="prizes" index={6} title={c.heading} lead={c.subheading} align="center" />
+        </div>
         <ol aria-label="Prizes" className="mx-auto mt-14 grid max-w-[52rem] gap-6 sm:grid-cols-[1fr_1.15fr_1fr] sm:items-end">
           {c.items.map((p) => (
-            <li key={p.place} className={`border-t-2 pt-5 ${PODIUM[p.place]}`} style={{ borderColor: TIER[p.metal] }}>
-              <CarvedCopy id={`pillar-${p.place}`} className="flex flex-col items-center gap-2 text-center">
+            <li key={p.place} className={PODIUM[p.place]}>
+              {/* The tier rule belongs to the copy: it fades with it while the pillar carries the prize. */}
+              <CarvedCopy id={`pillar-${p.place}`} className="flex flex-col items-center gap-2 border-t-2 pt-5 text-center" style={{ borderColor: TIER[p.metal] }}>
                 <p className="label text-secondary">{p.placement}</p>
                 <h3 className="display text-[1.5rem] leading-[1.2] text-primary">{p.title}</h3>
                 <p className="text-[0.9375rem] leading-[1.5] text-primary/90">{p.prize}</p>
@@ -28,16 +32,17 @@ export function Prizes() {
             </li>
           ))}
         </ol>
-        <p data-depth className="mx-auto mt-12 max-w-[40rem] text-center text-sm leading-[1.6] text-secondary">
-          {c.footnote}
-        </p>
       </div>
       {/* Scroll room for the camera to stop square to each pillar in turn while its shaft is read. */}
-      <div aria-hidden className="mt-[20vh]">
+      <div aria-hidden className="mt-[40vh]">
         {c.items.map((p) => (
           <div key={p.place} data-waypoint={`pillar${p.place}`} data-hold="0.6" className="h-[45vh]" />
         ))}
       </div>
+      {/* After the pillars, so it never lies across a carving. */}
+      <p data-depth className="shell mx-auto max-w-[40rem] text-center text-sm leading-[1.6] text-secondary">
+        {c.footnote}
+      </p>
     </Chapter>
   );
 }
