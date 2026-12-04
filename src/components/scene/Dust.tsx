@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { rng } from "@/lib/random";
 import { ATMO } from "./air";
 import { rig } from "./rig";
-import { oculusBoost } from "./balance";
+import { oculusBoost } from "./hall";
 import { WIND } from "./wind";
 
 const BOX = new THREE.Vector3(56, 18, 56);
@@ -106,7 +106,7 @@ export function Dust({ count, dpr }: { count: number; dpr: number }) {
     const calm = rig.inside;
     (u.uWind.value as THREE.Vector3).set(WIND[0] * (1 - calm) + 0.08, WIND[1] + 0.1 * calm, WIND[2] * (1 - calm));
     (u.uColor.value as THREE.Color).copy(NIGHT_SAND).lerp(EMBER, calm).lerp(DAWN_SAND, rig.dawn);
-    // Motes thicken in the oculus light while the balance moves.
+    // Motes thicken in the oculus light while the camera is among the rounds.
     u.uOpacity.value = (0.42 + calm * 0.35) * (1 + (oculusBoost(rig.progress) - 1) * calm);
     u.uGlow.value = (0.6 * (1 - rig.dawn) + 2.4 * rig.dawn) * (1 - calm);
   });

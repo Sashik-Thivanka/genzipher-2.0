@@ -4,9 +4,8 @@ import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 /**
- * Chapter 5: the Hall of Ma'at. Anubis weighs the two rounds: each is
- * carved on a stela beside his shrine, and the camera stops at each
- * (data-waypoint) while the balance before him swings.
+ * Chapter 5: the Hall of Ma'at. Each round is carved on a stela beside
+ * Anubis's shrine, and the camera stops at each (data-waypoint).
  */
 export function Format() {
   const c = site.format;

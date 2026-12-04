@@ -25,7 +25,7 @@ import { Tablets } from "./Tablets";
 import { loadTextureFonts } from "./textures";
 import { Torches } from "./Torches";
 import { VisitorLamp } from "./VisitorLamp";
-import { Weighing } from "./Weighing";
+import { RoundStelae } from "./RoundStelae";
 import { SHOTS } from "./layout";
 
 type Props = {
@@ -146,7 +146,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Tablets key="tablets" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <Doors key="doors" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
     <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
-    <Weighing key="weighing" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    <RoundStelae key="rounds" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <BrokenTablets key="broken" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <Pillars key="pillars" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={Math.round(quality.crumbleGrains / 25)} still={still} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,

@@ -5,7 +5,6 @@ import {
   ANUBIS,
   aspectFix,
   AVENUE_TABLETS,
-  BALANCE,
   CHAMBER,
   CHAPTER_SHOTS,
   DOOR,
@@ -61,7 +60,6 @@ type Solid = { name: string; x: number; z: number; halfX: number; halfZ: number;
 
 const solids: Solid[] = [
   { name: "Anubis", x: ANUBIS.x, z: ANUBIS.z, halfX: ANUBIS.halfX, halfZ: ANUBIS.halfZ, height: ANUBIS.height },
-  { name: "balance", x: BALANCE.x, z: BALANCE.z, halfX: BALANCE.armHalf + 0.4, halfZ: 0.6, height: BALANCE.height + 0.5 },
   ...AVENUE_TABLETS.map((t) => ({ name: `tablet ${t.id}`, x: t.x, z: t.z, halfX: 1.7, halfZ: 1.7, height: 6 })),
   ...FORMAT_STELAE.map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: 1.7, halfZ: 1.7, height: 6 })),
   // A pillar, its trophy included.

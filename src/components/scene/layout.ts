@@ -1,8 +1,8 @@
 /**
  * The world's layout and the camera's shots, shared by geometry and rig.
  * Units are metres. The journey runs down -Z: desert and the avenue with its
- * two stelae → pylon → corridor of six doors → Hall of Ma'at (Anubis, the
- * balance and the two round stelae) → prize chamber → east door → dawn
+ * two stelae → pylon → corridor of six doors → Hall of Ma'at (Anubis and the
+ * two round stelae) → prize chamber → east door → dawn
  * terrace with the broken partner tablets, facing the pyramids.
  */
 
@@ -71,7 +71,7 @@ export const SHOTS: readonly Shot[] = [
   { p: [0, 3.8, -36], t: [0, 4.6, -80], fov: 54, back: 0 }, // journey: the corridor's mouth, the first door well ahead (its heading reads over it)
   { p: [0, 4.4, -111], t: [0, 5, -134.5], fov: 56, back: 0 }, // hall entrance, Anubis ahead under the oculus
   { p: [-3.75, 3.2, -115.18], t: [-8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 1: square to the left stela
-  { p: [0, 5.2, -117.5], t: [0, 4.6, -134.5], fov: 52, back: 2 }, // anubis: the balance before him
+  { p: [0, 5.2, -117.5], t: [0, 4.6, -134.5], fov: 52, back: 2 }, // anubis: the jackal on his shrine, between the rounds
   { p: [3.75, 3.2, -115.18], t: [8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 2: square to the right stela
   { p: [3.4, 4.6, -146], t: [0, 4, -166], fov: 54, back: 1 }, // past Anubis's right flank to the chamber door
   { p: [0, 3.6, -153.5], t: [0, 4.4, -165], fov: 52, back: 3 }, // prizes: the three pillars
@@ -142,8 +142,6 @@ export const FORMAT_STELAE: readonly { id: "round1" | "round2"; x: number; z: nu
   { id: "round1", x: -8.2, z: -119.5, rotY: 0.8 },
   { id: "round2", x: 8.2, z: -119.5, rotY: -0.8 },
 ];
-/** The balance before Anubis's shrine: the heart against the feather. */
-export const BALANCE = { x: 0, z: -127.4, height: 3.2, armHalf: 1.6 } as const;
 
 /**
  * Prize pillars, rising from the chamber floor: square shafts `radius` from

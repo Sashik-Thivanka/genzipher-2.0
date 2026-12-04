@@ -8,7 +8,7 @@ import { ANUBIS } from "./layout";
 import type { Materials } from "./materials";
 import { rig } from "./rig";
 import type { Statues } from "./statues";
-import { eyeGlint } from "./balance";
+import { eyeGlint } from "./hall";
 
 type Props = { materials: Materials; /** The sculpted statue (statues.ts owns and disposes it). */ geo: Statues["anubis"] };
 
