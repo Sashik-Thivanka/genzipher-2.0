@@ -16,7 +16,7 @@ export function Format() {
         <div data-chapter-anchor>
           <SectionHeading id="format" index={5} title={c.heading} />
         </div>
-        <div className="mt-16 grid gap-x-10 gap-y-[40vh] lg:grid-cols-2 lg:gap-y-0">
+        <div className="mt-[60vh] grid gap-x-10 gap-y-[40vh] lg:grid-cols-2 lg:gap-y-0">
           {c.rounds.map((r, i) => (
             <article key={r.name} data-waypoint={i === 0 ? "round1" : "round2"} data-hold="0.8" className={i === 1 ? "lg:mt-[50vh]" : ""}>
               <CarvedCopy id={`round-${i}`} className="max-w-[34rem]">

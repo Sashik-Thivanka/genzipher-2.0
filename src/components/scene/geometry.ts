@@ -402,6 +402,12 @@ export function colossusGeometry() {
 
 /** Anubis's shrine chest: footprint and height, in the statue's own metres (before its scale in the hall). */
 export const ANUBIS_SHRINE = { length: 4.0, width: 1.5, plinth: 0.25, chest: 1.75 } as const;
+/** The jackal's inlaid eyes, in the statue's own (unscaled) frame: just proud of each eye's front. */
+export const ANUBIS_EYES: readonly [number, number, number][] = [-1, 1].map((sx) => [
+  sx * 0.1,
+  ANUBIS_SHRINE.plinth + ANUBIS_SHRINE.chest + 0.23 + 1.712,
+  1.17,
+]);
 
 /**
  * Anubis as the jackal recumbent on his shrine, after the guardian from the

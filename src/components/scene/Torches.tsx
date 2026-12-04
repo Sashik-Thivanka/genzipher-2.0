@@ -4,7 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { BRAZIERS, DOOR_Z as GATE_Z, gateIgnition, OCULUS, smooth, TORCHES } from "./layout";
+import { BRAZIERS, DOOR_Z as GATE_Z, gateIgnition, OCULUS, SHOT, smooth, TORCHES } from "./layout";
+import { oculusBoost } from "./balance";
 import type { Materials } from "./materials";
 import { journey } from "@/lib/journey";
 import { rig } from "./rig";
@@ -327,9 +328,9 @@ export function Torches({ materials: m, lights }: Props) {
     const s = special.current;
     if (s) {
       const p = rig.progress;
-      const brazier = 1 - smooth(2.0, 2.5, p);
-      const oculus = smooth(3.2, 4.0, p) * (1 - smooth(7.05, 7.75, p));
-      const inHall = p > 2.85;
+      const brazier = 1 - smooth(SHOT.pylon, SHOT.pylon + 0.5, p);
+      const oculus = smooth(SHOT.hallEntry - 0.8, SHOT.hallEntry, p) * (1 - smooth(SHOT.chamber + 0.05, SHOT.chamber + 0.75, p)) * oculusBoost(p);
+      const inHall = p > SHOT.pylon + 0.85;
       s.position.copy(inHall ? SHAFT_AT : BRAZIER_CENTRE);
       s.color.copy(inHall ? SHAFT : FIRE);
       s.distance = inHall ? 30 : 60;

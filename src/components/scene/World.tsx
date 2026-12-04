@@ -22,6 +22,7 @@ import { Tablets } from "./Tablets";
 import { loadTextureFonts } from "./textures";
 import { Torches } from "./Torches";
 import { VisitorLamp } from "./VisitorLamp";
+import { Weighing } from "./Weighing";
 import { SHOTS } from "./layout";
 
 type Props = {
@@ -123,7 +124,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // everything is in place.
   const [built, setBuilt] = useState(0);
   // One per entry in `parts` below.
-  const PARTS = 10;
+  const PARTS = 11;
   useEffect(() => {
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
@@ -139,6 +140,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Tablets key="tablets" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <Doors key="doors" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
     <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
+    <Weighing key="weighing" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <Beams key="beams" />,
     <VisitorLamp key="lamp" />,

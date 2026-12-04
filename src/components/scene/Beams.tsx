@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { merge } from "./geometry";
 import { CORRIDOR, MOONBEAMS, OCULUS } from "./layout";
 import { rig } from "./rig";
+import { oculusBoost } from "./balance";
 import { createBeamMaterial, createPoolMaterial } from "./shaders";
 
 /** Moonlight falls steeply through slits in the corridor roof. */
@@ -72,7 +73,8 @@ export function Beams() {
     mats.beam.uniforms.uOn.value = on;
     mats.pool.uniforms.uOn.value = on;
     mats.slit.uniforms.uOn.value = on;
-    mats.oculus.uniforms.uOn.value = rig.inside;
+    // The weighing: the oculus brightens while the balance moves.
+    mats.oculus.uniforms.uOn.value = rig.inside * oculusBoost(rig.progress);
   });
 
   return (
