@@ -12,6 +12,7 @@ import {
   EAST_DOOR,
   FORMAT_STELAE,
   gateIgnition,
+  gateLit,
   HALL,
   layoutClass,
   OBELISKS,
@@ -48,11 +49,27 @@ test("the camera reads a door before passing the previous one's ruins", () => {
   for (let i = 1; i < DOOR_Z.length; i++) expect(DOOR_Z[i] + DOOR.standoff).toBeLessThan(DOOR_Z[i - 1] - 1.5);
 });
 
-test("a door is lit where the camera stands to read it, and dark further back", () => {
-  for (const gz of DOOR_Z) {
-    expect(gateIgnition(gz, gz + DOOR.standoff)).toBeGreaterThan(0.9);
-    expect(gateIgnition(gz, gz + DOOR.standoff + 8)).toBe(0);
+test("a door's lamps are lit while the camera is still walking toward it, and dark further back", () => {
+  for (let i = 0; i < DOOR_Z.length; i++) {
+    const gz = DOOR_Z[i];
+    // Fully lit with metres to go, not only at the reading spot.
+    expect(gateIgnition(gz, gz + DOOR.standoff + 4)).toBeGreaterThan(0.99);
+    // Dark from the previous door's reading spot (or the corridor's mouth).
+    expect(gateIgnition(gz, (i ? DOOR_Z[i - 1] : gz + 15.5) + DOOR.standoff)).toBe(0);
   }
+});
+
+test("on the scroll, a door's lamps light about halfway along the walk from the previous door", () => {
+  const shots = [8, 9, 10, 11];
+  // Dark at the previous door; lit well before the camera arrives.
+  expect(gateLit(1, 8, shots)).toBe(false);
+  expect(gateLit(1, 8.4, shots)).toBe(false);
+  expect(gateLit(1, 8.5, shots)).toBe(true);
+  expect(gateLit(1, 9, shots)).toBe(true);
+  // The first door counts its walk from the corridor's mouth (the journey shot).
+  const first = SHOT.journey + 0.5 * (shots[0] - SHOT.journey);
+  expect(gateLit(0, first - 0.01, shots)).toBe(false);
+  expect(gateLit(0, first + 0.01, shots)).toBe(true);
 });
 
 /** A solid the camera must keep clear of: an XZ box from the ground to `height`. */

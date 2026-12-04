@@ -116,8 +116,23 @@ export const DOOR_Z = CORRIDOR_COLUMN_Z.slice(1).map((z, i) => (z + CORRIDOR_COL
  * `standoff`: metres before the door where the camera stands to read it.
  */
 export const DOOR = { halfW: 2.8, height: 9.4, slabDepth: 0.5, standoff: 6.5 } as const;
-/** The door's torches and plate light over the last few metres of the approach. */
-export const gateIgnition = (gateZ: number, cameraZ: number) => smooth(gateZ + DOOR.standoff + 6, gateZ + DOOR.standoff - 1, cameraZ);
+/**
+ * By camera position (used before the page reports its doors): a door's
+ * torches and plate light as the camera walks through the previous doorway,
+ * fully lit four metres short of the reading spot.
+ */
+export const gateIgnition = (gateZ: number, cameraZ: number) => smooth(gateZ + DOOR.standoff + 9, gateZ + DOOR.standoff + 4, cameraZ);
+/** Of the walk from the previous door (or the corridor's mouth) to door g, the share after which g's lamps light. */
+const LIGHT_AT = 0.5;
+/**
+ * By scroll: whether door g's lamps are lit at camera progress `target`,
+ * given each door's reading progress. They light halfway along the walk to
+ * it, as the previous door falls, so the visitor walks toward a lit door.
+ */
+export function gateLit(g: number, target: number, doorShots: readonly number[]): boolean {
+  const from = g > 0 ? doorShots[g - 1] : SHOT.journey;
+  return target >= from + LIGHT_AT * (doorShots[g] - from);
+}
 /** Height of the carved face's centre on a door slab. */
 export const DOOR_FACE_Y = 4.15;
 export const DOOR_FACE: Record<LayoutClass, Face> = {

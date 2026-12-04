@@ -8,7 +8,9 @@ import { GateProgress } from "./GateProgress";
  * Chapter 4: the corridor of six doors, one per milestone. Each door's slab
  * is carved with its milestone and crumbles to sand as the camera walks
  * through. This list is the slabs' copy: each item is also the camera's
- * waypoint before its door (data-gate) and holds it there while read.
+ * waypoint before its door (data-gate) and holds it there while read. Each
+ * item takes the same height, whatever its copy's length, so the doors come
+ * at an even pace.
  */
 export function Journey() {
   const c = site.journey;
@@ -29,7 +31,7 @@ export function Journey() {
               <span data-gate-fill className="absolute inset-0 origin-top bg-strong" />
             </span>
             {c.milestones.map((m, i) => (
-              <li key={m.title} data-gate data-hold="0.4" className="group relative pb-[70vh] pl-10 last:pb-[6vh] sm:pl-12">
+              <li key={m.title} data-gate data-hold="0.35" className="group relative min-h-[85vh] pl-10 last:min-h-0 last:pb-[6vh] sm:pl-12">
                 <span
                   aria-hidden
                   data-gate-mark

@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { merge } from "./geometry";
-import { BRAZIERS, CHAMBER, DOOR_Z as GATE_Z, gateIgnition, OCULUS, PILLARS, SHOT, smooth, TORCHES } from "./layout";
+import { BRAZIERS, CHAMBER, DOOR_Z as GATE_Z, gateIgnition, gateLit, OCULUS, PILLARS, SHOT, smooth, TORCHES } from "./layout";
 import { oculusBoost } from "./hall";
 import type { Materials } from "./materials";
 import { journey } from "@/lib/journey";
@@ -255,14 +255,14 @@ export function Torches({ materials: m, lights }: Props) {
 
     const lit = shared.g.getAttribute("aLit") as THREE.InstancedBufferAttribute;
     const cz = camera.position.z;
-    // A gate's lamps light when the scroll reaches its phase (journey.gateShots
-    // is where the page opens it), flaring up over a moment rather than being
-    // scrubbed by the scroll. Before the page reports its gates, fall back to
-    // the camera's position.
+    // A door's lamps light halfway along the walk to it, as the previous door
+    // falls (gateLit), flaring up over a moment rather than being scrubbed by
+    // the scroll. Before the page reports its doors, fall back to the
+    // camera's position.
     const synced = journey.gateShots.length === GATE_Z.length;
     const k = rig.still ? 1 : 1 - Math.exp(-7 * dt);
     GATE_Z.forEach((gz, g) => {
-      const want = synced ? (journey.target >= journey.gateShots[g] - 0.002 ? 1 : 0) : gateIgnition(gz, cz);
+      const want = synced ? (gateLit(g, journey.target, journey.gateShots) ? 1 : 0) : gateIgnition(gz, cz);
       if (want > 0.5 && ignite[g] < 0.05) litAt[g] = t;
       ignite[g] += (want - ignite[g]) * k;
       lit.setX(g * 2, ignite[g]);
