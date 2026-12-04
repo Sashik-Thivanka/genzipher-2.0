@@ -144,6 +144,19 @@ export function scrollForTarget(p: number, knots: Knot[]): number {
   return last.y;
 }
 
+type Size = { w: number; h: number };
+
+/**
+ * Whether a resize reflows the page's chapters so the visitor should be
+ * carried to where their progress now lies. On a touch screen a change of
+ * height alone is the browser's toolbar showing or hiding as the visitor
+ * scrolls: following it would pull them back.
+ */
+export function reflowsChapters(prev: Size, next: Size, touch: boolean): boolean {
+  if (prev.w !== next.w) return true;
+  return !touch && prev.h !== next.h;
+}
+
 type Listener = () => void;
 
 /** Mutable singleton read every frame; plain fields so the render loop never allocates. */

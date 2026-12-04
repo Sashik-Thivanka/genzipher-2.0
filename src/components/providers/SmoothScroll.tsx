@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { gsap, prefersReducedMotion, ScrollTrigger } from "@/lib/gsap";
-import { journey, measureJourney, scrollForTarget, updateJourney } from "@/lib/journey";
+import { journey, measureJourney, reflowsChapters, scrollForTarget, updateJourney } from "@/lib/journey";
 import { initStage, measureStage, updateStage } from "@/lib/stage";
 
 let lenis: Lenis | null = null;
@@ -62,10 +62,16 @@ export function SmoothScroll() {
     // the page has re-measured, scroll to where that progress now lies.
     let kept: number | null = null;
     let expire = 0;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    let size = { w: window.innerWidth, h: window.innerHeight };
     const onResize = () => {
+      const next = { w: window.innerWidth, h: window.innerHeight };
+      const reflows = reflowsChapters(size, next, touch);
+      size = next;
+      if (!reflows) return;
       kept ??= journey.target;
       window.clearTimeout(expire);
-      // Resizes ScrollTrigger ignores (a phone's toolbar) never refresh: forget them.
+      // A resize that never brings a refresh is forgotten.
       expire = window.setTimeout(() => (kept = null), 1500);
     };
     const restore = () => {
@@ -78,8 +84,7 @@ export function SmoothScroll() {
         // Lenis clamps to the page height it last measured; let it see the new one first.
         lenis.resize();
         lenis.scrollTo(y, { immediate: true, force: true });
-      }
-      else window.scrollTo(0, y);
+      } else window.scrollTo(0, y);
       updateJourney(y);
     };
     window.addEventListener("resize", onResize);

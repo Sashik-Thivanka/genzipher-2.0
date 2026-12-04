@@ -163,3 +163,14 @@ test("scrollForTarget inverts the scroll → progress curve, landing mid-hold on
   expect(scrollForTarget(-1, knots)).toBe(0);
   expect(scrollForTarget(9, knots)).toBe(2000);
 });
+
+test("a phone's toolbar showing or hiding is not a resize that should move the visitor", async () => {
+  const { reflowsChapters } = await import("./journey");
+  // Toolbar: same width, a little shorter or taller, on a touch screen.
+  expect(reflowsChapters({ w: 390, h: 844 }, { w: 390, h: 780 }, true)).toBe(false);
+  // Rotation, on a touch screen.
+  expect(reflowsChapters({ w: 390, h: 844 }, { w: 844, h: 390 }, true)).toBe(true);
+  // Desktop: any change, a height-only drag included.
+  expect(reflowsChapters({ w: 1440, h: 900 }, { w: 1440, h: 860 }, false)).toBe(true);
+  expect(reflowsChapters({ w: 1440, h: 900 }, { w: 1440, h: 900 }, false)).toBe(false);
+});
