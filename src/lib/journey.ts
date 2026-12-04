@@ -122,6 +122,28 @@ export function progressAlong(y: number, knots: Knot[]): number {
   return knots[knots.length - 1].p;
 }
 
+/**
+ * The scroll offset where the camera reaches progress `p` (the inverse of
+ * progressAlong). Where the curve holds at `p`, the middle of the hold.
+ */
+export function scrollForTarget(p: number, knots: Knot[]): number {
+  if (!knots.length) return 0;
+  if (p <= knots[0].p) return knots[0].y;
+  const last = knots[knots.length - 1];
+  if (p >= last.p) return last.y;
+  for (let i = 0; i < knots.length - 1; i++) {
+    const a = knots[i];
+    const b = knots[i + 1];
+    if (p < a.p || p > b.p) continue;
+    if (b.p === a.p) return (a.y + b.y) / 2;
+    // On a knot that opens a hold, prefer the hold's middle.
+    const next = knots[i + 2];
+    if (p === b.p && next && next.p === b.p) return (b.y + next.y) / 2;
+    return a.y + ((p - a.p) / (b.p - a.p)) * (b.y - a.y);
+  }
+  return last.y;
+}
+
 type Listener = () => void;
 
 /** Mutable singleton read every frame; plain fields so the render loop never allocates. */

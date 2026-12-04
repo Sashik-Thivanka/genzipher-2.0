@@ -147,3 +147,19 @@ test("overlapping waypoint holds shrink so every waypoint still holds, with trav
   const p = doors.map((d) => knots.filter((k) => k.p === d.p));
   for (let i = 1; i < p.length; i++) expect(p[i][0].y - p[i - 1][1].y).toBeGreaterThanOrEqual(345 * 0.4 - 1e-6);
 });
+
+test("scrollForTarget inverts the scroll → progress curve, landing mid-hold on a held stop", async () => {
+  const { scrollForTarget } = await import("./journey");
+  const knots = buildKnots(
+    [
+      { y: 0, hold: 0, p: 0 },
+      { y: 1000, hold: 200, p: 1 },
+      { y: 2000, hold: 0, p: 2 },
+    ],
+    [],
+  );
+  for (const p of [0, 0.3, 0.75, 1.4, 2]) expect(progressAlong(scrollForTarget(p, knots), knots)).toBeCloseTo(p, 6);
+  expect(scrollForTarget(1, knots)).toBeCloseTo(1000, 6);
+  expect(scrollForTarget(-1, knots)).toBe(0);
+  expect(scrollForTarget(9, knots)).toBe(2000);
+});

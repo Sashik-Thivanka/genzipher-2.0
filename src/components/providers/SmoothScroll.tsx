@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { gsap, prefersReducedMotion, ScrollTrigger } from "@/lib/gsap";
-import { journey, measureJourney, updateJourney } from "@/lib/journey";
+import { journey, measureJourney, scrollForTarget, updateJourney } from "@/lib/journey";
 import { initStage, measureStage, updateStage } from "@/lib/stage";
 
 let lenis: Lenis | null = null;
@@ -56,6 +56,34 @@ export function SmoothScroll() {
 
     ScrollTrigger.addEventListener("refresh", measureJourney);
     ScrollTrigger.addEventListener("refresh", measureStage);
+
+    // Resizing reflows the page, so the same scroll offset would land in another
+    // chapter: hold the camera's progress from the first resize event and, once
+    // the page has re-measured, scroll to where that progress now lies.
+    let kept: number | null = null;
+    let expire = 0;
+    const onResize = () => {
+      kept ??= journey.target;
+      window.clearTimeout(expire);
+      // Resizes ScrollTrigger ignores (a phone's toolbar) never refresh: forget them.
+      expire = window.setTimeout(() => (kept = null), 1500);
+    };
+    const restore = () => {
+      if (kept === null) return;
+      // Measure the new layout here rather than trust the order refresh listeners run in.
+      measureJourney();
+      const y = scrollForTarget(kept, journey.knots);
+      kept = null;
+      if (lenis) {
+        // Lenis clamps to the page height it last measured; let it see the new one first.
+        lenis.resize();
+        lenis.scrollTo(y, { immediate: true, force: true });
+      }
+      else window.scrollTo(0, y);
+      updateJourney(y);
+    };
+    window.addEventListener("resize", onResize);
+    ScrollTrigger.addEventListener("refresh", restore);
     measureJourney();
     initStage(motion);
     // Webfonts change section heights; re-measure once they're in.
@@ -66,6 +94,9 @@ export function SmoothScroll() {
       gsap.ticker.lagSmoothing(500, 33);
       ScrollTrigger.removeEventListener("refresh", measureJourney);
       ScrollTrigger.removeEventListener("refresh", measureStage);
+      ScrollTrigger.removeEventListener("refresh", restore);
+      window.removeEventListener("resize", onResize);
+      window.clearTimeout(expire);
       lenis?.destroy();
       lenis = null;
     };
