@@ -7,7 +7,7 @@ import { CarvedFace } from "./carve/CarvedFace";
 import type { Face } from "./carve/layout";
 import type { Carving } from "./carve/paint";
 import { SURFACES } from "./carve/surfaces";
-import { DOOR, DOOR_Z } from "./layout";
+import { DOOR, DOOR_Z, gateIgnition } from "./layout";
 import type { Materials } from "./materials";
 import { createSandMaterial, withTempleShading } from "./shaders";
 import { createCrumbleMaterial, crumbleAt, crumbleGeometry, heapScale, slabGeometry, withDissolve } from "./sand/crumble";
@@ -131,6 +131,8 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
               base={m.tabletPhoto.map.image as ImageBitmap}
               maxTexelsPerM={maxTexelsPerM}
               grainCount={still ? 0 : letterGrains}
+              // The carving glows with its lamps: dim while they are unlit, so it never shows through the copy ahead of it.
+              glowAt={(cz) => 0.15 + 0.85 * gateIgnition(d.z, cz)}
               onCarving={(c, f) => onCarving(i, c, f)}
               stone={d.stone}
             />

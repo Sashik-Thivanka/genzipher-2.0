@@ -17,14 +17,20 @@ export type Carving = {
   grains: Float32Array;
 };
 
-/** Pigment left in the letters: dark ochre for copy, gilt for emphasis and the next milestone. */
-const PIGMENT: Record<CarveStyle, { color: string; alpha: number }> = {
+/**
+ * Pigment left in the letters: dark ochre for copy, gilt for emphasis and the
+ * next milestone. Gilt on pale stone has little contrast of its own, so gilded
+ * letters keep a dark rim, the shadowed wall of the cut, round a bright fill.
+ */
+const PIGMENT: Record<CarveStyle, { color: string; alpha: number; rim?: string }> = {
   heading: { color: "#3e2410", alpha: 0.94 },
   body: { color: "#36210f", alpha: 0.92 },
-  bold: { color: "#8a5a14", alpha: 1 },
+  bold: { color: "#c3902c", alpha: 1, rim: "#3a1f0a" },
   label: { color: "#4a2e18", alpha: 0.9 },
-  next: { color: "#a86e12", alpha: 1 },
+  next: { color: "#c3902c", alpha: 1, rim: "#3a1f0a" },
 };
+/** A gilded letter's rim, as a share of its size. */
+const RIM = 0.07;
 /** The stone's own colour, under the photograph's grain. */
 const STONE = "#e2cda6";
 /** Metres of stone per tile of the photographed texture. */
@@ -79,13 +85,20 @@ export function* paintCarving(
   const W = Math.max(1, Math.round(face.w * k));
   const H = Math.max(1, Math.round(face.h * k));
 
-  const write = (ctx: CanvasRenderingContext2D, style: (s: CarveStyle) => string | null) => {
+  const write = (ctx: CanvasRenderingContext2D, style: (s: CarveStyle) => string | null, rim?: (s: CarveStyle) => string | null) => {
     ctx.textBaseline = "alphabetic";
+    ctx.lineJoin = "round";
     for (const r of layout.runs) {
       const fill = style(r.style);
       if (!fill) continue;
       ctx.font = fontCss(r.font, r.size * k);
       ctx.letterSpacing = `${r.tracking * k}px`;
+      const edge = rim?.(r.style);
+      if (edge) {
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = r.size * k * RIM;
+        ctx.strokeText(r.text, r.x * k, r.y * k);
+      }
       ctx.fillStyle = fill;
       ctx.fillText(r.text, r.x * k, r.y * k);
     }
@@ -128,7 +141,7 @@ export function* paintCarving(
     const p = PIGMENT[style];
     if (!layout.runs.some((r) => r.style === style)) continue;
     cc.globalAlpha = p.alpha;
-    write(cc, (s) => (s === style ? p.color : null));
+    write(cc, (s) => (s === style ? p.color : null), (s) => (s === style ? (p.rim ?? null) : null));
   }
   cc.globalAlpha = 1;
   yield;

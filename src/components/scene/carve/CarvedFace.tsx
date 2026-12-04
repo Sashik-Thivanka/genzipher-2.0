@@ -1,6 +1,6 @@
 "use client";
 
-import { type ThreeElements, useThree } from "@react-three/fiber";
+import { type ThreeElements, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type * as THREE from "three";
 import { useReducedMotion } from "@/lib/gsap";
@@ -25,6 +25,8 @@ type Props = {
   bumpScale?: number;
   /** Self-light from the carving's own colour, so the copy reads in moonlight and between torches. */
   glow?: number;
+  /** Scales the glow by the camera's z each frame (0 → 1): a door's carving glows only once its lamps are lit. */
+  glowAt?: (cameraZ: number) => number;
   /** Called with each new carving (null when it is taken down), e.g. to seed its sand. */
   onCarving?: (carving: Carving | null, face: Face) => void;
   /**
@@ -68,6 +70,7 @@ export function CarvedFace({
   grainCount = 0,
   bumpScale = 4,
   glow = 0.34,
+  glowAt,
   onCarving,
   stone,
   ...group
@@ -158,6 +161,9 @@ export function CarvedFace({
     material.emissiveIntensity = glow;
     material.needsUpdate = true;
   }, [carved, fresh, material, bumpScale, glow]);
+  useFrame(({ camera }) => {
+    if (glowAt) material.emissiveIntensity = glow * glowAt(camera.position.z);
+  });
 
   const [rx, ry, rz] = surface.rotation;
   return (

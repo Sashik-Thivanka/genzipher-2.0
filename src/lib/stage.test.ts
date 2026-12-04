@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SHOT } from "@/components/scene/layout";
-import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, restingEnter, restingExit, veilWeight } from "./stage";
+import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, restingEnter, restingExit, veilCover, veilWeight } from "./stage";
 
 const VH = 1000;
 
@@ -85,4 +85,19 @@ test("a block resting at the bottom edge of the first view is fully in on load",
   const top = VH * 0.97;
   expect(depthIn(top, VH, restingEnter(ENTER_LINE, top, VH))).toBe(1);
   expect(restingEnter(ENTER_LINE, 3000, VH)).toBe(ENTER_LINE);
+});
+
+test("copy carved into the stone needs no veil: only the page's own text on screen counts", () => {
+  const vh = 800;
+  // A chapter filling the view whose copy is almost all carved (a tablet), with a little page text above it.
+  const zones = [{ top: 0, height: 1600, kind: "right" as const }];
+  const carved = [{ top: 100, height: 700 }];
+  const sums = veilCover(zones, carved, 0, vh);
+  expect(sums.right).toBeCloseTo(100 / vh, 6);
+  // With no carving live, the whole chapter counts.
+  expect(veilCover(zones, [], 0, vh).right).toBe(1);
+  // Carved copy off screen takes nothing away.
+  expect(veilCover(zones, [{ top: 1200, height: 300 }], 0, vh).right).toBe(1);
+  // Never below nothing.
+  expect(veilCover(zones, [{ top: 0, height: 800 }, { top: 0, height: 800 }], 0, vh).right).toBe(0);
 });

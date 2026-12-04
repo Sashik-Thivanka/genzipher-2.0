@@ -111,9 +111,26 @@ const num = (v: string | undefined, fallback: number) => {
 };
 
 type Zone = { top: number; height: number; kind: VeilKind };
+type Span = { top: number; height: number };
+
+/**
+ * How much of the view each veil kind's text covers: every `data-veil`
+ * chapter on screen, less its copy that is carved into the stone right now
+ * (that copy is the stone itself, and a veil over it only dims it).
+ */
+export function veilCover(zones: Zone[], carved: Span[], scrollY: number, vh: number): Record<VeilKind, number> {
+  const sums: Record<VeilKind, number> = { left: 0, right: 0, center: 0, bottom: 0 };
+  for (const z of zones) {
+    let hole = 0;
+    for (const c of carved) if (c.top >= z.top && c.top < z.top + z.height) hole += coverage(c.top, c.height, scrollY, vh);
+    sums[z.kind] += Math.max(0, coverage(z.top, z.height, scrollY, vh) - hole);
+  }
+  return sums;
+}
 
 let blocks: Block[] = [];
 let zonesOnPage: Zone[] = [];
+let carvedOnPage: (Span & { el: HTMLElement })[] = [];
 let depthOn = false;
 let lastCamera = 0;
 const written = new Map<string, string>();
@@ -160,6 +177,10 @@ export function measureStage() {
   zonesOnPage = Array.from(document.querySelectorAll<HTMLElement>("[data-veil]")).map((el) => {
     const r = el.getBoundingClientRect();
     return { top: r.top + y, height: r.height, kind: (el.dataset.veil as VeilKind) ?? "center" };
+  });
+  carvedOnPage = Array.from(document.querySelectorAll<HTMLElement>("[data-carved]")).map((el) => {
+    const r = el.getBoundingClientRect();
+    return { el, top: r.top + y, height: r.height };
   });
   updateStage(y, lastCamera);
 }
@@ -209,8 +230,10 @@ export function updateStage(scrollY: number, cameraProgress: number) {
     }
   }
 
-  const sums: Record<VeilKind, number> = { left: 0, right: 0, center: 0, bottom: 0 };
-  for (const z of zonesOnPage) sums[z.kind] += coverage(z.top, z.height, scrollY, vh);
+  // Carved copy is live while the world shows it (see globals.css): motion allowed, scene ready, carvings on, legible here.
+  const html = document.documentElement;
+  const carving = depthOn && html.dataset.scene === "ready" && html.dataset.carving !== "off";
+  const sums = veilCover(zonesOnPage, carving ? carvedOnPage.filter((c) => c.el.dataset.legible !== "false") : [], scrollY, vh);
   let side = 0;
   for (const kind of VEIL_KINDS) {
     const w = veilWeight(sums[kind]);

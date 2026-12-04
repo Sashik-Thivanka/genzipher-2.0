@@ -80,7 +80,7 @@ export const SHOTS: readonly Shot[] = [
   { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1 }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
-  { p: [-2.8, 5.6, -178.8], t: [-3.4, 0.9, -187], fov: 52, back: 3, pTall: [0, 4.6, -181], tTall: [0, -0.4, -187] }, // partners: the tablets right of the copy (above it on phones)
+  { p: [-2.6, 5.9, -177.4], t: [-3.0, 0.9, -187], fov: 52, back: 3, pTall: [0, 4.6, -181], tTall: [0, -0.4, -187] }, // partners: the tablets right of the copy (above it on phones)
   { p: [0, 6, -192], t: [0, 15, -420], fov: 52, back: 2 }, // faq: on over the dunes
   { p: [0, 15, -198], t: [0, 34, -520], fov: 50, back: 2 }, // contact: sunrise over the pyramids
 ];

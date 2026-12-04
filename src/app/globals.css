@@ -196,7 +196,10 @@
     letter-spacing: -0.02em;
     line-height: 1.15;
     text-wrap: balance;
-    text-shadow: 0 0 0.6em rgb(var(--scene-glow) / var(--glow-a));
+    /* A tight dark underlay keeps the glyphs' edges over bright stone and sky; the scene's glow sits over it. */
+    text-shadow:
+      0 1px 3px rgb(14 9 6 / 0.45),
+      0 0 0.6em rgb(var(--scene-glow) / var(--glow-a));
   }
   /* The one accent word in a headline: Cabin Italic, a touch larger, in the text colour. */
   .accent {
@@ -312,6 +315,10 @@
    */
   /* Opacity falls faster than blur rises (squared), so a fading block never lingers as a smear. */
   [data-depth] {
+    /* Copy floats over the live scene, which turns bright at the pillars and at dawn: a soft dark halo keeps it legible (inherited; headings set their own). */
+    text-shadow:
+      0 1px 2px rgb(14 9 6 / 0.55),
+      0 0 1.1em rgb(14 9 6 / 0.4);
     opacity: calc(var(--d-in, 1) * var(--d-in, 1) * (1 - var(--d-out, 0)) * (1 - var(--d-out, 0)));
     transform: translate3d(0, calc((1 - var(--d-in, 1)) * 2rem - var(--d-out, 0) * 1.75rem), 0)
       scale(calc(0.96 + var(--d-in, 1) * 0.04 + var(--d-out, 0) * 0.045));

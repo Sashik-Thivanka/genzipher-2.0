@@ -18,7 +18,8 @@ export function Prizes() {
       {/* The anchor (centred when the camera arrives) is the heading with room above it, so the heading sits low, under the pillars' carvings. */}
       <div className="shell relative">
         <div data-chapter-anchor className="pt-[50vh]">
-          <SectionHeading id="prizes" index={6} title={c.heading} lead={c.subheading} align="center" />
+          {/* The lead sits over the pale central pillar: primary text, like the heading, holds there. */}
+          <SectionHeading id="prizes" index={6} title={c.heading} lead={<span className="text-primary">{c.subheading}</span>} align="center" />
         </div>
         <ol aria-label="Prizes" className="mx-auto mt-14 grid max-w-[52rem] gap-6 sm:grid-cols-[1fr_1.15fr_1fr] sm:items-end">
           {c.items.map((p) => (
