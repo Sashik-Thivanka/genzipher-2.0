@@ -1,10 +1,12 @@
 # GenZipher 2.0 landing page
 
-The landing page for GenZipher 2.0, the hackathon of the CSSL GenZ Chapter of UCSC. The page is one
-scroll-driven journey through the Egyptian underworld. A live 3D camera starts in the night desert, passes the
-temple pylon, walks a corridor of five gates (the timeline) and reaches the Hall of Ma'at (the prizes). It
-leaves through the east door at sunrise (the call to register). The page's text moves and is lit with the
-camera: blocks rise out of the haze, pass the camera as it walks on, and catch the scene's light.
+The landing page for GenZipher 2.0, the inter-university hackathon of the CSSL GenZ Chapter of UCSC. The page is
+one scroll-driven walk through an Egyptian temple. A live 3D camera starts in the night desert and passes two
+stone tablets on the avenue, which carry the About and CSSL GenZ copy. It stops at the pylon for the call to
+register, then walks a corridor of six sealed doors, one per milestone, and each door crumbles to sand as the
+visitor walks on. It reads the two rounds on stelae beside Anubis and reaches the prize chamber, where three
+pillars carry the prizes. It leaves through the east door at dawn onto broken partner tablets half sunk in the
+sand. The page's text moves and is lit with the camera, and much of it is carved into the stone itself.
 
 ## Run
 
@@ -19,21 +21,61 @@ bun run typecheck
 
 ## Editing content
 
-Copy, dates, prizes, sponsors and the team all live in [`src/content/site.ts`](src/content/site.ts). The comment
-at the top of that file says which facts still come from the first edition and need confirming for 2.0.
+Every word on the page lives in [`src/content/site.ts`](src/content/site.ts), copied verbatim from the content
+team's file (`docs/content/genzipher-2.0-website-content.md`). Change the copy there, never in a component; the
+carvings read the same file, so the stone and the page never disagree.
 
-- **Registration.** Set `registration.url` and `registration.status = "open"`. Every call to action switches
-  from "Follow for dates" to "Register your team", and the line beside it changes with it. Set
-  `registration.closesAt` to show a countdown in the hero; it says registration has closed once the time passes.
-- **Dates.** Set a phase's `date` to `"2026-12-20"`. It renders as "20 Dec 2026". While every date is `null`, one
-  line under the timeline says the dates are still to be announced.
-- **Provisional facts.** Prizes and the team carry `confirmed: false` while they are the first edition's. Set it
-  to `true` to drop the "provisional" note.
-- **Sponsors.** Add `{ name, url }` to a tier's `sponsors` list and lower its `openSlots`.
-- **Before you enter.** `finale.essentials` lists what a team needs at the moment it decides; a `null` value
-  renders as "To be announced".
+- **Registration.** `registration.state` is `"soon"`, `"open"` or `"closed"`. On 12 Dec 2026 at 10:00 set it to
+  `"open"` and set `registration.url` to the form: every action button then reads "Register Now". On 5 Jan 2027
+  at 20:00 set it to `"closed"`.
+- **Countdown.** `countdown.label` and `countdown.target` (ISO, with the `+05:30` Sri Lanka offset). When it runs
+  out, change both to the next row of the content file's countdown table.
+- **Delegate Pack.** On 23 Dec 2026 at 18:00 set `hero.delegatePack.live = true` and its `url`.
+- **Milestones.** `journey.milestones` holds the six milestones in order, each with `at` (ISO start, used to
+  pick the next milestone), the `when` line shown and carved verbatim, and its copy. Each milestone is one door
+  in the corridor; adding or removing one needs a door in `src/components/scene/layout.ts` as well.
+- **Prizes.** `prizes.items`, one per pillar: placement, title and prize line.
+- **Partners.** Add `{ name, url }` to a category's `partners` as each is revealed. A category with a `reveal`
+  line shows it until then; one with neither shows "To be revealed".
+- **Bold and gilt.** `**words**` in a paragraph are set bold on the page and carved in gilt in the stone.
+- **FAQ and contacts.** `faq.items` and `contact.people` (name, role, optional email and phone).
 - **New hieroglyphs.** The glyph font is subset to the signs the site uses. After adding a sign anywhere in
   `src/`, run `bun run fonts`.
+
+### Chapters
+
+| # | Chapter (`id`) | Where the camera is | What is carved |
+| --- | --- | --- | --- |
+| 0 | Home (`top`) | Night desert, the temple ahead | — |
+| 1 | About (`about`) | First avenue tablet, left | The About copy |
+| 2 | CSSL GenZ (`chapter`) | Second avenue tablet, right | The chapter copy |
+| 3 | Register (`call`) | Before the pylon | — (countdown and button on the page) |
+| 4 | Journey (`journey`) | The corridor of doors | Each milestone on its door |
+| 5 | Format (`format`) | Two stelae flanking Anubis | Initial round and final round |
+| 6 | Prizes (`prizes`) | The prize chamber | One prize per pillar |
+| 7 | Partners (`partners`) | Outside the east door at dawn | One category per broken tablet |
+| 8 | FAQ (`faq`) | Dawn | — |
+| 9 | Contact (`contact`) | Dawn | — |
+
+`?shot=N` opens the page at chapter N's shot.
+
+### Carved text
+
+Where a chapter's copy is carved (`src/components/scene/carve/`), the stone carries it and the page keeps an
+HTML copy (`CarvedCopy`, `data-carved="<surface id>"`). The HTML copy stays in the layout, in the accessibility
+tree and in search, and turns transparent only while the live world is on screen. It reads as normal text with
+reduced motion, without WebGL or the 3D world, and when the carving fonts fail (`data-carving="off"`).
+
+- `carve/surfaces.ts` lists every carved face: where it stands, which way it faces, its size per layout class
+  (wide, phone, short landscape) and the copy on it. Geometry components place their stone from it.
+- `carve/legibility.test.ts` projects every face from the camera spot where it is read and fails if the carved
+  x-height falls under 7 px at any of the eight review viewports. Only on a landscape phone (844×390) may the
+  faces in its `SHORT_FALLBACK` list fall short. Wherever a carving is too small to read at runtime, `CarvedFace`
+  marks its copy `data-legible="false"` and the HTML copy shows on a dark backdrop over the bare stone.
+- Doors crumble as the visitor walks on (`scene/sand/crumble.ts`): the slab erodes from the edge, and its grains
+  peel off toward the camera, swirl and spread over the floor. A door starts going as soon as the camera leaves
+  its reading spot and is gone 1 m short of the doorway. The prize pillars drop a light trickle of grains the
+  same way.
 
 ## Design system
 
@@ -45,7 +87,7 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 
 - **Type.** Cagliostro for display, headings, numbers and the header and footer wordmark; Cabin for body, labels
   and the accent word (`.label` is the Overline style, `.label-micro` the Label/Micro style); Geist Mono for code
-  only. The 3D gate plates use Cagliostro too.
+  only. The carvings use the same two faces.
 - **Warm earth palette.** Umber canvas, cream text, bronze and sand in support.
 - **Gold is intent and honour.** It marks the one action that matters on a view, the active nav link's dot, the
   current gate, the current chapter on the rail, the first-place prize and focus rings.
@@ -62,7 +104,7 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   up to 64px (a step smaller on screens under 820px tall). The prizes stand as a podium on wide screens: first
   place in the middle, wider and taller. The footer ends on the wordmark at the page's width, in outline, cut by
   its edge; it rises over the chapter rail.
-- **Line art.** Chapters open with the fraction counter (01 / 06). SVG assets downloaded from the file (the mark and
+- **Line art.** Chapters open with the fraction counter (this chapter / all chapters). SVG assets downloaded from the file (the mark and
   the trophies) are in `public/brand/`.
 - **The logo.** The hero's chiselled bronze "GENZIPHER 2.0" is in `public/brand/` as AVIF (WebP fallback) at 480,
   800, 1200 and 1600 px wide, served through `<picture>` with `srcset` and `sizes`: 27 KB on a desktop screen,
@@ -88,47 +130,47 @@ ScrollTrigger · Lenis · bun.
 
 The camera technique follows [Kage](https://github.com/MengTo/kage): a spline through composed shots, a scroll
 position mapped to section centres, and a frame-time resolution governor. Kage has no reuse licence, so no code
-or art is taken from it. The temple, pyramids, sphinxes, textures and reliefs are all generated in code at
-runtime. The page downloads no models or photos; its only images are the hero's bronze logo and the design
-system's mark and three prize trophies, all in `public/brand/`.
+or art is taken from it. The temple, pyramids, sphinxes, statues and reliefs are all generated in code at
+runtime, and the page downloads no models. Four photographed material sets from Poly Haven (CC0; see
+[`public/textures/LICENSE.md`](public/textures/LICENSE.md)) give the sand, the sandstone, the statues' granite and
+the carved tablets their grain. Each set is a colour map and a height map in AVIF, at 2048 px for the high tier
+(1.6 MB for all four) and 1024 px for the low tier (0.43 MB); `scripts/textures.ts` encodes them. The painted
+courses, reliefs and carvings are drawn over them on canvases at runtime. The other images are the hero's bronze
+logo and the design system's mark and prize trophies, in `public/brand/`.
 
 ### Performance
 
-Measured on the production build (`next start`) in headless Chromium on an Intel UHD (Tiger Lake) integrated GPU,
-2026-11-25. Medians of five runs; phone runs emulate 390×844 at 3× density.
+Measured 2026-12-04 on the production build (`next start`) in headless Chromium on an Intel UHD (Tiger Lake)
+integrated GPU, on a machine with 3.5 GB of RAM. The phone runs emulate 390×844 at 3× density.
 
-The tables below predate the 2026-11-26 change that moved the text with the camera and removed the Stats
-chapter; they have not been re-measured since. As of 2026-12-02 (design system v0.4, the gradient veil,
-sculpted sphinxes and Anubis), the JavaScript a phone loads before the 3D world is 201 KB gzipped, inside the
-300 KB phone budget, and the 3D world's chunk is 272 KB gzipped (each response gzipped at level 6). The longest
-main-thread task while the world loads is about 230 ms on the high tier and 170 ms on the low tier, against
-200 ms and 150 ms before the statues were sculpted (desktop Chromium, production build). The hero's logo image
-(27–71 KB, see The logo above) is now its largest paint, at about 1 s on a local production server. Other timings
-have not been re-measured.
-
-| Payload (whole site, 16 requests) | Raw | gzip | brotli |
-| --- | --- | --- | --- |
-| Before the 3D world (HTML, CSS, JS, 4 fonts, icon) | 870 KB | 309 KB | 275 KB |
-| 3D world (three.js + scene, loaded after first paint) | 975 KB | 260 KB | 214 KB |
-| **Total** | **1.85 MB** | **570 KB** | **489 KB** |
-
-| Load | Desktop, high tier | Phone, low tier |
+| Transferred (whole page, as served) | Desktop, high tier (1440×900) | Phone, low tier (390×844) |
 | --- | --- | --- |
-| First contentful paint | 0.48 s | 0.50 s |
-| Largest contentful paint | 1.15 s | 1.09 s |
-| Layout shift (CLS) | 0 | 0 |
-| 3D world on screen | 3.7 s | 3.9 s |
-| Longest main-thread task | 175 ms | 135 ms |
-| Total blocking time (all after first paint) | 0.5 s | 0.17 s |
+| HTML | 29 KB | 29 KB |
+| JavaScript (all of it, the 3D world included) | 497 KB | 497 KB |
+| Fonts and CSS | 124 KB | 33 KB |
+| Texture photos (AVIF) | 1.67 MB | 0.44 MB |
+| **Total** | **2.26 MB** | **0.97 MB** |
 
-Scrolling the whole page: about 48 fps on the high tier and 52 fps on the low tier at 1440×900 (median frame
-16.7 ms; clean runs, the test machine has 3.5 GB of RAM and some runs stall on swap). A frame costs 15–47 draw
-calls.
+| Run | Desktop, high tier | Phone, low tier |
+| --- | --- | --- |
+| Scrolling the whole page, median frame | 16.7 ms (60 fps) | 16.7 ms (60 fps) |
+| Scrolling, 90th percentile frame | 50 ms | 16.7 ms |
+| Longest main-thread task while the world loads | 0.2–4.6 s | 0.4–1.0 s |
+
+The longest task falls between the last part of the world mounting and its first frame, while the preloader is
+still up. On this machine it varies tenfold between runs and the profile is mostly garbage collection; quartering
+the crumble grains did not change it measurably. The budget is 250 ms: re-measure on a real phone before launch.
+Payload and frame times were steady across runs. First paint, largest paint and layout shift were last measured
+before the 2.0 content (0.5 s, about 1.1 s and 0 on both tiers) and have not been re-measured.
 
 How it stays light:
 
-- There are no model or image downloads. Every texture is painted on a canvas at runtime, a few stages per
-  frame. Shaders compile in parallel, textures upload one per frame and the scene mounts one part per frame.
+- There are no model downloads, and the only photos are the four texture sets above, at a size picked by tier.
+  The rest of every texture is painted on a canvas at runtime, a few stages per frame. Shaders compile in
+  parallel, textures upload one per frame and the scene mounts one part per frame.
+- The preloader (`src/components/layout/Preloader.tsx`) is a cartouche spelling GENZIPHER in hieroglyphs. Each
+  sign turns into its letter as a load step finishes (fonts, photos, carvings, statues, first frame), and the
+  cartouche crumbles away once all are done, or after 6 s, whichever comes first. Without JS it never shows.
 - There is no post-processing. Torches share a small pool of point lights (two on the low tier, three on the
   high). A light goes to the lit lamps nearest and ahead of the camera, a gate that has just caught fire first, and
   it stays with its lamp until it has faded out, so light always comes from a lamp. High-tier shadows come from
@@ -136,13 +178,18 @@ How it stays light:
 - The visitor's lamp is a light that exists only in the stone shaders. Inside the temple, it sits just in front
   of the surface under the pointer, or under the centre of the view on touch screens. It casts no shadow and needs
   no extra three.js light.
-- In the corridor, each timeline gate is also a camera waypoint. Gate N's lamps ignite, with a short flare, at
-  the scroll position where phase N opens on the page (both read `journey.gateShots`), and the corridor has no other
-  light. That phase's details leave as the camera walks through the gate; the path and its lit markers stay as the
-  trail of gates passed.
+- In the corridor, each milestone's door is a camera waypoint where the camera holds while the visitor reads it.
+  Door N's lamps ignite, with a short flare, at the scroll position where milestone N opens on the page (both
+  read `journey.gateShots`), and the corridor has no other light. When holds would overlap, `fitHolds` shrinks
+  them so the camera still travels between doors.
+- The camera looks along a spline through each shot's heading (yaw unwrapped the short way, and pitch), so
+  between two shots it turns only by the angle between them, never back and forth. Resizing the window keeps the
+  camera's progress and scrolls to where it now lies, so the visitor stays in their chapter.
+- Outdoors, moving the pointer over the dunes (or dragging a finger across them) kicks up a puff of sand that the
+  wind carries off.
 - The camera path has three pass-through points no chapter stops at: the pylon, the hall entrance and the line-up
-  on the east door. In the Hall of Ma'at the light falls through the oculus onto Anubis, recumbent as a
-  jackal on his gilded shrine chest; the prizes and the patrons chapters frame him, and a test keeps the camera
+  on the east door. In the hall the light falls through the oculus onto Anubis, recumbent as a
+  jackal on his gilded shrine chest; the format chapter's stelae flank him, and a test keeps the camera
   path clear of him. A chapter whose
   section carries extra room for the camera names its framed block with `data-chapter-anchor`, so its shot lands
   on its text.
@@ -176,6 +223,8 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
 - The share image (`src/app/opengraph-image.jpg`, copied to `twitter-image.jpg`) is a 1200×630 frame of the hero.
   Re-capture it if the hero changes. Outside Vercel, set `SITE_URL` so its link is absolute.
 - `?quality=high|low|off` forces a tier.
+- `bun scripts/review-shots.ts <url>` captures every chapter at eight viewports (`--chapters 1,4` for some);
+  `--resize` resizes the window live on each chapter.
 - In development, `window.__gzRenderer` exposes the WebGL renderer for draw-call and memory stats.
 
 ## Credits
