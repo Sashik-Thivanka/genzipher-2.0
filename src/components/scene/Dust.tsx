@@ -7,6 +7,7 @@ import { rng } from "@/lib/random";
 import { ATMO } from "./air";
 import { rig } from "./rig";
 import { oculusBoost } from "./balance";
+import { WIND } from "./gust";
 
 const BOX = new THREE.Vector3(56, 18, 56);
 
@@ -78,7 +79,7 @@ export function Dust({ count, dpr }: { count: number; dpr: number }) {
         uTime: { value: 0 },
         uCamera: { value: new THREE.Vector3() },
         uBox: { value: BOX },
-        uWind: { value: new THREE.Vector3(1.6, 0.05, 0.4) },
+        uWind: { value: new THREE.Vector3(...WIND) },
         uSize: { value: 26 * dpr },
         uColor: { value: NIGHT_SAND.clone() },
         uOpacity: { value: 0.5 },
@@ -103,7 +104,7 @@ export function Dust({ count, dpr }: { count: number; dpr: number }) {
     (u.uCamera.value as THREE.Vector3).copy(camera.position);
     // Wind outside; still air in the temple.
     const calm = rig.inside;
-    (u.uWind.value as THREE.Vector3).set(1.6 * (1 - calm) + 0.08, 0.05 + 0.1 * calm, 0.4 * (1 - calm));
+    (u.uWind.value as THREE.Vector3).set(WIND[0] * (1 - calm) + 0.08, WIND[1] + 0.1 * calm, WIND[2] * (1 - calm));
     (u.uColor.value as THREE.Color).copy(NIGHT_SAND).lerp(EMBER, calm).lerp(DAWN_SAND, rig.dawn);
     // Motes thicken in the oculus light while the balance moves.
     u.uOpacity.value = (0.42 + calm * 0.35) * (1 + (oculusBoost(rig.progress) - 1) * calm);

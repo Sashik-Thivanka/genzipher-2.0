@@ -19,6 +19,7 @@ import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
 import { buildStatues, disposeStatues, type Statues } from "./statues";
 import { Pillars } from "./Pillars";
+import { SandGust } from "./SandGust";
 import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { Tablets } from "./Tablets";
@@ -130,7 +131,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // everything is in place.
   const [built, setBuilt] = useState(0);
   // One per entry in `parts` below.
-  const PARTS = 13;
+  const PARTS = 14;
   useEffect(() => {
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
@@ -153,6 +154,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     <Beams key="beams" />,
     <VisitorLamp key="lamp" />,
     still ? null : <Dust key="dust" count={quality.particles} dpr={dpr} />,
+    still ? null : <SandGust key="gust" dpr={dpr} />,
   ];
   return (
     <>
