@@ -37,7 +37,8 @@ carvings read the same file, so the stone and the page never disagree.
 - **Prizes.** `prizes.items`, one per pillar: placement, title and prize line.
 - **Partners.** Add `{ name, url }` to a category's `partners` as each is revealed. A category with a `reveal`
   line shows it until then; one with neither shows "To be revealed".
-- **Bold and gilt.** `**words**` in a paragraph are set bold on the page and carved in gilt in the stone.
+- **Bold and gilt.** `**words**` in a paragraph are set bold on the page and carved in gilt in the stone, a
+  bright gold fill inside a dark rim so it reads on the pale stone.
 - **FAQ and contacts.** `faq.items` and `contact.people` (name, role, optional email and phone).
 - **New hieroglyphs.** The glyph font is subset to the signs the site uses. After adding a sign anywhere in
   `src/`, run `bun run fonts`.
@@ -72,10 +73,12 @@ reduced motion, without WebGL or the 3D world, and when the carving fonts fail (
   x-height falls under 7 px at any of the eight review viewports. Only on a landscape phone (844×390) may the
   faces in its `SHORT_FALLBACK` list fall short. Wherever a carving is too small to read at runtime, `CarvedFace`
   marks its copy `data-legible="false"` and the HTML copy shows on a dark backdrop over the bare stone.
-- Doors crumble as the visitor walks on (`scene/sand/crumble.ts`): the slab erodes from the edge, and its grains
-  peel off toward the camera, swirl and spread over the floor. A door starts going as soon as the camera leaves
-  its reading spot and is gone 1 m short of the doorway. The prize pillars drop a light trickle of grains the
-  same way.
+- Doors crumble as the visitor walks on (`scene/sand/crumble.ts`). The carving, then the slab, erodes top down
+  along one frayed front, and the stone just ahead of it loosens into paler sand. The slab's shader and the
+  grains share that front (`erodeAt`), so each grain leaves the moment its stone erodes. Grains peel toward the
+  camera, lift, and swirl in a curl-noise flow, then fade as they land, where a heap grows. A door starts going as
+  soon as the camera leaves its reading spot and is gone 1 m short of the doorway. A door's carving glows with
+  its lamps. Separators (`|`) are dropped where a carved line breaks beside them.
 
 ## Design system
 
@@ -96,7 +99,8 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   `src/content/site.ts`.
 - **The veil.** Text sits on one fixed gradient veil (`src/components/layout/StageVeil.tsx`) tinted with the
   scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
-  stage weights each side by how much of that chapter is on screen. Phones get one even veil. A haze under the
+  stage weights each side by how much of that chapter's page text is on screen; copy carved into the stone
+  doesn't count, since a veil over it would only dim the carving. Phones get one even veil. A haze under the
   header replaces a header bar. Prize and team cards add their own dark tint.
 - **Layout.** The hero sets the tagline as an overline above the bronze logo, the offer as one line, and who it is
   for and who runs it as two labelled facts, straight on the night scene with no veil or glow, and a cue under the
@@ -170,7 +174,10 @@ How it stays light:
   parallel, textures upload one per frame and the scene mounts one part per frame.
 - The preloader (`src/components/layout/Preloader.tsx`) is a cartouche spelling GENZIPHER in hieroglyphs. Each
   sign turns into its letter as a load step finishes (fonts, photos, carvings, statues, first frame), and the
-  cartouche crumbles away once all are done, or after 6 s, whichever comes first. Without JS it never shows.
+  cartouche crumbles away once all are done, or after 12 s, whichever comes first. The world starts loading at
+  once beneath it, and a world ready in time appears without a fade, so the crumble reveals the live scene.
+  Each glyph is set by its measured ink (`src/lib/ink.ts`): signs are centred and as tall as the capitals, never
+  wider than their cell. Without JS it never shows.
 - There is no post-processing. Torches share a small pool of point lights (two on the low tier, three on the
   high). A light goes to the lit lamps nearest and ahead of the camera, a gate that has just caught fire first, and
   it stays with its lamp until it has faded out, so light always comes from a lamp. High-tier shadows come from
@@ -179,14 +186,13 @@ How it stays light:
   of the surface under the pointer, or under the centre of the view on touch screens. It casts no shadow and needs
   no extra three.js light.
 - In the corridor, each milestone's door is a camera waypoint where the camera holds while the visitor reads it.
-  Door N's lamps ignite, with a short flare, at the scroll position where milestone N opens on the page (both
-  read `journey.gateShots`), and the corridor has no other light. When holds would overlap, `fitHolds` shrinks
-  them so the camera still travels between doors.
+  Every milestone takes the same 85vh of scroll, whatever its copy's length, so the doors come at an even pace.
+  Door N's lamps ignite, with a short flare, halfway along the walk from door N−1 (`gateLit`), as that door
+  falls, and the corridor has no other light. When holds would overlap, `fitHolds` shrinks them so the camera
+  still travels between doors.
 - The camera looks along a spline through each shot's heading (yaw unwrapped the short way, and pitch), so
   between two shots it turns only by the angle between them, never back and forth. Resizing the window keeps the
   camera's progress and scrolls to where it now lies, so the visitor stays in their chapter.
-- Outdoors, moving the pointer over the dunes (or dragging a finger across them) kicks up a puff of sand that the
-  wind carries off.
 - The camera path has three pass-through points no chapter stops at: the pylon, the hall entrance and the line-up
   on the east door. In the hall the light falls through the oculus onto Anubis, recumbent as a
   jackal on his gilded shrine chest; the format chapter's stelae flank him, and a test keeps the camera
