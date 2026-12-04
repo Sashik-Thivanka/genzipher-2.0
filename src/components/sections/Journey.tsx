@@ -16,17 +16,20 @@ export function Journey() {
     <Chapter id="journey" index={4} veil="left" className="py-[18vh]">
       <div className="shell relative grid grid-cols-12 gap-x-6">
         <div className="col-span-12 lg:col-span-7 xl:col-span-6">
-          <p data-depth className="label text-secondary">
-            {c.preTitle}
-          </p>
-          <SectionHeading id="journey" index={4} title={c.heading} lead={c.subtext} className="mt-4" />
+          {/* The chapter's shot frames its heading at the corridor's mouth; the doors are waypoints after it. */}
+          <div data-chapter-anchor>
+            <p data-depth className="label text-secondary">
+              {c.preTitle}
+            </p>
+            <SectionHeading id="journey" index={4} title={c.heading} lead={c.subtext} className="mt-4" />
+          </div>
 
           <ol data-gates className="relative mt-[60vh]">
             <span aria-hidden data-gate-mark className="absolute top-3 bottom-[8vh] left-[7px] w-[2px] bg-line">
               <span data-gate-fill className="absolute inset-0 origin-top bg-strong" />
             </span>
             {c.milestones.map((m, i) => (
-              <li key={m.title} data-gate data-hold="0.6" className="group relative pb-[22vh] pl-10 last:pb-[6vh] sm:pl-12">
+              <li key={m.title} data-gate data-hold="0.4" className="group relative pb-[70vh] pl-10 last:pb-[6vh] sm:pl-12">
                 <span
                   aria-hidden
                   data-gate-mark

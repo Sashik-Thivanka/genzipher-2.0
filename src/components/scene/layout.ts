@@ -68,7 +68,7 @@ export const SHOTS: readonly Shot[] = [
   { p: [2.55, 2.9, -15.65], t: [8.6, 2.9, -18], fov: 50, back: -2.4 }, // chapter: square to the second stela
   { p: [0, 4.6, -12], t: [0, 11, -40], fov: 50, back: 7 }, // call: the pylon between its colossi
   { p: [0, 4.2, -30], t: [0, 5, -60], fov: 52, back: 4 }, // pylon: through the gate
-  { p: [0, 3.8, -44], t: [0, 4.6, -80], fov: 54, back: 0 }, // journey: the corridor's mouth, the first door ahead
+  { p: [0, 3.8, -36], t: [0, 4.6, -80], fov: 54, back: 0 }, // journey: the corridor's mouth, the first door well ahead (its heading reads over it)
   { p: [0, 4.4, -111], t: [0, 5, -134.5], fov: 56, back: 0 }, // hall entrance, Anubis ahead under the oculus
   { p: [-3.75, 3.2, -115.18], t: [-8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 1: square to the left stela
   { p: [0, 5.2, -117.5], t: [0, 4.6, -134.5], fov: 52, back: 2 }, // anubis: the balance before him

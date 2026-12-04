@@ -133,3 +133,17 @@ describe("buildKnots and progressAlong", () => {
     }
   });
 });
+
+test("overlapping waypoint holds shrink so every waypoint still holds, with travel between them", () => {
+  // Holds of 540 px on stops 345 px apart: as laid out, each would swallow the next one's start.
+  const doors = [0, 1, 2].map((i) => ({ y: 1000 + i * 345, hold: 540, p: 6 + i * 0.3, group: "doors" }));
+  const knots = buildKnots([{ y: 0, hold: 0, p: 0 }], doors);
+  for (const d of doors) {
+    const at = knots.filter((k) => k.p === d.p);
+    expect(at).toHaveLength(2);
+    expect(at[1].y - at[0].y).toBeGreaterThan(0);
+  }
+  // Between one door's hold and the next there is still scroll to travel on.
+  const p = doors.map((d) => knots.filter((k) => k.p === d.p));
+  for (let i = 1; i < p.length; i++) expect(p[i][0].y - p[i - 1][1].y).toBeGreaterThanOrEqual(345 * 0.4 - 1e-6);
+});

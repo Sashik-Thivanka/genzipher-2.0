@@ -71,7 +71,7 @@ export function buildKnots(chapters: readonly Stop[], waypoints: readonly Stop[]
     ranges.set(key, r ? [Math.min(r[0], w.p), Math.max(r[1], w.p)] : [w.p, w.p]);
   }
   const inside = (p: number) => [...ranges.values()].some(([lo, hi]) => p > lo && p < hi);
-  const kept = [...chapters.filter((c, i) => i === 0 || !inside(c.p)), ...waypoints];
+  const kept = [...chapters.filter((c, i) => i === 0 || !inside(c.p)), ...fitHolds(waypoints)];
   const knots = kept
     .flatMap((s): Knot[] => (s.hold > 0 ? [{ y: s.y - s.hold / 2, p: s.p }, { y: s.y + s.hold / 2, p: s.p }] : [{ y: s.y, p: s.p }]))
     .sort((a, b) => a.y - b.y);
@@ -80,6 +80,32 @@ export function buildKnots(chapters: readonly Stop[], waypoints: readonly Stop[]
     const prev = out[out.length - 1];
     if (prev && (k.y <= prev.y || k.p < prev.p)) continue;
     out.push(k);
+  }
+  return out;
+}
+
+/** Of the scroll between two neighbouring waypoints, the share always left for travelling. */
+const MIN_TRAVEL = 0.4;
+
+/**
+ * Neighbouring waypoints whose holds would overlap (a short block on a short
+ * screen) keep their holds, shrunk in proportion, so each still holds and
+ * the camera still has MIN_TRAVEL of the gap to move between them.
+ */
+function fitHolds(waypoints: readonly Stop[]): Stop[] {
+  const out = [...waypoints].sort((a, b) => a.y - b.y).map((w) => ({ ...w }));
+  for (let i = 1; i < out.length; i++) {
+    const a = out[i - 1];
+    const b = out[i];
+    const gap = b.y - a.y;
+    const room = gap * (1 - MIN_TRAVEL);
+    const want = (a.hold + b.hold) / 2;
+    if (want > room && want > 0) {
+      const k = room / want;
+      // Shrinking b can't undo a's fit with its own predecessor; a only gets smaller.
+      a.hold *= k;
+      b.hold *= k;
+    }
   }
   return out;
 }

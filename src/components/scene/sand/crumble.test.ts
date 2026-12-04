@@ -12,8 +12,16 @@ test("crumble is a pure function of camera z", () => {
   expect(crumbleAt(z, z + 3)).toBe(a);
 });
 
-test("the reading position is untouched", () => {
-  for (const z of DOOR_Z) expect(crumbleAt(z, z + DOOR.standoff - 0.5)).toBe(0);
+test("the door is whole at its reading spot, and starts to go as soon as the camera moves on", () => {
+  for (const z of DOOR_Z) {
+    expect(crumbleAt(z, z + DOOR.standoff + 0.5)).toBe(0);
+    expect(crumbleAt(z, z + DOOR.standoff)).toBe(0);
+    expect(crumbleAt(z, z + DOOR.standoff - 0.3)).toBeGreaterThan(0.01);
+    // Gone before the camera reaches the doorway.
+    expect(crumbleAt(z, z + 1)).toBe(1);
+    // Spread over most of the walk, so it reads as a collapse, not a blink.
+    expect(crumbleAt(z, z + 2)).toBeLessThan(0.98);
+  }
 });
 
 test("top grains leave first, all within [0, 0.6]", () => {
@@ -22,6 +30,18 @@ test("top grains leave first, all within [0, 0.6]", () => {
     expect(grainDelay(v, j)).toBeGreaterThanOrEqual(0);
     expect(grainDelay(v, j)).toBeLessThanOrEqual(0.6);
   }
+});
+
+test("grains peel off toward the visitor before they fall", () => {
+  const s: Vec3 = [0.3, 4, 0];
+  const early = grainPosition(s, 0.7, 0.1, 0);
+  expect(early[2]).toBeGreaterThan(0.02);
+  expect(early[1]).toBeGreaterThan(3.9);
+});
+
+test("grains spread over the floor rather than stacking where they land", () => {
+  const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map((seed) => grainPosition([0, 4, 0], seed, 1, 0)[0]);
+  expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.8);
 });
 
 test("grains start on the face and end on the floor, never below it", () => {

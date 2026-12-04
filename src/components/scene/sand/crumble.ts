@@ -15,21 +15,29 @@ import { DOOR, DOOR_FACE_Y, type Face, smooth, type Vec3 } from "../layout";
  * +Z toward the visitor, the floor DOOR_FACE_Y below.
  */
 
-/** 0 sealed → 1 gone, as the camera walks from just inside its reading spot to the doorway. */
-export const crumbleAt = (doorZ: number, cameraZ: number) => smooth(doorZ + DOOR.standoff - 0.6, doorZ + 1.5, cameraZ);
+/** 0 sealed → 1 gone: it starts the moment the camera leaves its reading spot, and is done a metre short of the doorway. */
+export const crumbleAt = (doorZ: number, cameraZ: number) => {
+  // A gentle ease-out: under way at the first step off the spot, yet spread over the whole walk.
+  const x = Math.min(1, Math.max(0, (doorZ + DOOR.standoff - cameraZ) / (DOOR.standoff - 1)));
+  return x >= 1 ? 1 : x * (1.4 - 0.4 * x);
+};
 
 /** When a grain leaves, by its height on the slab (v: 0 top … 1 bottom) and a jitter in [0, 1]. */
 export const grainDelay = (v: number, jitter: number) => 0.6 * (0.9 * Math.min(1, Math.max(0, v)) + 0.1 * Math.min(1, Math.max(0, jitter)));
 
 /**
- * Where a grain is at its own progress t (0 on the face → 1 on the floor).
- * Mirrors the vertex shader below.
+ * Where a grain is at its own progress t (0 on the face → 1 on the floor):
+ * it peels off toward the visitor (fast, then slowing), falls under gravity
+ * with a little swirl, and fans out sideways so the sand spreads over the
+ * floor instead of stacking where it lands. Mirrors the vertex shader below.
  */
 export function grainPosition(start: Vec3, seed: number, t: number, floorY: number): Vec3 {
+  const peel = 1 - (1 - t) * (1 - t);
   const fall = t * t;
-  const drift = (seed - 0.5) * 0.9 * t;
-  const forward = (0.3 + fract(seed * 7.13) * 1.4) * t;
-  return [start[0] + drift, start[1] + (floorY - start[1]) * fall, start[2] + forward];
+  const swirl = 0.12 * Math.sin(t * 9.42 + seed * 40) * t;
+  const spread = (seed - 0.5) * 1.6 * t + swirl;
+  const forward = (0.3 + fract(seed * 7.13) * 1.4) * peel;
+  return [start[0] + spread, start[1] + (floorY - start[1]) * fall, start[2] + forward];
 }
 const fract = (v: number) => v - Math.floor(v);
 
@@ -116,6 +124,7 @@ const vertex = /* glsl */ `
   ${LAMP_UNIFORMS_GLSL}
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vKind;
   ${DELAY_GLSL}
   float gzFract(float v) { return v - floor(v); }
   void main() {
@@ -131,20 +140,38 @@ const vertex = /* glsl */ `
       s.z = 0.05;
       vAlpha = uTrickle;
     }
+    // Peel toward the visitor, fall with a swirl, fan out over the floor (grainPosition, in TS).
+    float peel = 1.0 - (1.0 - g) * (1.0 - g);
     float fall = g * g;
+    float swirl = 0.12 * sin(g * 9.42 + seed * 40.0) * g;
     vec3 p = vec3(
-      s.x + (seed - 0.5) * 0.9 * g,
+      s.x + (seed - 0.5) * 1.6 * g + swirl,
       s.y + (uFloorY - s.y) * fall,
-      s.z + (0.3 + gzFract(seed * 7.13) * 1.4) * g
+      s.z + (0.3 + gzFract(seed * 7.13) * 1.4) * peel
     );
+    // Some slab grains are crumbs (heavier, larger), and some the dust that billows up where the sand lands.
+    float slab = step(0.5, aSeed.y);
+    float crumb = slab * step(0.97, gzFract(seed * 29.3));
+    float dust = slab * (1.0 - crumb) * step(0.9, gzFract(seed * 17.1)) * step(0.001, uT);
+    if (dust > 0.5) {
+      float rise = smoothstep(0.0, 1.0, g);
+      p = vec3(
+        s.x * (1.0 + 0.5 * rise),
+        uFloorY + 0.05 + rise * (0.4 + 1.2 * gzFract(seed * 5.3)),
+        0.25 + (0.4 + gzFract(seed * 7.13) * 1.6) * rise
+      );
+      vAlpha *= 0.22 * sin(3.14159 * g);
+    }
+    vKind = dust;
     vec4 world = modelMatrix * vec4(p, 1.0);
     vec4 mv = viewMatrix * world;
     float dist = -mv.z;
     float lamp = pow(clamp(1.0 - length(gzLampPos - world.xyz) / gzLampRange, 0.0, 1.0), 2.0);
-    vColor = uColor * (0.55 + 0.45 * gzFract(seed * 5.9)) * uLight + uColor * gzLampColor * lamp * 0.5;
+    vColor = (uColor * (0.55 + 0.45 * gzFract(seed * 5.9)) * uLight + uColor * gzLampColor * lamp * 0.5) * (1.0 - 0.25 * crumb);
     // Fade grains that blow up against the lens.
     vAlpha *= smoothstep(0.9, 2.2, dist);
-    gl_PointSize = vAlpha > 0.0 ? uSize * (0.6 + 0.8 * gzFract(seed * 3.3)) / max(dist, 0.4) : 0.0;
+    float size = uSize * (0.6 + 0.8 * gzFract(seed * 3.3)) * (1.0 + 2.2 * crumb + 7.0 * dust);
+    gl_PointSize = vAlpha > 0.0 ? size / max(dist, 0.4) : 0.0;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -152,10 +179,13 @@ const vertex = /* glsl */ `
 const fragment = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vKind;
   void main() {
     float r = length(gl_PointCoord - 0.5);
     if (vAlpha <= 0.0 || r > 0.5) discard;
-    gl_FragColor = vec4(vColor * (1.0 - 0.5 * r), vAlpha);
+    // Grains are hard little discs; dust is a soft puff.
+    float a = vKind > 0.5 ? vAlpha * pow(1.0 - 2.0 * r, 2.0) : vAlpha;
+    gl_FragColor = vec4(vColor * (1.0 - 0.5 * r * (1.0 - vKind)), a);
     #include <colorspace_fragment>
   }
 `;
@@ -221,12 +251,14 @@ export function withDissolve<T extends THREE.Material>(mat: T, u: { uT: { value:
         // A ragged, eroding front: two octaves of smooth noise, so it frays rather than steps.
         float gzN = 0.6 * gzValueNoise(vGzWorld.xy * 7.0) + 0.4 * gzValueNoise(vGzWorld.xy * 29.0 + 3.1);
         float gzGone = gzDelay((uDissolveTop - vGzWorld.y) / uDissolveHeight + (gzN - 0.5) * 0.18, gzN, uDissolveKind) - uT;
-        if (gzGone < 0.0) discard;`,
+        // Just behind the front the stone frays into grains: cells of grain size drop out at random.
+        float gzFray = gzNoiseHash(floor(vGzWorld.xy * 160.0) + floor(vGzWorld.z * 160.0));
+        if (gzGone < 0.03 * gzFray) discard;`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        diffuseColor.rgb *= mix(0.35, 1.0, smoothstep(0.0, 0.02, gzGone));`,
+        diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.035, gzGone));`,
       );
   };
   mat.customProgramCacheKey = () => `${prevKey()}:dissolve`;
