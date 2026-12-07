@@ -210,12 +210,17 @@ it is centred too.
 six doors, two round stelae and three pillars), the reading pose is computed from the face.
 - The camera stands on the face's normal through its centre, square to it.
 - The usable frame is the viewport below the 64 px header, minus the rail on wide screens.
-- The camera stands as far back as it can while the inscription (the face minus its pad) still reaches the
-  7 px minimum, and no closer than the point where the inscription fills 94% of the usable frame on its
-  limiting side.
-- Where it can, the whole stone stays in frame. On portrait phones the dense stelae (About, CSSL GenZ, both
-  rounds) fill the width with their inscription, and the stone's outline runs past the screen's sides evenly.
-- Pillars include their trophy in frame.
+- Three distances bound it: `dStone`, where the stone's framed region (the stela's outline; a door's face plus
+  0.4 m; a pillar's face up to its trophy's top) fits the usable frame with a 3% margin; `dInscription`, where
+  the inscription (the face minus its pad) fits with a 3% margin; and `dTarget`, where body text reaches a
+  comfortable 9 px x-height.
+- The camera stands at `max(dInscription, min(dStone, dTarget))`. The whole stone stays in frame when its text
+  is at least 9 px there. Otherwise the camera moves in until the text reaches 9 px or the inscription fills
+  the frame, whichever comes first. The 7 px minimum is what the test enforces.
+- So on portrait phones the dense stelae (About, CSSL GenZ, both rounds) fill the width with their inscription,
+  and the stone's outline runs past the screen's sides evenly.
+- The camera stays square to the face, shifted along the face's own up and right axes so the face's centre
+  lands at the centre of the usable frame (below the header, left of the rail).
 
 This replaces hand-tuned `back` values on reading shots. On tall screens the face's `tall` size class and the
 wider lens are kept. Estimates with the test's stand-in font put the densest face (Round 2) at about 7.1 px on
