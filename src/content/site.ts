@@ -80,12 +80,14 @@ export const site = {
   },
 
   nav: [
+    // In the order the walk meets them.
     { label: "Home", href: "#top" },
     { label: "About", href: "#about" },
-    { label: "Format", href: "#format" },
-    { label: "Journey", href: "#journey" },
-    { label: "Prizes", href: "#prizes" },
     { label: "Register", href: "#call" },
+    { label: "Journey", href: "#journey" },
+    { label: "Format", href: "#format" },
+    { label: "Prizes", href: "#prizes" },
+    { label: "Partners", href: "#partners" },
     { label: "FAQ", href: "#faq" },
     { label: "Contact", href: "#contact" },
   ] satisfies readonly { label: string; href: `#${ChapterId}` }[],

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { activeChapter, buildKnots, computeAnchors, heightWatch, progressAlong, progressFor, scrollForProgress } from "./journey";
+import { activeAt, buildKnots, chapterStarts, computeAnchors, doorCounter, heightWatch, progressAlong, progressFor, scrollForProgress } from "./journey";
 
 const VIEWPORT = 800;
 
@@ -56,15 +56,6 @@ describe("progressFor", () => {
 
   test("handles a page too short to have chapters", () => {
     expect(progressFor(100, [0])).toBe(0);
-  });
-});
-
-describe("activeChapter", () => {
-  test("rounds to the nearest shot within range", () => {
-    expect(activeChapter(1.49, 4)).toBe(1);
-    expect(activeChapter(1.5, 4)).toBe(2);
-    expect(activeChapter(7, 4)).toBe(3);
-    expect(activeChapter(-1, 4)).toBe(0);
   });
 });
 
@@ -214,4 +205,29 @@ describe("heightWatch", () => {
     m.run();
     expect(measured).toBe(1);
   });
+});
+
+test("a chapter stays active through its waypoints", () => {
+  const starts = chapterStarts([0, 1000, 3000], [0, 2400, 3000]);
+  expect(starts).toEqual([0, 500, 2700]);
+  expect(activeAt(0, starts)).toBe(0);
+  expect(activeAt(499, starts)).toBe(0);
+  expect(activeAt(500, starts)).toBe(1);
+  // Past its anchor, but still among its waypoints (the doors, the pillars): still that chapter.
+  expect(activeAt(2500, starts)).toBe(1);
+  expect(activeAt(2800, starts)).toBe(2);
+  expect(activeAt(99999, starts)).toBe(2);
+});
+
+test("the door counter names the door whose hold is nearest, while the corridor is on screen", () => {
+  const doors = [1000, 1800, 2600, 3400, 4200, 5000];
+  expect(doorCounter(1000, doors, 800)).toBe(1);
+  expect(doorCounter(1390, doors, 800)).toBe(1);
+  expect(doorCounter(1410, doors, 800)).toBe(2);
+  expect(doorCounter(2600, doors, 800)).toBe(3);
+  expect(doorCounter(5300, doors, 800)).toBe(6);
+  // Half a screen before the first door and after the last, the corridor is off screen.
+  expect(doorCounter(599, doors, 800)).toBeNull();
+  expect(doorCounter(5401, doors, 800)).toBeNull();
+  expect(doorCounter(3000, [], 800)).toBeNull();
 });

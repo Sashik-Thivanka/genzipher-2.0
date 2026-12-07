@@ -37,9 +37,34 @@ export function progressFor(y: number, anchors: number[]): number {
   return anchors.length - 1;
 }
 
-/** The chapter whose shot is closest to the current progress. */
-export const activeChapter = (progress: number, count: number) =>
-  clamp(Math.round(progress), 0, Math.max(0, count - 1));
+/**
+ * Where each chapter becomes the active one (for the rail and the header): halfway from the previous
+ * chapter's last stop to this chapter's anchor. A chapter's last stop is its anchor, or the end of its
+ * last waypoint's hold (the corridor's doors, the prize pillars), so it stays active while it is read.
+ */
+export function chapterStarts(anchors: number[], lastStops: number[]): number[] {
+  const starts: number[] = [];
+  anchors.forEach((a, i) => starts.push(i === 0 ? 0 : Math.max(starts[i - 1], (lastStops[i - 1] + a) / 2)));
+  return starts;
+}
+
+/**
+ * The door counter on phones: the number (1-based) of the door whose hold is nearest scroll offset `y`,
+ * given each door's hold centre; null more than half a screen (`vh`) before the first or after the last.
+ */
+export function doorCounter(y: number, doors: number[], vh: number): number | null {
+  if (!doors.length || y < doors[0] - vh / 2 || y > doors[doors.length - 1] + vh / 2) return null;
+  let best = 0;
+  for (let i = 1; i < doors.length; i++) if (Math.abs(y - doors[i]) < Math.abs(y - doors[best])) best = i;
+  return best + 1;
+}
+
+/** The chapter active at scroll offset `y`: the last whose start it has reached. */
+export function activeAt(y: number, starts: number[]): number {
+  let active = 0;
+  for (let i = 1; i < starts.length; i++) if (y >= starts[i]) active = i;
+  return active;
+}
 
 /**
  * Where a timeline gate "opens": its item's top crosses this fraction of the
@@ -173,6 +198,10 @@ export const journey = {
   chapterShots: CHAPTER_SHOTS,
   count: 1,
   active: 0,
+  /** Scroll offset where each chapter becomes active (chapterStarts). */
+  starts: [0] as number[],
+  /** Scroll offset at the middle of each corridor door's hold. */
+  doors: [] as number[],
 };
 
 const listeners = new Set<Listener>();
@@ -226,6 +255,15 @@ export function measureJourney() {
     return p === undefined ? [] : [waypoint(el, p, el.closest<HTMLElement>("[data-chapter]")?.id ?? "named")];
   });
   journey.knots = buildKnots(chapterStops, [...doors, ...named]);
+  // Each chapter's last stop: its anchor, or the end of its last waypoint's hold (the doors belong to the journey).
+  const lastStops = [...journey.anchors];
+  const chapterOf = (group: string | undefined) => sections.findIndex((el) => el.id === (group === "doors" ? "journey" : group));
+  for (const w of [...doors, ...named]) {
+    const i = chapterOf(w.group);
+    if (i >= 0) lastStops[i] = Math.max(lastStops[i], w.y + w.hold / 2);
+  }
+  journey.starts = chapterStarts(journey.anchors, lastStops);
+  journey.doors = doors.map((d) => d.y);
   updateJourney(scrollY);
 }
 
@@ -262,7 +300,7 @@ export function setGateShots(progress: number[]) {
 export function updateJourney(scrollY: number) {
   journey.target = progressAlong(scrollY, journey.knots);
   // The rail and header follow chapters, not the camera's finer waypoints.
-  const active = activeChapter(progressFor(scrollY, journey.anchors), journey.count);
+  const active = activeAt(scrollY, journey.starts);
   if (active !== journey.active) {
     journey.active = active;
     listeners.forEach((l) => l());

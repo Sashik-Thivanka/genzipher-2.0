@@ -148,7 +148,15 @@ const probe = () =>
         return r.bottom > 0 && r.top < innerHeight;
       })
       .map((el) => `${el.dataset.carved}:${el.dataset.legible ?? "-"}`);
-    return { veil, carved };
+    // Wayfinding: the header's and the rail's current chapter, and the phone's door counter if showing.
+    const text = (sel: string) => document.querySelector(sel)?.textContent?.trim().replace(/\s+/g, " ") ?? null;
+    const counter = Array.from(document.querySelectorAll<HTMLElement>("p[aria-hidden]")).find((p) => /^Door \d/.test(p.textContent ?? ""));
+    const way = {
+      header: text('header [aria-current="true"]'),
+      rail: text('nav[aria-label="Journey"] [aria-current="step"]'),
+      door: counter && getComputedStyle(counter).opacity !== "0" && getComputedStyle(counter).display !== "none" ? counter.textContent : null,
+    };
+    return { veil, carved, way };
   });
 const seen: Record<string, Awaited<ReturnType<typeof probe>>> = {};
 

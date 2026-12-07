@@ -49,7 +49,9 @@ test("no bracketed placeholders reach the page", () => {
 
 test("nav and chapters agree", () => {
   for (const n of site.nav) expect(chapters.some((c) => `#${c.id}` === n.href)).toBe(true);
-  expect(site.nav.map((n) => n.label)).toEqual(["Home", "About", "Format", "Journey", "Prizes", "Register", "FAQ", "Contact"]);
+  // In the order the walk meets them, Partners included.
+  expect(site.nav.map((n) => n.label)).toEqual(["Home", "About", "Register", "Journey", "Format", "Prizes", "Partners", "FAQ", "Contact"]);
+  expect(site.nav.map((n) => n.href)).toEqual(["#top", "#about", "#call", "#journey", "#format", "#prizes", "#partners", "#faq", "#contact"]);
   expect(site.faq.items).toHaveLength(5);
   expect(site.format.rounds[0].criteria).toHaveLength(3);
   expect(site.format.rounds[1].criteria).toHaveLength(5);

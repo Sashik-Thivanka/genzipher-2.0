@@ -2,6 +2,7 @@ import { site } from "@/content/site";
 import { CarvedCopy } from "@/components/ui/CarvedCopy";
 import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { DoorCounter } from "./DoorCounter";
 import { GateProgress } from "./GateProgress";
 
 /**
@@ -53,6 +54,7 @@ export function Journey() {
         </div>
       </div>
       <GateProgress />
+      <DoorCounter />
     </Chapter>
   );
 }
