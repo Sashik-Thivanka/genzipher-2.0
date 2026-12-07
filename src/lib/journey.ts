@@ -229,6 +229,29 @@ export function measureJourney() {
   updateJourney(scrollY);
 }
 
+/**
+ * Watch the page's height: when it changes (an FAQ answer opens, copy reflows), call `measure` once
+ * the change settles, so the camera's stops stay where the page puts them. Feed it each height seen;
+ * the first is the one already measured. `schedule` runs a callback later and returns its cancel.
+ */
+export function heightWatch(measure: () => void, schedule: (fn: () => void) => () => void) {
+  let last: number | null = null;
+  let cancel: (() => void) | null = null;
+  return (height: number) => {
+    if (last === null) {
+      last = height;
+      return;
+    }
+    if (Math.abs(height - last) < 1) return;
+    last = height;
+    cancel?.();
+    cancel = schedule(() => {
+      cancel = null;
+      measure();
+    });
+  };
+}
+
 /** The 3D scene registers where its camera meets each gate; the page re-measures. */
 export function setGateShots(progress: number[]) {
   journey.gateShots = progress;

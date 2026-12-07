@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { gsap, prefersReducedMotion, ScrollTrigger } from "@/lib/gsap";
-import { journey, measureJourney, reflowsChapters, scrollForTarget, updateJourney } from "@/lib/journey";
+import { heightWatch, journey, measureJourney, reflowsChapters, scrollForTarget, updateJourney } from "@/lib/journey";
 import { initStage, measureStage, updateStage } from "@/lib/stage";
 
 let lenis: Lenis | null = null;
@@ -93,6 +93,16 @@ export function SmoothScroll() {
     initStage(motion);
     // Webfonts change section heights; re-measure once they're in.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    // So does anything else that changes the page's height without a resize: re-measure once it settles.
+    const seen = heightWatch(
+      () => ScrollTrigger.refresh(),
+      (fn) => {
+        const t = window.setTimeout(fn, 200);
+        return () => window.clearTimeout(t);
+      },
+    );
+    const heights = new ResizeObserver(() => seen(document.documentElement.scrollHeight));
+    heights.observe(document.body);
 
     return () => {
       gsap.ticker.remove(tick);
@@ -101,6 +111,7 @@ export function SmoothScroll() {
       ScrollTrigger.removeEventListener("refresh", measureStage);
       ScrollTrigger.removeEventListener("refresh", restore);
       window.removeEventListener("resize", onResize);
+      heights.disconnect();
       window.clearTimeout(expire);
       lenis?.destroy();
       lenis = null;

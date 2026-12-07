@@ -483,6 +483,10 @@
   transition: opacity 240ms linear !important;
 }
 
+:root {
+  --carved-backdrop: rgb(12 9 8 / 0.78);
+}
+
 /*
  * Carved copy: text the 3D world carves into stone (tablets, doors, pillars).
  * Once its carving is on the stone and legible (data-legible="true", set by
@@ -500,8 +504,8 @@
   }
   /* Until its carving lands (it builds after the reveal, nearest stop first) the copy reads on a backdrop over the bare stone. */
   html[data-scene="ready"] [data-carved]:not([data-legible="true"]) {
-    background: rgb(12 9 8 / 0.78);
-    padding: 1rem 1.25rem;
+    background: var(--carved-backdrop);
+    box-shadow: 0 0 0 1rem var(--carved-backdrop);
     border-radius: 0.5rem;
   }
 }
@@ -520,11 +524,15 @@ html[data-carving="off"] [data-carved] {
   }
 }
 
-/* A carving too small to read at this viewport (see CarvedFace): show its copy, on a dark backdrop over the bare stone. */
+/*
+ * A carving too small to read at this viewport (see CarvedFace): show its copy, on a dark backdrop over
+ * the bare stone. The backdrop reaches past the copy as a spread shadow, never as padding: the copy's
+ * box stays as measured, or every camera stop after it would be out of step with the page.
+ */
 html[data-scene="ready"] [data-carved][data-legible="false"] {
   opacity: 1;
-  background: rgb(12 9 8 / 0.78);
-  padding: 1rem 1.25rem;
+  background: var(--carved-backdrop);
+  box-shadow: 0 0 0 1rem var(--carved-backdrop);
   border-radius: 0.5rem;
 }
 /* A door's carving is centred on its slab, so the copy standing in for it is too. */

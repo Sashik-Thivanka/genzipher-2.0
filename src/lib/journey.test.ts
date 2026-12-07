@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { activeChapter, buildKnots, computeAnchors, progressAlong, progressFor, scrollForProgress } from "./journey";
+import { activeChapter, buildKnots, computeAnchors, heightWatch, progressAlong, progressFor, scrollForProgress } from "./journey";
 
 const VIEWPORT = 800;
 
@@ -173,4 +173,45 @@ test("a phone's toolbar showing or hiding is not a resize that should move the v
   // Desktop: any change, a height-only drag included.
   expect(reflowsChapters({ w: 1440, h: 900 }, { w: 1440, h: 860 }, false)).toBe(true);
   expect(reflowsChapters({ w: 1440, h: 900 }, { w: 1440, h: 900 }, false)).toBe(false);
+});
+
+describe("heightWatch", () => {
+  /** A scheduler the test runs by hand. */
+  function manual() {
+    const queue: (() => void)[] = [];
+    let cancelled = 0;
+    return {
+      schedule: (fn: () => void) => {
+        queue.push(fn);
+        const i = queue.length - 1;
+        return () => {
+          queue[i] = () => {};
+          cancelled++;
+        };
+      },
+      run: () => queue.splice(0).forEach((f) => f()),
+      get cancelled() {
+        return cancelled;
+      },
+    };
+  }
+
+  test("a change in the page's height re-measures once it settles; the same height does nothing", () => {
+    const m = manual();
+    let measured = 0;
+    const seen = heightWatch(() => measured++, m.schedule);
+    seen(1000); // the first height is the one already measured
+    m.run();
+    expect(measured).toBe(0);
+    seen(1200);
+    seen(1260); // still growing: one re-measure, after the last change
+    m.run();
+    expect(measured).toBe(1);
+    seen(1260);
+    m.run();
+    expect(measured).toBe(1);
+    seen(1259.6); // sub-pixel jitter
+    m.run();
+    expect(measured).toBe(1);
+  });
 });

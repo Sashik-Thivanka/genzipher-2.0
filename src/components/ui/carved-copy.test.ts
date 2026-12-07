@@ -39,3 +39,14 @@ test("a door's copy standing in for its carving is centred, as the carving is", 
   }
   expect(readFileSync("src/components/sections/Journey.tsx", "utf8")).toMatch(/<p data-measure className="[^"]*max-w-\[32rem\]/);
 });
+
+test("carved copy keeps its place in the layout whatever its state: the camera's stops are measured from it", () => {
+  // Rules that apply to carved copy only in some states (scene ready, legible or not) may not change
+  // its box: no padding, margin, border width, or size. The journey measures once; a box that grows
+  // when the copy falls back to the page would leave every later stop where the page no longer is.
+  const LAYOUT = /(^|[;{\s])(padding|margin(?!-inline)|border(-width)?|width|height|max-width|display|font-size|line-height)\s*:/;
+  for (const [, selector, body] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (!selector.includes("[data-carved]") || !/data-(scene|legible|carving)/.test(selector)) continue;
+    expect({ selector: selector.trim(), layout: LAYOUT.test(body) }).toEqual({ selector: selector.trim(), layout: false });
+  }
+});
