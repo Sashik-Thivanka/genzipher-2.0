@@ -1,10 +1,13 @@
 "use client";
 
 import { type ThreeElements, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type * as THREE from "three";
+import { DataTexture, NoColorSpace, SRGBColorSpace } from "three";
 import { useReducedMotion } from "@/lib/gsap";
-import { staged } from "../materials";
+import { BehindContext } from "../Behind";
+import { staged } from "../staged";
+import { uploadTextures } from "../upload";
 import { layoutClass } from "../layout";
 import { pathPose } from "../path";
 import { loadTextureFonts } from "../textures";
@@ -34,7 +37,10 @@ type Props = {
    * material group 0 is the carved panel (UVs over [0,1]²), the rest wear
    * `material`. Without it the carving is a bare plane.
    */
-  stone?: { build: (face: Face) => THREE.BufferGeometry; material: THREE.Material };
+  stone?: {
+    build: (face: Face) => THREE.BufferGeometry;
+    material: THREE.Material;
+  };
 } & Omit<ThreeElements["group"], "ref">;
 
 let measure: Measure | null = null;
@@ -47,6 +53,18 @@ const dispose = (c: Carving) => {
   c.color.dispose();
   c.height.dispose();
 };
+
+const placeholders: Partial<Record<"white" | "flat", THREE.Texture>> = {};
+/** A one-pixel texture standing in for a map not painted yet: white colour, or a flat height. */
+function placeholder(kind: "white" | "flat") {
+  return (placeholders[kind] ??= (() => {
+    const v = kind === "white" ? 255 : 128;
+    const tex = new DataTexture(new Uint8Array([v, v, v, 255]), 1, 1);
+    tex.colorSpace = kind === "white" ? SRGBColorSpace : NoColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  })());
+}
 
 /** Mark the DOM copy readable (shown over the veil) when the stone cannot be read at this viewport. */
 function markLegible(id: string, legible: boolean | null) {
@@ -76,10 +94,16 @@ export function CarvedFace({
   ...group
 }: Props) {
   const size = useThree((s) => s.size);
+  const gl = useThree((s) => s.gl);
+  const queue = useContext(BehindContext);
   const dpr = useThree((s) => s.viewport.dpr);
   const cls = layoutClass(size.width / size.height);
   const material = useMemo(() => createMaterial(), [createMaterial]);
-  const [carved, setCarved] = useState<{ carving: Carving; face: Face; layout: CarvedLayout } | null>(null);
+  const [carved, setCarved] = useState<{
+    carving: Carving;
+    face: Face;
+    layout: CarvedLayout;
+  } | null>(null);
   // The stone follows the layout class at once; its panel shows bare stone until the carving is painted.
   const face = surface.faces[cls];
   const build = stone?.build;
@@ -93,38 +117,47 @@ export function CarvedFace({
     onCarvingRef.current = onCarving;
   });
 
-  // Lay out and paint for this layout class.
+  // Lay out and paint for this layout class: a job in the world's build queue, nearest stop first.
   useEffect(() => {
     let alive = true;
+    const paint = async () => {
+      if (!(await loadTextureFonts())) {
+        document.documentElement.dataset.carving = "off";
+        return;
+      }
+      if (!alive) return;
+      const face = surface.faces[cls];
+      measure ??= canvasMeasure();
+      const layout = layoutCarving(surface.blocks(), face, measure, surface.opts);
+      // Enough texels that letters are never minified at the reading shot, within the tier's ceiling.
+      const { w, h, dpr: ratio } = viewport.current;
+      const pose = pathPose(surface.read(), w / h);
+      const perM = xHeightPx(surface, 1, pose, h).px;
+      const texelsPerM = Math.min(maxTexelsPerM, Math.max(64, perM * Math.min(ratio, 1.5) * 1.1));
+      const carving = await staged(paintCarving(layout, face, texelsPerM, base, grainCount));
+      // Upload before it shows, within the frame budget, so the swap never stalls a frame.
+      if (!alive || !(await uploadTextures(gl, [carving.color, carving.height], () => !alive))) return dispose(carving);
+      if (current.current) dispose(current.current);
+      current.current = carving;
+      setCarved({ carving, face, layout });
+      onCarvingRef.current?.(carving, face);
+    };
     const timer = setTimeout(
-      async () => {
-        if (!(await loadTextureFonts())) {
-          document.documentElement.dataset.carving = "off";
-          return;
-        }
-        if (!alive) return;
-        const face = surface.faces[cls];
-        measure ??= canvasMeasure();
-        const layout = layoutCarving(surface.blocks(), face, measure, surface.opts);
-        // Enough texels that letters are never minified at the reading shot, within the tier's ceiling.
-        const { w, h, dpr: ratio } = viewport.current;
-        const pose = pathPose(surface.read(), w / h);
-        const perM = xHeightPx(surface, 1, pose, h).px;
-        const texelsPerM = Math.min(maxTexelsPerM, Math.max(64, perM * Math.min(ratio, 1.5) * 1.1));
-        const carving = await staged(paintCarving(layout, face, texelsPerM, base, grainCount));
-        if (!alive) return dispose(carving);
-        if (current.current) dispose(current.current);
-        current.current = carving;
-        setCarved({ carving, face, layout });
-        onCarvingRef.current?.(carving, face);
-      },
+      () =>
+        queue
+          ? queue.add({
+              key: `carving:${surface.id}`,
+              at: surface.read(),
+              run: paint,
+            })
+          : void paint(),
       current.current ? DEBOUNCE_MS : 0,
     );
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [cls, surface, base, grainCount, maxTexelsPerM]);
+  }, [cls, surface, base, grainCount, maxTexelsPerM, gl, queue]);
 
   useEffect(
     () => () => {
@@ -151,12 +184,14 @@ export function CarvedFace({
   useEffect(() => {
     markLegible(surface.id, fresh ? true : carved && !legible ? false : null);
   }, [carved, fresh, legible, surface.id]);
+  // Bare stone wears one-pixel stand-ins rather than no maps, so the shader is the same before and
+  // after the carving lands and nothing recompiles when it does.
   useEffect(() => {
-    material.map = fresh ? carved.carving.color : null;
-    material.bumpMap = fresh ? carved.carving.height : null;
+    material.map = fresh ? carved.carving.color : placeholder("white");
+    material.bumpMap = fresh ? carved.carving.height : placeholder("flat");
     material.bumpScale = bumpScale;
     material.color.set(fresh ? "#ffffff" : BARE);
-    material.emissiveMap = fresh ? carved.carving.color : null;
+    material.emissiveMap = fresh ? carved.carving.color : placeholder("white");
     material.emissive.set(fresh ? "#ffffff" : "#000000");
     material.emissiveIntensity = glow;
     material.needsUpdate = true;

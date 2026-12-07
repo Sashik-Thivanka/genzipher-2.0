@@ -1,11 +1,11 @@
 /**
  * What the page is still waiting for before the preloader lets go: the
- * fonts, the photographs, the painted stone, the sculpted statues and the
- * first live frame. Each counts the same; the preloader decodes its
+ * fonts, the photographs, the painted stone, the sculpted sphinx and the
+ * opening view's first live frame (the rest of the world builds after). Each counts the same; the preloader decodes its
  * cartouche one sign per share.
  */
-export type LoadStep = "fonts" | "images" | "carvings" | "statues" | "frame";
-export const LOAD_STEPS: readonly LoadStep[] = ["fonts", "images", "carvings", "statues", "frame"];
+export type LoadStep = "fonts" | "images" | "textures" | "statues" | "frame";
+export const LOAD_STEPS: readonly LoadStep[] = ["fonts", "images", "textures", "statues", "frame"];
 /**
  * The preloader never covers the hero for longer than this after navigation
  * starts. Only a safety net: a slow phone should still go from the preloader

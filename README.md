@@ -170,10 +170,18 @@ before the 2.0 content (0.5 s, about 1.1 s and 0 on both tiers) and have not bee
 How it stays light:
 
 - There are no model downloads, and the only photos are the four texture sets above, at a size picked by tier.
-  The rest of every texture is painted on a canvas at runtime, a few stages per frame. Shaders compile in
-  parallel, textures upload one per frame and the scene mounts one part per frame.
+  The rest of every texture is painted on a canvas at runtime, as many stages per frame as a time budget allows
+  (40 ms under the preloader, 8 ms after). The 3D chunk and the photos are requested as soon as the page's
+  scripts run, with the tier guessed from the device's hints.
+- Hero first: under the preloader only the opening view is built (sky, desert and sphinxes, temple, avenue
+  stelae as bare stone, torches, dust); shaders compile in parallel and textures upload within the budget, and
+  the preloader lets go on its first frame. Everything else (the avenue carvings, doors, hall, Anubis, prize
+  chamber, broken tablets) builds after, one item at a time, the stop nearest the visitor first
+  (`src/components/scene/queue.ts`); each part mounts hidden and shows only once its shaders are compiled and its
+  textures uploaded. Until a stop's carving lands, its page copy shows instead.
 - The preloader (`src/components/layout/Preloader.tsx`) is a cartouche spelling GENZIPHER in hieroglyphs. Each
-  sign turns into its letter as a load step finishes (fonts, photos, carvings, statues, first frame). While a
+  sign turns into its letter as a load step finishes (fonts, photos, painted textures, the sphinx, the opening
+  view's first frame). While a
   step takes long, a sign still turns every 1.2 s (never the last), so the wait never looks stuck. The cartouche
   crumbles away once all are done, or after 20 s as a safety net, whichever comes first. The world starts
   loading at once beneath it, and a world ready in time appears without a fade, so the crumble reveals the live
@@ -236,7 +244,7 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
 - `bun scripts/review-walk.ts <url> --size 390x844 --quality low --mobile [--cpu 4] [--no-shots] [--only door]`
   walks every stop (chapters, doors, rounds, pillars) in one browser and writes a screenshot per stop and
   `report.json`: the load timeline, the `gz:*` performance marks, long tasks and transfer sizes, all timed from
-  the first request. `--cpu 4` slows the CPU fourfold, standing in for a mid-range phone.
+  the HTML's first byte. `--cpu 4` slows the CPU fourfold, standing in for a mid-range phone.
 - `bun scripts/review-shots.ts <url>` captures every chapter at eight viewports (`--chapters 1,4` for some);
   `--resize` resizes the window live on each chapter.
 - In development, `window.__gzRenderer` exposes the WebGL renderer for draw-call and memory stats.

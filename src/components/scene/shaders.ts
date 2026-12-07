@@ -23,6 +23,15 @@ const HASH = /* glsl */ `
  * `scale` is metres per tile; `mix` how strongly it shows close up (it fades
  * to a third of that far away, where tiling would show).
  */
+/**
+ * Record textures a shader patch binds (in onBeforeCompile, out of the material's own slots), so
+ * the warm-up can upload them before the first frame (see upload.ts).
+ */
+export function patchedTextures(mat: THREE.Material, ...textures: THREE.Texture[]) {
+  const list: THREE.Texture[] = (mat.userData.gzTextures ??= []);
+  for (const t of textures) if (!list.includes(t)) list.push(t);
+}
+
 export type Detail = { map: THREE.Texture; mean: THREE.Color; scale: number; mix: number };
 
 const DETAIL_UNIFORMS_GLSL = /* glsl */ `
@@ -102,6 +111,7 @@ export function createSandMaterial(photo?: { map: THREE.Texture; height: THREE.T
   };
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.defines = photo ? { GZ_SAND_PHOTO: "" } : {};
+  if (photo) patchedTextures(mat, photo.map, photo.height);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     withWorldPosition(shader);
@@ -439,6 +449,7 @@ export function createPoolMaterial(color: THREE.ColorRepresentation, strength: n
  *   carvings wherever the visitor points.
  */
 export function withTempleShading<T extends THREE.Material>(mat: T, opts: { contact: boolean; detail?: Detail }) {
+  if (opts.detail) patchedTextures(mat, opts.detail.map);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, LAMP);
     withWorldPosition(shader);

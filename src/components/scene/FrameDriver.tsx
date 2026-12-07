@@ -1,33 +1,12 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useEffect } from "react";
-import type * as THREE from "three";
+import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import type { Quality } from "@/lib/quality";
 import { patchAtmosphere } from "./air";
-import { frame, workBudget } from "./staged";
+import { sceneTextures, uploadTextures } from "./upload";
 import { rig } from "./rig";
-
-const TEXTURE_SLOTS = ["map", "bumpMap", "alphaMap"] as const;
-
-/** Every texture the scene's materials use, including shader-material uniforms. */
-function sceneTextures(scene: THREE.Scene) {
-  const found = new Set<THREE.Texture>();
-  scene.traverse((obj) => {
-    const mats = (obj as THREE.Mesh).material;
-    for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
-      for (const key of TEXTURE_SLOTS) {
-        const tex = (m as unknown as Record<string, THREE.Texture | null>)[key];
-        if (tex?.isTexture) found.add(tex);
-      }
-      for (const u of Object.values((m as THREE.ShaderMaterial).uniforms ?? {})) {
-        if ((u.value as THREE.Texture | null)?.isTexture) found.add(u.value);
-      }
-    }
-  });
-  return [...found];
-}
 
 type Props = {
   quality: Quality;
@@ -39,8 +18,8 @@ type Props = {
  * so the camera never lags a frame behind the text.
  *
  * - Warm-up before the first frame: shaders compile in parallel (off the main
- *   thread where the browser supports it), then textures upload one per
- *   frame, so starting the world never freezes scrolling.
+ *   thread where the browser supports it), then textures upload within each
+ *   frame's budget, so starting the world never freezes scrolling.
  * - Frame-time governor: when frames run long, render fewer pixels (the scene
  *   is fill-bound); give them back when there's headroom.
  * - Low tier: once the camera has settled, ambient motion (flames, dust)
@@ -54,6 +33,11 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
+  // Held in a ref: a new callback from the parent must not re-run the warm-up below (and fire again).
+  const onFirst = useRef(onFirstFrame);
+  useEffect(() => {
+    onFirst.current = onFirstFrame;
+  });
 
   useEffect(() => {
     const base = Math.min(window.devicePixelRatio || 1, quality.maxDpr);
@@ -77,7 +61,7 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
       advance(time);
       if (first) {
         first = false;
-        onFirstFrame();
+        onFirst.current();
       }
 
       if (!rig.moving || rig.still || deltaMs > 250) return;
@@ -105,17 +89,7 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
         gl.compile(scene, camera);
       }
       performance.mark("gz:shaders-compiled");
-      // Upload textures as many per frame as the frame's budget allows.
-      let start = performance.now();
-      for (const tex of sceneTextures(scene)) {
-        if (cancelled) return;
-        if (performance.now() - start >= workBudget()) {
-          await frame();
-          start = performance.now();
-        }
-        gl.initTexture(tex);
-      }
-      if (cancelled) return;
+      if (!(await uploadTextures(gl, sceneTextures(scene), () => cancelled))) return;
       performance.mark("gz:textures-uploaded");
       running = true;
       gsap.ticker.add(tick);
@@ -125,7 +99,7 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
       cancelled = true;
       if (running) gsap.ticker.remove(tick);
     };
-  }, [advance, setDpr, gl, scene, camera, quality, onFirstFrame]);
+  }, [advance, setDpr, gl, scene, camera, quality]);
 
   return null;
 }

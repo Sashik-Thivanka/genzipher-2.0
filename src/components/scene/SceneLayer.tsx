@@ -23,7 +23,7 @@ if (typeof window !== "undefined" && !sceneSkipped()) {
 }
 
 /** Without a live world there is nothing more to wait for: the preloader lets go once the fonts are in. */
-const SCENE_STEPS: readonly LoadStep[] = ["images", "carvings", "statues", "frame"];
+const SCENE_STEPS: readonly LoadStep[] = ["images", "textures", "statues", "frame"];
 const skipScene = () => SCENE_STEPS.forEach(markLoaded);
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { markLoaded } from "@/lib/loading";
 import { QUALITY, type Quality } from "@/lib/quality";
@@ -17,7 +17,7 @@ import { Doors } from "./Doors";
 import { Dust } from "./Dust";
 import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
-import { buildStatues, disposeStatues, type Statues } from "./statues";
+import { buildAnubis, buildSphinx, disposeGeometries, type Statues } from "./statues";
 import { Pillars } from "./Pillars";
 import { Sky } from "./Sky";
 import { Temple } from "./Temple";
@@ -26,7 +26,10 @@ import { loadTextureFonts } from "./textures";
 import { Torches } from "./Torches";
 import { VisitorLamp } from "./VisitorLamp";
 import { RoundStelae } from "./RoundStelae";
-import { SHOTS } from "./layout";
+import { SHOT, SHOTS } from "./layout";
+import { BehindContext, Reveal } from "./Behind";
+import { createBehindQueue } from "./queue";
+import { rig } from "./rig";
 
 type Props = {
   tier: Quality["tier"];
@@ -41,7 +44,9 @@ installAtmosphere();
 
 /**
  * The live world: one fixed canvas behind the page. Loaded only on the
- * client, after the page is interactive (see SceneLayer).
+ * client (see SceneLayer). The opening view (sky, desert, temple, avenue,
+ * torches) builds under the preloader; everything else builds after the
+ * reveal, nearest the visitor first (see queue.ts).
  */
 export default function World({ tier, still, instant, onReady, onLost }: Props) {
   const quality = QUALITY[tier];
@@ -67,10 +72,18 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
       camera={{ fov: first.fov, near: 0.3, far: 2600, position: [...first.p] }}
       onCreated={({ gl, scene, camera }) => {
         gl.setClearColor("#050c1f");
+        // Checking each program's compile log on first use is a blocking round trip to the GPU
+        // process (it waits for everything queued before it): development only.
+        gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
         // The world is static: shadows re-render only when the key light moves (see Atmosphere).
         gl.shadowMap.autoUpdate = false;
         // Development only: lets perf scripts read draw calls and triangles.
-        if (process.env.NODE_ENV !== "production") Object.assign(window, { __gzRenderer: gl, __gzScene: scene, __gzCamera: camera });
+        if (process.env.NODE_ENV !== "production")
+          Object.assign(window, {
+            __gzRenderer: gl,
+            __gzScene: scene,
+            __gzCamera: camera,
+          });
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
           onLost();
@@ -82,15 +95,32 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
   );
 }
 
+/** Parts built after the reveal, with the camera progress of the first stop that needs each. */
+const BEHIND = [
+  { key: "doors", at: SHOT.journey },
+  { key: "beams", at: SHOT.journey },
+  { key: "anubis", at: SHOT.hallEntry },
+  { key: "rounds", at: SHOT.hallEntry },
+  { key: "pillars", at: SHOT.chamber },
+  { key: "broken", at: SHOT.eastDoor },
+] as const;
+type BehindKey = (typeof BEHIND)[number]["key"];
+
 function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "onLost"> & { quality: Quality }) {
-  const [kit, setKit] = useState<{ materials: Materials; statues: Statues } | null>(null);
+  const [kit, setKit] = useState<{
+    materials: Materials;
+    sphinx: Statues["sphinx"];
+  } | null>(null);
+  // Everything behind the hero builds after the reveal, nearest the camera first.
+  const [queue] = useState(() => createBehindQueue(() => rig.progress));
+  useEffect(() => () => queue.cancel(), [queue]);
 
   // Textures paint hieroglyphs from the page's font, so wait for it first. Then
-  // sculpt the statues; both run a few milliseconds per frame.
+  // sculpt the sphinx; both run within each frame's budget.
   useEffect(() => {
     let alive = true;
     let materials: Materials | null = null;
-    let statues: Statues | null = null;
+    let sphinx: Statues["sphinx"] | null = null;
     let images: ImageSets | null = null;
     // Photos download while the fonts load; painting waits for both.
     Promise.all([loadTextureFonts(), loadImageSets(quality.imageSize)])
@@ -104,63 +134,104 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
       .then((m) => {
         if (!m) return null;
         performance.mark("gz:textures-ready");
-        markLoaded("carvings");
+        markLoaded("textures");
         materials = m;
-        return alive ? buildStatues(quality.sculpt) : null;
+        return alive ? buildSphinx(quality.sculpt) : null;
       })
       .then((s) => {
         if (!s) return;
         performance.mark("gz:statues-ready");
         markLoaded("statues");
-        statues = s;
-        if (alive && materials) setKit({ materials, statues: s });
-        else disposeStatues(s);
+        sphinx = s;
+        if (alive && materials) setKit({ materials, sphinx: s });
+        else disposeGeometries(s);
       });
     return () => {
       alive = false;
       if (materials) disposeMaterials(materials);
-      if (statues) disposeStatues(statues);
+      if (sphinx) disposeGeometries(sphinx);
       if (images) disposeImageSets(images);
     };
   }, [quality]);
   const materials = kit?.materials ?? null;
 
-  // Build the world one part per frame (each part creates its own geometry),
-  // so mounting never holds the main thread for long. Rendering starts once
-  // everything is in place.
+  // Build the opening view one part per frame (each part creates its own geometry),
+  // so mounting never holds the main thread for long. Rendering starts once it is in place.
   const [built, setBuilt] = useState(0);
-  // One per entry in `parts` below.
-  const PARTS = 13;
+  // One per entry in `opening` below.
+  const OPENING = 7;
   useEffect(() => {
-    if (built === PARTS) performance.mark("gz:parts-mounted");
-    if (!materials || built >= PARTS) return;
+    if (built === OPENING) performance.mark("gz:parts-mounted");
+    if (!materials || built >= OPENING) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
     return () => cancelAnimationFrame(id);
   }, [materials, built]);
 
+  // The behind parts, mounted one at a time by the queue; each job ends when its part shows.
+  const [behind, setBehind] = useState<BehindKey[]>([]);
+  const [anubis, setAnubis] = useState<Statues["anubis"] | null>(null);
+  useEffect(() => () => void (anubis && disposeGeometries(anubis)), [anubis]);
+  const shown = useRef(new Map<BehindKey, () => void>());
+  const onFirstFrame = () => {
+    performance.mark("gz:opening-frame");
+    onReady();
+    if (queue.started) return;
+    for (const part of BEHIND) {
+      queue.add({
+        ...part,
+        run: async () => {
+          if (part.key === "anubis") setAnubis(await buildAnubis(quality.sculpt));
+          await new Promise<void>((resolve) => {
+            shown.current.set(part.key, resolve);
+            setBehind((keys) => [...keys, part.key]);
+          });
+        },
+      });
+    }
+    void queue
+      .start()
+      .then(() => queue.idle())
+      .then(() => performance.mark("gz:behind-built"));
+  };
+
   if (!kit || !materials) return null;
   const dpr = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, quality.maxDpr);
-  const parts = [
+  const opening = [
     <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
-    <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.statues.sphinx} />,
+    <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.sphinx} />,
     <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
     <Tablets key="tablets" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
-    <Doors key="doors" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
-    <Anubis key="anubis" materials={materials} geo={kit.statues.anubis} />,
-    <RoundStelae key="rounds" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
-    <BrokenTablets key="broken" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
-    <Pillars key="pillars" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={Math.round(quality.crumbleGrains / 25)} still={still} />,
+    // Every torch light is in the opening set: the light count must never change once shaders have compiled.
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
-    <Beams key="beams" />,
     <VisitorLamp key="lamp" />,
     still ? null : <Dust key="dust" count={quality.particles} dpr={dpr} />,
   ];
+  const parts: Record<BehindKey, ReactNode> = {
+    doors: <Doors materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
+    beams: <Beams />,
+    anubis: anubis ? <Anubis materials={materials} geo={anubis} /> : null,
+    rounds: <RoundStelae materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    pillars: (
+      <Pillars
+        materials={materials}
+        maxTexelsPerM={quality.textureSize * 0.32}
+        grains={Math.round(quality.crumbleGrains / 25)}
+        still={still}
+      />
+    ),
+    broken: <BrokenTablets materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+  };
   return (
-    <>
+    <BehindContext.Provider value={queue}>
       <CameraRig still={still} instant={instant} />
       <Atmosphere shadows={quality.shadows} />
-      {parts.slice(0, built)}
-      {built >= PARTS ? <FrameDriver quality={quality} onFirstFrame={onReady} /> : null}
-    </>
+      {opening.slice(0, built)}
+      {behind.map((key) => (
+        <Reveal key={key} onReady={() => shown.current.get(key)?.()}>
+          {parts[key]}
+        </Reveal>
+      ))}
+      {built >= OPENING ? <FrameDriver quality={quality} onFirstFrame={onFirstFrame} /> : null}
+    </BehindContext.Provider>
   );
 }
