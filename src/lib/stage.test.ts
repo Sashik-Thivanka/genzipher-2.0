@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SHOT } from "@/components/scene/layout";
-import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, restingEnter, restingExit, veilCover, veilWeight } from "./stage";
+import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, readingNow, reportReading, restingEnter, restingExit, veilAt, veilCover, veilHoles, veilWeight } from "./stage";
 
 const VH = 1000;
 
@@ -100,4 +100,38 @@ test("copy carved into the stone needs no veil: only the page's own text on scre
   expect(veilCover(zones, [{ top: 1200, height: 300 }], 0, vh).right).toBe(1);
   // Never below nothing.
   expect(veilCover(zones, [{ top: 0, height: 800 }, { top: 0, height: 800 }], 0, vh).right).toBe(0);
+});
+
+test("a reading stop whose only text the stone carries needs no veil", () => {
+  const vh = 800;
+  // A door: its stop fills the view; its copy (a third of it) is carved and legible.
+  const zones = [{ top: 0, height: 4000, kind: "left" as const }];
+  const door = { top: 0, height: 800, legible: ["true"], pageText: false };
+  expect(veilCover(zones, veilHoles([door]), 0, vh).left).toBe(0);
+  // Not yet painted (its copy reads on its own backdrop): no veil either.
+  expect(veilHoles([{ ...door, legible: [undefined] }])).toHaveLength(1);
+  // Too small to read here: the copy shows on the veil.
+  expect(veilHoles([{ ...door, legible: ["false"] }])).toHaveLength(0);
+  // The empty room the camera stops in before a pillar has no text to veil.
+  expect(veilHoles([{ top: 0, height: 360, legible: [], pageText: false }])).toHaveLength(1);
+  // A block with page text of its own keeps its veil.
+  expect(veilHoles([{ ...door, pageText: true }])).toHaveLength(0);
+});
+
+test("the veil yields to a carving being read: the stone is lit and carries the copy", () => {
+  expect(veilAt(1, 0)).toBe(veilWeight(1));
+  expect(veilAt(1, 1)).toBe(0);
+  expect(veilAt(0.45, 0.5)).toBeCloseTo(0.5, 9);
+  expect(veilAt(0.2, 0.25)).toBeCloseTo(veilWeight(0.2) * 0.75, 9);
+});
+
+test("the view's reading level is the strongest any carved face reports", () => {
+  expect(readingNow()).toBe(0);
+  reportReading("door-0", 0.4);
+  reportReading("door-1", 0.9);
+  expect(readingNow()).toBe(0.9);
+  reportReading("door-1", null);
+  expect(readingNow()).toBe(0.4);
+  reportReading("door-0", null);
+  expect(readingNow()).toBe(0);
 });

@@ -5,15 +5,18 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type * as THREE from "three";
 import { DataTexture, NoColorSpace, SRGBColorSpace } from "three";
 import { useReducedMotion } from "@/lib/gsap";
+import { reportReading } from "@/lib/stage";
 import { BehindContext } from "../Behind";
+import { carriesCopy, type FaceState, READ_LIGHT, READ_STRENGTH, readingLevel, veilReading } from "../reading";
+import { rig } from "../rig";
 import { staged } from "../staged";
 import { uploadTextures } from "../upload";
 import { layoutClass } from "../layout";
 import { pathPose } from "../path";
 import { loadTextureFonts } from "../textures";
-import { type CarvedLayout, type Face, layoutCarving, type Measure } from "./layout";
+import { type CarvedLayout, type Face, layoutCarving } from "./layout";
 import { carvedContrast, facePxPerM, MIN_X_HEIGHT_PX, xHeightPx } from "./legibility";
-import { canvasMeasure, type Carving, paintCarving } from "./paint";
+import { type Carving, fontMeasure, paintCarving } from "./paint";
 import type { CarvedSurface } from "./surfaces";
 import { bytesPerTexel, type CarveTier, carveTexels, faceShare } from "./texels";
 
@@ -29,10 +32,8 @@ type Props = {
   paint?: boolean;
   grainCount?: number;
   bumpScale?: number;
-  /** Self-light from the carving's own colour, so the copy reads in moonlight and between torches. */
-  glow?: number;
-  /** Scales the glow by the camera's z each frame (0 → 1): a door's carving glows only once its lamps are lit. */
-  glowAt?: (cameraZ: number) => number;
+  /** Scales the reading light by the camera's z each frame (0 → 1): a door is lit for reading once its lamps are. */
+  ignition?: (cameraZ: number) => number;
   /** Called with each new carving (null when it is taken down), e.g. to seed its sand. */
   onCarving?: (carving: Carving | null, face: Face) => void;
   /**
@@ -46,7 +47,6 @@ type Props = {
   };
 } & Omit<ThreeElements["group"], "ref">;
 
-let measure: Measure | null = null;
 /** The panel's colour before its carving is painted (the carving's own stone, without the photo). */
 const BARE = "#cdb48f";
 /** Wait after the last resize before re-laying out. */
@@ -77,8 +77,6 @@ function wearBare(material: THREE.MeshLambertMaterial, relief: boolean) {
   material.map = placeholder("white");
   material.bumpMap = relief ? placeholder("flat") : null;
   material.color.set(BARE);
-  material.emissiveMap = placeholder("white");
-  material.emissive.set("#000000");
   material.needsUpdate = true;
 }
 
@@ -104,8 +102,7 @@ export function CarvedFace({
   paint: wanted = true,
   grainCount = 0,
   bumpScale = 4,
-  glow = 0.34,
-  glowAt,
+  ignition,
   onCarving,
   stone,
   ...group
@@ -154,8 +151,7 @@ export function CarvedFace({
       }
       if (!alive) return;
       const face = surface.faces[cls];
-      measure ??= canvasMeasure();
-      const layout = layoutCarving(surface.blocks(), face, measure, surface.opts);
+      const layout = layoutCarving(surface.blocks(), face, fontMeasure(), surface.opts);
       // A texel for every pixel the canvas renders of it at the reading shot, within its share of memory.
       const { w, h } = viewport.current;
       const pose = pathPose(surface.read(), { w, h });
@@ -208,25 +204,30 @@ export function CarvedFace({
   // With reduced motion the page's copy reads on the veil (see globals.css), so the stone stays bare beneath it.
   const still = useReducedMotion();
   // A carving painted for another class waits under bare stone until its repaint lands.
-  const fresh = carved !== null && carved.face === face && legible && !still;
+  const state: FaceState = { painted: carved !== null, current: carved?.face === face, legible, still };
+  const fresh = carved !== null && carriesCopy(state);
   // The page hides its copy only once the stone carries it: until then (not painted, repainting) it shows.
   useEffect(() => {
     markLegible(surface.id, fresh ? true : carved && !legible ? false : null);
   }, [carved, fresh, legible, surface.id]);
   useEffect(() => {
     material.bumpScale = bumpScale;
-    material.emissiveIntensity = glow;
     if (!fresh) return wearBare(material, relief);
     material.map = carved.carving.color;
     material.bumpMap = relief ? carved.carving.height : null;
     material.color.set("#ffffff");
-    material.emissiveMap = carved.carving.color;
-    material.emissive.set("#ffffff");
     material.needsUpdate = true;
-  }, [carved, fresh, material, bumpScale, glow, relief]);
+  }, [carved, fresh, material, bumpScale, relief]);
+  // The reading light: full at this face's stop, whatever else lights the scene (see reading.ts), and
+  // the page's veil yields to it (lib/stage). Both only while the stone carries the copy: a bare panel
+  // under the page's copy stays plain stone, and the veil keeps that copy readable.
+  const read = material.userData.gzRead as { value: THREE.Color } | undefined;
   useFrame(({ camera }) => {
-    if (glowAt) material.emissiveIntensity = glow * glowAt(camera.position.z);
+    const level = veilReading(readingLevel(rig.progress, surface.read(), ignition ? ignition(camera.position.z) : 1), state);
+    read?.value.copy(READ_LIGHT).multiplyScalar(READ_STRENGTH * (level ?? 0));
+    reportReading(surface.id, level);
   });
+  useEffect(() => () => reportReading(surface.id, null), [surface.id]);
 
   const [rx, ry, rz] = surface.rotation;
   return (

@@ -137,6 +137,21 @@ const stops: { name: string; y: number }[] = await page.evaluate(() => {
   return list.sort((a, b) => a.y - b.y);
 });
 
+// At each stop: the veil's strength (lib/stage) and which carved copy is on the stone.
+const probe = () =>
+  page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    const veil = Object.fromEntries(["even", "left", "right", "center", "bottom"].map((k) => [k, Number(css.getPropertyValue(`--veil-${k}`)) || 0]));
+    const carved = Array.from(document.querySelectorAll<HTMLElement>("[data-carved]"))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      })
+      .map((el) => `${el.dataset.carved}:${el.dataset.legible ?? "-"}`);
+    return { veil, carved };
+  });
+const seen: Record<string, Awaited<ReturnType<typeof probe>>> = {};
+
 if (shots) {
   let n = 0;
   for (const s of stops) {
@@ -145,10 +160,11 @@ if (shots) {
     await page.evaluate((y: number) => window.scrollTo(0, y), s.y);
     await page.waitForTimeout(3200);
     await page.screenshot({ path: join(out, `${String(n).padStart(2, "0")}-${s.name}.png`) });
+    seen[s.name] = await probe();
   }
 }
 
-const report = { size: `${w}x${h}`, quality, mobile, cpu, wallMs: Date.now() - started, timeline, ...load, errors: errors.slice(0, 40), stops };
+const report = { size: `${w}x${h}`, quality, mobile, cpu, wallMs: Date.now() - started, timeline, ...load, errors: errors.slice(0, 40), stops, seen };
 writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
 await browser.close();
 console.log(JSON.stringify({ out, timeline, fcp: load.fcp, marks: load.marks, longTasks: load.longTasks.slice(0, 6), bytes: load.bytes, triangles: load.triangles, errors: errors.length }));

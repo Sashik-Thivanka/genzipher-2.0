@@ -124,12 +124,16 @@ const haloFragment = /* glsl */ `
 
 type Props = { materials: Materials; lights: number };
 
-const FIRE = new THREE.Color("#ff8a3a");
+/** Firelight on stone: warm but not orange, so the stone keeps its own colour and the ink reads. */
+const FIRE = new THREE.Color("#ffb27a");
 const SHAFT = new THREE.Color("#ffd27a");
 const BRAZIER_CENTRE = new THREE.Vector3(0, 3.4, BRAZIERS[0][2] + 0.8);
 const SHAFT_AT = new THREE.Vector3(OCULUS.x, 15.5, OCULUS.z);
-/** Under the chamber roof's slit, over the pillars. */
-const SLIT_AT = new THREE.Vector3(0, CHAMBER.height - 0.6, PILLARS[0].z + 0.6);
+/**
+ * The prize chamber's key light, as if through the roof's slit: high and well in front of the pillars,
+ * so their shafts and trophies catch it (straight overhead it only grazed them, and the shafts read black).
+ */
+const SLIT_AT = new THREE.Vector3(0, CHAMBER.height - 4.5, PILLARS[0].z + 7.5);
 const SLIT = new THREE.Color("#ffe2b0");
 
 /**
@@ -342,7 +346,7 @@ export function Torches({ materials: m, lights }: Props) {
       s.color.copy(inChamber ? SLIT : inHall ? SHAFT : FIRE);
       s.distance = inChamber ? 24 : inHall ? 30 : 60;
       const fire = 0.86 + 0.14 * Math.sin(t * 9.3) * Math.sin(t * 3.7 + 1.3);
-      s.intensity = brazier * 220 * fire + oculus * 170 + slit * 130;
+      s.intensity = brazier * 220 * fire + oculus * 170 + slit * 60;
     }
   });
 
@@ -358,13 +362,13 @@ export function Torches({ materials: m, lights }: Props) {
           ref={(l) => {
             pool.current[k] = l;
           }}
-          color="#ff9a45"
+          color="#ffbb86"
           distance={26}
           decay={1.7}
           intensity={0}
         />
       ))}
-      <pointLight ref={special} color="#ff8a3a" distance={60} decay={1.5} intensity={0} />
+      <pointLight ref={special} color="#ffb27a" distance={60} decay={1.5} intensity={0} />
     </group>
   );
 }

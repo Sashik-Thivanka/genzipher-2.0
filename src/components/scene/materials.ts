@@ -16,6 +16,7 @@ import {
   starCeilingTexture,
   statueTextures,
 } from "./textures";
+import { withReadingLight } from "./reading";
 import { type Detail, withTempleShading } from "./shaders";
 
 const CONTACT = { contact: true };
@@ -160,7 +161,13 @@ export async function createMaterials(q: Quality, images: ImageSets) {
     /** Plain dressed stone for the bodies of stelae, door slabs, pillars and partner tablets. */
     tabletStone: withTempleShading(new THREE.MeshLambertMaterial({ color: "#dcc6a2" }), { contact: true, detail: detail("tablet", 2.2, 0.75) }),
     /** A fresh material for one carved panel: it gets that panel's carving maps (see CarvedFace). */
-    createCarved: () => withTempleShading(new THREE.MeshLambertMaterial({ color: "#cdb48f" }), { contact: true }),
+    // No contact shading: a carving's foot would read darker than its head. The reading light's
+    // uniform rides on userData.gzRead (see CarvedFace).
+    createCarved: () => {
+      const { mat, uniform } = withReadingLight(withTempleShading(new THREE.MeshLambertMaterial({ color: "#cdb48f" }), { contact: false }));
+      mat.userData.gzRead = uniform;
+      return mat;
+    },
     /** Weathered stone for carved faces (stelae, door slabs, pillars, partner tablets). */
     tabletPhoto: { map: images.tablet.color, height: images.tablet.height, mean: mean.tablet },
     tabletDetail: detail("tablet", 2.2, 0.7),

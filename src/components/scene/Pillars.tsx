@@ -180,7 +180,7 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
               lifts.current[i] = g;
             }}
           >
-            <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={x.stone} glow={0.6} />
+            <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={x.stone} />
             <mesh
               ref={(t) => {
                 trophies.current[i] = t;

@@ -16,11 +16,10 @@ export function RoundStelae({ materials: m, carve }: { materials: Materials; car
     () => ROUNDS.map((_, i) => ({ build: (face: Face) => stelaGeometry(face, STELA.depth, 31 + i * 7), material: m.tabletStone })),
     [m.tabletStone],
   );
-  // The hall is lit by its torches and the oculus alone: the stelae glow a little more than those outside.
   return (
     <group>
       {ROUNDS.map((s, i) => (
-        <CarvedFace key={s.id} surface={s} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={stones[i]} glow={0.75} />
+        <CarvedFace key={s.id} surface={s} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={stones[i]} />
       ))}
     </group>
   );

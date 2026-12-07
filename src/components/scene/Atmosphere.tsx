@@ -10,6 +10,8 @@ import { MOON_DIR, SKY, sunDirAt } from "./Sky";
 const INSIDE_HAZE = new THREE.Color("#140a04");
 const MOON = new THREE.Color("#c9c4ba");
 const HEMI_NIGHT_SKY = new THREE.Color("#4c4c53");
+/** Indoors the fill is the moon through the roof's openings: cool, against the torches' warmth. */
+const HEMI_INDOOR_SKY = new THREE.Color("#5a5f6e");
 const HEMI_DAWN_SKY = new THREE.Color("#f0c99c");
 const HEMI_GROUND = new THREE.Color("#4a3018");
 const NIGHT_MIST = new THREE.Color("#323236");
@@ -98,10 +100,10 @@ export function Atmosphere({ shadows }: Props) {
       }
     }
     if (hemi.current) {
-      hemi.current.color.copy(HEMI_NIGHT_SKY).lerp(HEMI_DAWN_SKY, dawn);
+      hemi.current.color.copy(HEMI_NIGHT_SKY).lerp(HEMI_INDOOR_SKY, inside).lerp(HEMI_DAWN_SKY, dawn);
       hemi.current.groundColor.copy(HEMI_GROUND);
-      // Indoors the fill all but disappears: firelight and moonbeams carry the scene.
-      hemi.current.intensity = (1.1 + dawn * 1.0) * (0.1 + 0.9 * outside);
+      // Indoors the fill drops to a cool glow: firelight and moonbeams carry the scene, but nothing goes black.
+      hemi.current.intensity = (1.1 + dawn * 1.0) * (0.22 + 0.78 * outside);
     }
     gl.toneMappingExposure = (1.05 + 0.3 * inside) * (1 - 0.08 * dawn);
   });

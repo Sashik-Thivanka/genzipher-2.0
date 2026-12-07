@@ -141,8 +141,8 @@ export function Doors({ materials: m, carve, grains, still }: Props) {
               carve={carve}
               paint={kept[i]}
               grainCount={still ? 0 : letterGrains}
-              // The carving glows with its lamps: dim while they are unlit, so it never shows through the copy ahead of it.
-              glowAt={(cz) => 0.15 + 0.85 * gateIgnition(d.z, cz)}
+              // Lit for reading once its lamps are, so it never shows through the copy ahead of it.
+              ignition={(cz) => gateIgnition(d.z, cz)}
               onCarving={(c, f) => onCarving(i, c, f)}
               stone={d.stone}
             />
