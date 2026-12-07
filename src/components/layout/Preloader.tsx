@@ -97,22 +97,27 @@ export function Preloader() {
   useEffect(() => {
     void document.fonts.ready.then(() => markLoaded("fonts"));
     let timer = 0;
+    let tick = 0;
     const finish = () => {
       window.clearTimeout(timer);
+      window.clearInterval(tick);
       setShown(CELLS.length);
       setPhase((p) => (p === "loading" ? "leaving" : p));
     };
     const update = () => {
       const f = loadedFraction();
       // Never backwards: a step landing after the cap must not re-hide letters.
-      setShown((s) => Math.max(s, signsShown(f, CELLS.length)));
+      setShown((s) => Math.max(s, signsShown(f, CELLS.length, performance.now())));
       if (f >= 1) finish();
     };
     const off = subscribeLoading(update);
     update();
+    // A slow step still moves the cartouche on, a sign at a time.
+    tick = window.setInterval(update, 300);
     timer = window.setTimeout(finish, Math.max(0, PRELOADER_CAP_MS - performance.now()));
     return () => {
       off();
+      window.clearInterval(tick);
       window.clearTimeout(timer);
     };
   }, []);

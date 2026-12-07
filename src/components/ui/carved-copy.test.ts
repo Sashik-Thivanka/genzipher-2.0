@@ -3,8 +3,16 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 
-test("carved copy is transparent only while the live world is ready", () => {
-  expect(css).toMatch(/html\[data-scene="ready"\][^{]*\[data-carved\][^{]*\{[^}]*opacity:\s*0/);
+test("carved copy turns transparent only once its carving is on the stone and legible", () => {
+  expect(css).toMatch(/html\[data-scene="ready"\]:not\(\[data-carving="off"\]\) \[data-carved\]\[data-legible="true"\]\s*\{[^}]*opacity:\s*0/);
+  // No rule hides copy whose carving hasn't landed (no data-legible yet).
+  for (const [, selector] of css.matchAll(/([^{}]*)\{[^}]*opacity:\s*0[;\s]/g)) {
+    if (selector.includes("[data-carved]")) expect(selector).toContain('[data-legible="true"]');
+  }
+});
+
+test("copy whose carving hasn't landed reads on the backdrop", () => {
+  expect(css).toMatch(/prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*html\[data-scene="ready"\] \[data-carved\]:not\(\[data-legible="true"\]\)\s*\{[^}]*background/);
 });
 
 test("reduced motion and a lost world show the copy", () => {

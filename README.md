@@ -173,9 +173,13 @@ How it stays light:
   The rest of every texture is painted on a canvas at runtime, a few stages per frame. Shaders compile in
   parallel, textures upload one per frame and the scene mounts one part per frame.
 - The preloader (`src/components/layout/Preloader.tsx`) is a cartouche spelling GENZIPHER in hieroglyphs. Each
-  sign turns into its letter as a load step finishes (fonts, photos, carvings, statues, first frame), and the
-  cartouche crumbles away once all are done, or after 12 s, whichever comes first. The world starts loading at
-  once beneath it, and a world ready in time appears without a fade, so the crumble reveals the live scene.
+  sign turns into its letter as a load step finishes (fonts, photos, carvings, statues, first frame). While a
+  step takes long, a sign still turns every 1.2 s (never the last), so the wait never looks stuck. The cartouche
+  crumbles away once all are done, or after 20 s as a safety net, whichever comes first. The world starts
+  loading at once beneath it, and a world ready in time appears without a fade, so the crumble reveals the live
+  scene.
+- Carved copy (the page text a stone carries) stays visible on a dark backdrop until its carving is on the stone
+  and legible (`data-legible="true"`), then fades out; no-JS, reduced motion and the `off` tier read it as before.
   Each glyph is set by its measured ink (`src/lib/ink.ts`): signs are centred and as tall as the capitals, never
   wider than their cell. Without JS it never shows.
 - There is no post-processing. Torches share a small pool of point lights (two on the low tier, three on the

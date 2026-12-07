@@ -143,14 +143,14 @@ export function CarvedFace({
     const pose = pathPose(surface.read(), size.width / size.height);
     return xHeightPx(surface, carved.layout.bodySize, pose, size.height).px >= MIN_X_HEIGHT_PX;
   }, [carved, surface, size.width, size.height]);
-  useEffect(() => {
-    if (carved) markLegible(surface.id, legible);
-  }, [carved, legible, surface.id]);
-
   // With reduced motion the page's copy reads on the veil (see globals.css), so the stone stays bare beneath it.
   const still = useReducedMotion();
   // A carving painted for another class waits under bare stone until its repaint lands.
   const fresh = carved !== null && carved.face === face && legible && !still;
+  // The page hides its copy only once the stone carries it: until then (not painted, repainting) it shows.
+  useEffect(() => {
+    markLegible(surface.id, fresh ? true : carved && !legible ? false : null);
+  }, [carved, fresh, legible, surface.id]);
   useEffect(() => {
     material.map = fresh ? carved.carving.color : null;
     material.bumpMap = fresh ? carved.carving.height : null;
