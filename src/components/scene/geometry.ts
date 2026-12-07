@@ -159,22 +159,27 @@ type V3 = readonly [number, number, number];
 const ellipsoid = (r: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, w = 18, h = 12) =>
   new THREE.SphereGeometry(r, w, h).scale(sx, sy, sz).translate(x, y, z);
 
+const ellipsoidOf = (r: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, w = 18, h = 12) => ellipsoid(r, x, y, z, sx, sy, sz, w, h);
+
 /** A box with softened edges, as a carver leaves them. */
 const rbox = (w: number, h: number, d: number, x: number, y: number, z: number, r = 0.08) =>
   new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)).translate(x, y, z);
 
-/** A rounded limb from a to b, tapering from r0 to r1, with a ball at each joint. */
-function limb(a: V3, b: V3, r0: number, r1 = r0) {
+/** A rounded limb from a to b, tapering from r0 to r1, with a ball at each joint; `seg` segments round. */
+function limb(a: V3, b: V3, r0: number, r1 = r0, seg = 14) {
   const va = new THREE.Vector3(...a);
   const vb = new THREE.Vector3(...b);
-  return merge([strut(va, vb, r0, r1, 14), new THREE.SphereGeometry(r0, 14, 10).translate(...a), new THREE.SphereGeometry(r1, 14, 10).translate(...b)]);
+  const rings = Math.max(4, Math.round((seg * 10) / 14));
+  return merge([strut(va, vb, r0, r1, seg), new THREE.SphereGeometry(r0, seg, rings).translate(...a), new THREE.SphereGeometry(r1, seg, rings).translate(...b)]);
 }
 
+const limbOf = (a: V3, b: V3, r0: number, r1 = r0, seg = 14) => limb(a, b, r0, r1, seg);
+
 /** Toes along the front of a paw or foot: small rounded pads across z. */
-const toes = (x: number, y: number, z: number, n: number, span: number, r: number, axis: "x" | "z") =>
+const toes = (x: number, y: number, z: number, n: number, span: number, r: number, axis: "x" | "z", w = 10, h = 8) =>
   Array.from({ length: n }, (_, i) => {
     const o = n === 1 ? 0 : -span / 2 + (span * i) / (n - 1);
-    return axis === "x" ? ellipsoid(r, x, y, z + o, 1.1, 0.95, 0.75, 10, 8) : ellipsoid(r, x + o, y, z, 0.75, 0.95, 1.1, 10, 8);
+    return axis === "x" ? ellipsoid(r, x, y, z + o, 1.1, 0.95, 0.75, w, h) : ellipsoid(r, x + o, y, z, 0.75, 0.95, 1.1, w, h);
   });
 
 /** World UVs with u and v swapped: stripes that run along v become vertical (pleats). */
@@ -309,7 +314,15 @@ export function* sphinxGeometry(res = 1) {
  * crown, with toed feet, knees, arms, chest, face and plaited beard. Three
  * geometries: carved stone, the throne's relief and the striped cloth.
  */
-export function colossusGeometry() {
+export function colossusGeometry(detail = 1) {
+  // Segment counts scale with `detail` (1: high tier); the low tier sees the colossi small and far.
+  const n = (k: number) => Math.max(4, Math.round(k * detail));
+  const rseg = detail < 0.8 ? 1 : 2;
+  const limb = (a: V3, b: V3, r0: number, r1 = r0) => limbOf(a, b, r0, r1, n(14));
+  const ellipsoid = (r: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, w = 18, h = 12) =>
+    ellipsoidOf(r, x, y, z, sx, sy, sz, n(w), n(h));
+  const rbox = (w: number, h: number, d: number, x: number, y: number, z: number, r = 0.08) =>
+    new RoundedBoxGeometry(w, h, d, rseg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)).translate(x, y, z);
   const stone = [
     // Pedestal and its moulding.
     rbox(4.9, 1.3, 6.4, 0, 0.65, -0.2, 0.06),
@@ -324,12 +337,12 @@ export function colossusGeometry() {
     // Feet, toes, shins and knees.
     ...[-1, 1].flatMap((sx) => [
       rbox(0.9, 0.42, 1.55, sx * 0.6, 1.63, 2.12, 0.16),
-      ...toes(sx * 0.6, 1.58, 2.9, 5, 0.62, 0.11, "z"),
+      ...toes(sx * 0.6, 1.58, 2.9, 5, 0.62, 0.11, "z", n(10), n(8)),
       limb([sx * 0.6, 1.95, 1.85], [sx * 0.62, 5.25, 1.95], 0.36, 0.45),
       // Thighs, from the hip to the knee.
       limb([sx * 0.6, 5.55, -0.7], [sx * 0.62, 5.55, 1.95], 0.56, 0.47),
       // Shoulder, upper arm, forearm along the thigh, and the hand flat on the knee.
-      new THREE.SphereGeometry(0.5, 16, 12).translate(sx * 1.28, 9.3, -0.85),
+      new THREE.SphereGeometry(0.5, n(16), n(12)).translate(sx * 1.28, 9.3, -0.85),
       limb([sx * 1.42, 9.2, -0.85], [sx * 1.4, 6.85, -0.72], 0.36, 0.31),
       limb([sx * 1.4, 6.72, -0.62], [sx * 1.12, 6.34, 1.35], 0.3, 0.24),
       rbox(0.5, 0.16, 0.5, sx * 0.98, 6.22, 1.7, 0.07),
@@ -342,7 +355,7 @@ export function colossusGeometry() {
       ellipsoid(0.16, sx * 0.62, 10.72, -0.72, 0.55, 1.0, 0.5, 10, 8),
     ]),
     // Torso, from a narrow waist to broad shoulders.
-    batter(new RoundedBoxGeometry(1.8, 3.5, 1.3, 3, 0.35), 1.38, 1.0).translate(0, 7.95, -0.85),
+    batter(new RoundedBoxGeometry(1.8, 3.5, 1.3, rseg + 1, 0.35), 1.38, 1.0).translate(0, 7.95, -0.85),
     // Neck; a rounded face with cheeks and chin; brows, eyes, nose and lips.
     limb([0, 9.4, -0.85], [0, 10.05, -0.85], 0.44),
     ellipsoid(1, 0, 10.62, -0.6, 0.58, 0.78, 0.55, 22, 16),
@@ -353,12 +366,12 @@ export function colossusGeometry() {
     ellipsoid(1, 0, 10.97, -0.2, 0.46, 0.07, 0.12, 18, 8),
     ellipsoid(0.07, 0.21, 10.84, -0.1, 1.6, 0.55, 0.5, 10, 8),
     ellipsoid(0.07, -0.21, 10.84, -0.1, 1.6, 0.55, 0.5, 10, 8),
-    batter(new RoundedBoxGeometry(0.2, 0.34, 0.2, 2, 0.06), 0.5, 0.5).translate(0, 10.58, -0.04),
+    batter(new RoundedBoxGeometry(0.2, 0.34, 0.2, rseg, 0.06), 0.5, 0.5).translate(0, 10.58, -0.04),
     ellipsoid(1, 0, 10.26, -0.06, 0.2, 0.055, 0.06, 12, 8),
     // Cobra on the brow.
-    new THREE.CylinderGeometry(0.06, 0.09, 0.42, 8).translate(0, 11.3, -0.12),
+    new THREE.CylinderGeometry(0.06, 0.09, 0.42, n(8)).translate(0, 11.3, -0.12),
     // The double crown: the red crown's cylinder and back, the white crown's bulb rising from it, the curl in front.
-    new THREE.CylinderGeometry(0.62, 0.76, 1.2, 22).translate(0, 11.95, -0.95),
+    new THREE.CylinderGeometry(0.62, 0.76, 1.2, n(22)).translate(0, 11.95, -0.95),
     rbox(1.08, 1.05, 0.32, 0, 12.85, -1.42, 0.08),
     new THREE.LatheGeometry(
       [
@@ -372,21 +385,21 @@ export function colossusGeometry() {
         [0.16, 1.64],
         [0.0, 1.68],
       ].map(([r, y]) => new THREE.Vector2(r, y)),
-      22,
+      n(22),
     ).translate(0, 12.5, -0.95),
-    new THREE.TorusGeometry(0.17, 0.04, 6, 16, Math.PI * 1.5).rotateY(Math.PI / 2).translate(0, 12.75, -0.36),
+    new THREE.TorusGeometry(0.17, 0.04, n(6), n(16), Math.PI * 1.5).rotateY(Math.PI / 2).translate(0, 12.75, -0.36),
   ];
   // The throne and its back slab: carved panels (the hall's relief texture).
   const relief = [box(3.6, 3.56, 3.3, 0, 3.2, -0.25), box(3.6, 4.56, 0.7, 0, 7.3, -2.25)];
   const nemes = [
     // Headcloth wings and hood, lappets on the chest, the queue behind.
-    batter(new RoundedBoxGeometry(2.35, 1.9, 1.35, 2, 0.18), 0.62, 0.85).translate(0, 10.45, -1.0),
-    new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.78, 0.4, 0.74).translate(0, 11.35, -0.9),
-    batter(new RoundedBoxGeometry(0.45, 1.55, 0.3, 2, 0.08), 0.75, 1).translate(0.82, 9.55, -0.25),
-    batter(new RoundedBoxGeometry(0.45, 1.55, 0.3, 2, 0.08), 0.75, 1).translate(-0.82, 9.55, -0.25),
+    batter(new RoundedBoxGeometry(2.35, 1.9, 1.35, rseg, 0.18), 0.62, 0.85).translate(0, 10.45, -1.0),
+    new THREE.SphereGeometry(1, n(20), n(10), 0, Math.PI * 2, 0, Math.PI / 2).scale(0.78, 0.4, 0.74).translate(0, 11.35, -0.9),
+    batter(new RoundedBoxGeometry(0.45, 1.55, 0.3, rseg, 0.08), 0.75, 1).translate(0.82, 9.55, -0.25),
+    batter(new RoundedBoxGeometry(0.45, 1.55, 0.3, rseg, 0.08), 0.75, 1).translate(-0.82, 9.55, -0.25),
     limb([0, 10.2, -1.6], [0, 9.2, -1.85], 0.22, 0.18),
     // Broad collar: rows of beads across the chest.
-    new THREE.CylinderGeometry(1.12, 1.12, 0.1, 28, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 9.32, -0.16),
+    new THREE.CylinderGeometry(1.12, 1.12, 0.1, n(28), 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 9.32, -0.16),
     // The plaited ceremonial beard.
     batter(new THREE.BoxGeometry(0.3, 0.85, 0.28), 0.8, 0.9).translate(0, 9.72, -0.12),
   ];

@@ -225,11 +225,16 @@ const DAWN_TINT = new THREE.Color(1.0, 0.76, 0.58);
 
 type Props = { materials: Materials; radial: number };
 
+/** The column's segments round on the high tier (the low tier passes fewer). */
+export const RADIAL_HIGH = 18;
+/** The colossi's detail on the low tier: half the segments, seen small and far on a phone. */
+export const COLOSSUS_LOW = 0.5;
+
 export function Temple({ materials: m, radial }: Props) {
   const geo = useMemo(() => {
     const column = columnGeometry(radial);
     const masts = buildMasts();
-    const colossus = colossusGeometry();
+    const colossus = colossusGeometry(radial === RADIAL_HIGH ? 1 : COLOSSUS_LOW);
     return {
       stone: buildStone(),
       cornices: buildCornices(),

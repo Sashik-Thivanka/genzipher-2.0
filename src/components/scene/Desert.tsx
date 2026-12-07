@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { rng } from "@/lib/random";
 import { obeliskGeometry, palmGeometry, pyramidionGeometry, worldUV } from "./geometry";
 import { OBELISKS, PYRAMIDS, RIVER, SPHINX_X, SPHINX_Z, smooth } from "./layout";
@@ -192,7 +193,7 @@ export function Desert({ materials: m, segments, sphinx }: Props) {
       tip: pyramidionGeometry(16),
       trunk: palm.trunk,
       fronds: palm.fronds,
-      block: worldUV(new THREE.BoxGeometry(1, 1, 1), 2),
+      block: rubbleGeometry(7),
       drum: new THREE.CylinderGeometry(1.0, 1.0, 1.1, 14),
     };
   }, []);
@@ -289,4 +290,28 @@ export function Desert({ materials: m, segments, sphinx }: Props) {
       <instancedMesh ref={drumRef} args={[geo.drum, m.stone, ruins.drums.length]} castShadow receiveShadow />
     </group>
   );
+}
+
+/** Jitter of a rubble block's points, as a share of its size. */
+const WEATHER = 0.04;
+
+/**
+ * A rubble block: a unit box with rounded edges (radius 0.08, two segments), its points pushed up to
+ * WEATHER of its size by a hash of where they sit, so points shared by two faces move together and
+ * the block stays closed. Each seed weathers differently.
+ */
+export function rubbleGeometry(seed: number): THREE.BufferGeometry {
+  const g = new RoundedBoxGeometry(1, 1, 1, 2, 0.08);
+  const pos = g.attributes.position;
+  const hash = (x: number, y: number, z: number, k: number) => {
+    const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + seed * 19.31 + k * 53.17) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  for (let i = 0; i < pos.count; i++) {
+    // Rounded so that points meeting on two faces hash alike.
+    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)].map((c) => Math.round(c * 1e5) / 1e5);
+    pos.setXYZ(i, x + (hash(x, y, z, 1) * 2 - 1) * WEATHER, y + (hash(x, y, z, 2) * 2 - 1) * WEATHER, z + (hash(x, y, z, 3) * 2 - 1) * WEATHER);
+  }
+  g.computeBoundingSphere();
+  return worldUV(g, 2);
 }

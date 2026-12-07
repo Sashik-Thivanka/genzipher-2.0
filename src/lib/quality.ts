@@ -59,11 +59,12 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     particles: 500,
     stars: 1100,
     torchLights: 2,
-    duneSegments: 96,
+    // Coarser dunes and sculpts than the high tier: the hero draws every sphinx and the dunes at once.
+    duneSegments: 72,
     textureSize: 512,
     imageSize: 1024,
     crumbleGrains: 10_000,
-    sculpt: 1.7,
+    sculpt: 2,
   },
 };
 

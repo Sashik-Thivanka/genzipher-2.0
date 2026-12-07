@@ -75,7 +75,8 @@ if (cpu > 1) {
 
 errors.length = 0; // the warm-up file's own favicon 404
 const started = Date.now();
-const url = `${base}/?quality=${quality}${extra ? `&${extra}` : ""}`;
+// ?debug exposes the renderer in production, so the report can count triangles.
+const url = `${base}/?quality=${quality}&debug${extra ? `&${extra}` : ""}`;
 // Under CPU throttling headless Chromium now and then aborts the page's request: try once more.
 await page.goto(url, { waitUntil: "commit", timeout: 60_000 }).catch(() => page.goto(url, { waitUntil: "commit", timeout: 60_000 }));
 
@@ -156,7 +157,9 @@ const probe = () =>
       rail: text('nav[aria-label="Journey"] [aria-current="step"]'),
       door: counter && getComputedStyle(counter).opacity !== "0" && getComputedStyle(counter).display !== "none" ? counter.textContent : null,
     };
-    return { veil, carved, way };
+    // Triangles in the last frame (shadow passes included); needs the renderer exposed (?debug in production).
+    const tri = (window as unknown as { __gzRenderer?: { info: { render: { triangles: number } } } }).__gzRenderer?.info.render.triangles ?? null;
+    return { veil, carved, way, tri };
   });
 const seen: Record<string, Awaited<ReturnType<typeof probe>>> = {};
 

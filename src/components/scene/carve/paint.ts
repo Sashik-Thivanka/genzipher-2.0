@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { rng } from "@/lib/random";
 import { fonts } from "../textures";
-import { GOLD_LEAF, PIGMENT, STONE } from "./ink";
+import { GOLD_LEAF, INK, PIGMENT, STONE } from "./ink";
 import type { CarvedLayout, CarveFont, CarveStyle, Face, Measure } from "./layout";
 import { X_HEIGHT } from "./legibility";
 
@@ -27,6 +27,11 @@ const MAX_CANVAS = 2048;
  * inlaid in a cut whose dark edge (`edge`) lets it read where gold and lit stone are equally bright.
  */
 const LEAF = { w: 0.6, h: 0.12, edge: 0.035 };
+
+/** The incised line framing every inscription, in metres: `inset` from the face's edge, `width` wide. */
+export const INCISED_BORDER = { inset: 0.06, width: 0.03 } as const;
+/** How dark the border's groove reads in the colour map: a shadowed cut, lighter than the letters' ink. */
+const GROOVE_ALPHA = 0.4;
 
 export function fontCss(font: CarveFont, px: number) {
   const f = fonts();
@@ -98,9 +103,19 @@ export function* paintCarving(
     }
   };
 
-  // The letters, as a mask.
+  // The incised border, between the face's edge and its text (the pad always leaves room for it).
+  const border = (ctx: CanvasRenderingContext2D) => {
+    const { inset, width } = INCISED_BORDER;
+    const at = (inset + width / 2) * k;
+    ctx.lineWidth = width * k;
+    ctx.strokeRect(at, at, W - 2 * at, H - 2 * at);
+  };
+
+  // The letters and the border, as a mask: both are cut, so both get the V in the height map.
   const mask = canvas(W, H);
   write(mask.ctx, () => "#000");
+  mask.ctx.strokeStyle = "#000";
+  border(mask.ctx);
   yield;
 
   // Height: the mask blurred gives a V across each stroke; outside the letters the stone stays flat.
@@ -135,6 +150,11 @@ export function* paintCarving(
     for (let y = 0; y < H; y += tile) for (let x = 0; x < W; x += tile) cc.drawImage(base, x, y, tile, tile);
     cc.globalCompositeOperation = "source-over";
   }
+  // The border's groove: a shadowed cut, under the letters' ink.
+  cc.strokeStyle = INK;
+  cc.globalAlpha = GROOVE_ALPHA;
+  border(cc);
+  cc.globalAlpha = 1;
   // Ink, style by style so each keeps its own alpha.
   for (const style of Object.keys(PIGMENT) as CarveStyle[]) {
     const p = PIGMENT[style];

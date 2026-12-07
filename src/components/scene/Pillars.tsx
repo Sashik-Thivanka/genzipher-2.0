@@ -30,16 +30,36 @@ const PLINTH = PILLAR_TOP.plinth;
 const bury = (height: number) => height + CAP + PLINTH + TROPHY_HEIGHT + 0.1;
 const HOVER_TURN = THREE.MathUtils.degToRad(15);
 
-/** A shaft with its carved panel (group 0) on the face toward the hall, in that face's frame. */
+/** The capital band's height, and how far it and each course above it stand out from the shaft. */
+const BAND = 0.08;
+const BAND_OUT = 0.025;
+const COURSES_OUT = [0.05, 0.09, 0.12];
+
+/**
+ * A shaft's cap, from the shaft's top (y 0) up to the trophy's plinth (y CAP): a capital band proud of
+ * the shaft (group 1: gold on first place's pillar, painted on the others), then three stone courses
+ * stepping out to the abacus (group 0).
+ */
+export function capGeometry(radius: number): THREE.BufferGeometry {
+  const box = (out: number, y: number, h: number) => new THREE.BoxGeometry(2 * (radius + out), h, 2 * (radius + out)).translate(0, y + h / 2, 0);
+  const course = (CAP - BAND) / COURSES_OUT.length;
+  const steps = COURSES_OUT.map((out, i) => box(out, BAND + i * course, course));
+  const courses = mergeGeometries(steps, false)!;
+  const band = box(BAND_OUT, 0, BAND);
+  const merged = mergeGeometries([courses, band], true)!;
+  [...steps, courses, band].forEach((g) => g.dispose());
+  return merged;
+}
+
+/** A shaft with its carved panel (group 0) on the face toward the hall, in that face's frame. Its cap is its own mesh. */
 function shaftGeometry(face: Face, radius: number, height: number, faceY: number) {
   const r = radius;
   const body = new THREE.BoxGeometry(2 * r, height, 2 * r).translate(0, height / 2 - faceY, -r);
-  const cap = new THREE.BoxGeometry(2 * r + 0.24, CAP, 2 * r + 0.24).translate(0, height - faceY + CAP / 2, -r);
   const plinth = new THREE.BoxGeometry(0.8, PLINTH, 0.8).translate(0, height - faceY + CAP + PLINTH / 2, -r);
-  const stone = mergeGeometries([body, cap, plinth].map((g) => g.toNonIndexed()), false)!;
+  const stone = mergeGeometries([body, plinth].map((g) => g.toNonIndexed()), false)!;
   const panel = new THREE.PlaneGeometry(face.w, face.h).toNonIndexed().translate(0, 0, 0.003);
   const merged = mergeGeometries([panel, stone], true)!;
-  [body, cap, plinth, stone, panel].forEach((g) => g.dispose());
+  [body, plinth, stone, panel].forEach((g) => g.dispose());
   return merged;
 }
 
@@ -100,6 +120,7 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
           surface: SURFACES.find((s) => s.id === `pillar-${p.place}`)!,
           trophy: trophyGeometry(kind),
           metal: new THREE.MeshPhongMaterial({ color: metal.color, specular: metal.specular, emissive: metal.emissive, shininess: 90 }),
+          cap: capGeometry(p.radius),
           stone: { build: (face: Face) => shaftGeometry(face, p.radius, p.height, p.faceY), material: m.tabletStone },
           crack,
           crackMat: withTempleShading(
@@ -119,6 +140,7 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
       for (const x of pillars) {
         x.trophy.dispose();
         x.metal.dispose();
+        x.cap.dispose();
         x.crack.dispose();
         x.crackMat.dispose();
         x.pour.dispose();
@@ -127,6 +149,9 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
     },
     [pillars],
   );
+
+  const band = useMemo(() => withTempleShading(new THREE.MeshLambertMaterial({ color: "#8a4a2c" }), { contact: false }), []);
+  useEffect(() => () => band.dispose(), [band]);
 
   const lifts = useRef<(THREE.Group | null)[]>([]);
   const trophies = useRef<(THREE.Mesh | null)[]>([]);
@@ -181,6 +206,8 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
             }}
           >
             <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={x.stone} />
+            {/* Gold stays the honour colour: first place's capital band is gilt, the others' painted. */}
+            <mesh geometry={x.cap} material={[m.tabletStone, x.p.place === 1 ? x.metal : band]} position={[x.p.x, x.p.height, x.p.z]} castShadow receiveShadow />
             <mesh
               ref={(t) => {
                 trophies.current[i] = t;

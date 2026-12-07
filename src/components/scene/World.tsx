@@ -3,6 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { exposeForReview } from "@/lib/debug";
 import { markLoaded } from "@/lib/loading";
 import { QUALITY, type Quality } from "@/lib/quality";
 import { Atmosphere } from "./Atmosphere";
@@ -21,7 +22,7 @@ import { createMaterials, disposeMaterials, type Materials } from "./materials";
 import { buildAnubis, buildSphinx, disposeGeometries, type Statues } from "./statues";
 import { Pillars } from "./Pillars";
 import { Sky } from "./Sky";
-import { Temple } from "./Temple";
+import { RADIAL_HIGH, Temple } from "./Temple";
 import { Tablets } from "./Tablets";
 import { loadTextureFonts } from "./textures";
 import { fontMeasure } from "./carve/paint";
@@ -80,8 +81,8 @@ export default function World({ tier, still, instant, onReady, onLost }: Props) 
         gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
         // The world is static: shadows re-render only when the key light moves (see Atmosphere).
         gl.shadowMap.autoUpdate = false;
-        // Development only: lets perf scripts read draw calls and triangles.
-        if (process.env.NODE_ENV !== "production")
+        // For review scripts (draw calls, triangles): development, or production with ?debug.
+        if (exposeForReview(process.env.NODE_ENV, window.location.search))
           Object.assign(window, {
             __gzRenderer: gl,
             __gzScene: scene,
@@ -216,7 +217,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   const opening = [
     <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
     <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.sphinx} />,
-    <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
+    <Temple key="temple" materials={materials} radial={quality.tier === "high" ? RADIAL_HIGH : 12} />,
     <Tablets key="tablets" materials={materials} carve={carve} />,
     // Every torch light is in the opening set: the light count must never change once shaders have compiled.
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,

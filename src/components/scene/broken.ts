@@ -47,7 +47,8 @@ function extrude(outline: THREE.Vector2[], depth: number) {
   });
   g.translate(0, 0, -(depth - BEVEL));
   g.clearGroups();
-  return g.toNonIndexed();
+  // An extrusion is already non-indexed (asking again only warns).
+  return g.index ? g.toNonIndexed() : g;
 }
 
 /**
