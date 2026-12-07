@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import * as THREE from "three";
 import { HEADER_PX, railPx } from "../fit";
 import { layoutClass } from "../layout";
-import { pathPose } from "../path";
-import { layoutCarving } from "./layout";
+import { pathPose, setFitMeasure } from "../path";
+import { layoutCarving, type Measure } from "./layout";
 import { carvedContrast, ESTIMATE, MIN_X_HEIGHT_PX, projectedPx, xHeightPx } from "./legibility";
 import { SURFACES } from "./surfaces";
 
@@ -135,4 +135,47 @@ test("ink on the photographed stone has at least 4.5:1 contrast", () => {
   // A darker stone photo lowers it; a fully black one leaves nothing to read.
   expect(carvedContrast("#8a7658")).toBeLessThan(carvedContrast());
   expect(carvedContrast("#000000")).toBeLessThan(1.2);
+});
+
+/**
+ * Real fonts measured in the browser run from 0.42 em a character (Cabin) to 0.84 (a Cagliostro
+ * capital word): per font and per word, unlike ESTIMATE's flat half-em.
+ */
+const FONTS: Record<string, Measure> = {
+  narrow: (t, _f, s) => t.length * s * 0.42,
+  "wide display": (t, f, s) => t.length * s * (f === "display" ? 0.72 : 0.5),
+  wide: (t, _f, s) => t.length * s * 0.6,
+};
+
+/**
+ * The camera can come no nearer: the inscription fills the usable frame, or the stone keeps it back
+ * (a door's crumble standoff). There a carving too small to read falls back to the page's copy.
+ */
+function nearestPossible(s: (typeof SURFACES)[number], w: number, h: number, depth: number) {
+  const face = s.faces[layoutClass(w / h)];
+  const a = onScreen(s, w, h, -(face.w / 2 - face.pad), face.h / 2 - face.pad);
+  const b = onScreen(s, w, h, face.w / 2 - face.pad, -(face.h / 2 - face.pad));
+  const fills = Math.abs(b.x - a.x) >= (w - railPx(w)) * 0.92 || Math.abs(b.y - a.y) >= (h - HEADER_PX) * 0.92;
+  const nearest = s.frame?.[layoutClass(w / h)].nearest;
+  return fills || (nearest !== undefined && depth <= nearest + 0.01);
+}
+
+test("a fitted shot stays legible whatever the real fonts measure, unless the camera can come no nearer", () => {
+  const failures: string[] = [];
+  try {
+    for (const [name, measure] of Object.entries(FONTS)) {
+      setFitMeasure(measure);
+      for (const s of SURFACES.filter((x) => x.frame))
+        for (const [w, h] of VIEWPORTS) {
+          if (h === 390 && SHORT_FALLBACK.has(s.id)) continue;
+          const layout = layoutCarving(s.blocks(), s.faces[layoutClass(w / h)], measure, s.opts);
+          const { px, distance, facing } = xHeightPx(s, layout.bodySize, pathPose(s.read(), { w, h }), h);
+          if (!layout.fits || px >= MIN_X_HEIGHT_PX - 1e-6 || nearestPossible(s, w, h, distance * facing)) continue;
+          failures.push(`${name}: ${s.id} @${w}x${h} ${px.toFixed(2)} px`);
+        }
+    }
+  } finally {
+    setFitMeasure(ESTIMATE);
+  }
+  expect(failures).toEqual([]);
 });

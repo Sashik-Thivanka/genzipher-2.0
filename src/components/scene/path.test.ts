@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { SURFACES } from "./carve/surfaces";
 import { fitReadingShot } from "./fit";
 import { DOOR_SHOTS, SHOT, SHOTS } from "./layout";
-import { pathFor, pathPose } from "./path";
+import { ESTIMATE } from "./carve/legibility";
+import { pathFor, pathPose, setFitMeasure } from "./path";
 
 test("a shot's wide pose is its own position and target", () => {
   const s = SHOTS[SHOT.partners];
@@ -52,4 +53,21 @@ test("a reading shot stands where its carving is fitted", () => {
       }
     }
   }
+});
+
+test("setFitMeasure re-fits the reading shots to the fonts' measure, and leaves the rest", () => {
+  const vp = { w: 844, h: 390 };
+  const read = SHOT.pillar3;
+  const before = pathPose(read, vp);
+  const hero = pathPose(SHOT.hero, vp);
+  try {
+    setFitMeasure((t, _f, s) => t.length * s * 0.7);
+    const wide = pathPose(read, vp);
+    // Wider letters set smaller: the camera stands nearer to keep them legible.
+    expect(wide.p[2]).toBeLessThan(before.p[2] - 0.05);
+    expect(pathPose(SHOT.hero, vp)).toEqual(hero);
+  } finally {
+    setFitMeasure(ESTIMATE);
+  }
+  expect(pathPose(read, vp)).toEqual(before);
 });

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { Measure } from "./carve/layout";
+import { ESTIMATE } from "./carve/legibility";
 import { SURFACES } from "./carve/surfaces";
 import { fitReadingShot, type Viewport } from "./fit";
 import { aspectFix, type Shot, SHOTS, type Vec3 } from "./layout";
@@ -28,7 +30,7 @@ function resolve(s: Shot, vp: Viewport): Pose {
   const nf = aspectFix(vp.w / vp.h);
   const fov = s.fov * (1 + nf * TALL_WIDEN);
   const surface = s.fit ? SURFACES.find((x) => x.id === s.fit) : undefined;
-  if (surface) return fitReadingShot(surface, vp, fov);
+  if (surface) return fitReadingShot(surface, vp, fov, fitMeasure);
   const p = lerp3(s.p, s.pTall ?? s.p, nf);
   const t = lerp3(s.t, s.tTall ?? s.t, nf);
   const d = sub(t, p).normalize();
@@ -101,6 +103,17 @@ function build(vp: Viewport) {
 }
 
 let cached: { w: number; h: number; path: ReturnType<typeof build> } | null = null;
+/** How the carvings' text is measured when fitting their shots: ESTIMATE until the fonts load. */
+let fitMeasure: Measure = ESTIMATE;
+
+/**
+ * Fit the reading shots to the carvings as `measure` sets them: the page's fonts, once loaded, so a
+ * shot fitted for a legible x-height holds for the text actually carved (see World).
+ */
+export function setFitMeasure(measure: Measure) {
+  fitMeasure = measure;
+  cached = null;
+}
 
 /** The path for a viewport, rebuilt only when its size changes. */
 export function pathFor(vp: Viewport) {

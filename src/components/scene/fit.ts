@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { layoutCarving } from "./carve/layout";
+import { layoutCarving, type Measure } from "./carve/layout";
 import { ESTIMATE, MIN_X_HEIGHT_PX, TARGET_X_HEIGHT_PX, X_HEIGHT } from "./carve/legibility";
 import type { CarvedSurface, StoneFrame } from "./carve/surfaces";
 import { layoutClass, type Vec3 } from "./layout";
@@ -28,8 +28,11 @@ const _r = new THREE.Vector3();
 const _u = new THREE.Vector3();
 const _e = new THREE.Euler();
 
-/** Fit the reading shot for `surface` on a `vp` screen, with a vertical field of view of `fov` degrees. */
-export function fitReadingShot(surface: CarvedSurface, vp: Viewport, fov: number): FittedPose {
+/**
+ * Fit the reading shot for `surface` on a `vp` screen, with a vertical field of view of `fov` degrees,
+ * for its carving as `measure` sets it: the fonts' real widths once loaded (see path.setFitMeasure).
+ */
+export function fitReadingShot(surface: CarvedSurface, vp: Viewport, fov: number, measure: Measure = ESTIMATE): FittedPose {
   const face = surface.faces[layoutClass(vp.w / vp.h)];
   const frame: StoneFrame = surface.frame?.[layoutClass(vp.w / vp.h)] ?? { w: face.w, h: face.h, cy: 0 };
   const uw = vp.w - railPx(vp.w);
@@ -40,7 +43,7 @@ export function fitReadingShot(surface: CarvedSurface, vp: Viewport, fov: number
 
   const dInscription = fits(face.w - 2 * face.pad, face.h - 2 * face.pad);
   const dStone = fits(frame.w, frame.h);
-  const body = layoutCarving(surface.blocks(), face, ESTIMATE, surface.opts).bodySize;
+  const body = layoutCarving(surface.blocks(), face, measure, surface.opts).bodySize;
   const dTarget = (body * X_HEIGHT * vp.h) / (k * TARGET_X_HEIGHT_PX);
   // Where the text is just legible: a stone that must stay whole (a pillar and its trophy) gives way
   // only past this, on screens too short for both (a landscape phone).

@@ -24,6 +24,8 @@ import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { Tablets } from "./Tablets";
 import { loadTextureFonts } from "./textures";
+import { fontMeasure } from "./carve/paint";
+import { setFitMeasure } from "./path";
 import { Torches } from "./Torches";
 import { VisitorLamp } from "./VisitorLamp";
 import { RoundStelae } from "./RoundStelae";
@@ -125,8 +127,10 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     let images: ImageSets | null = null;
     // Photos download while the fonts load; painting waits for both.
     Promise.all([loadTextureFonts(), loadImageSets(quality.imageSize)])
-      .then(([, sets]) => {
+      .then(([fonts, sets]) => {
         images = sets;
+        // Reading shots are fitted to the carvings as the real fonts set them, before the first frame.
+        if (fonts) setFitMeasure(fontMeasure());
         if (!alive) return null;
         performance.mark("gz:images-ready");
         markLoaded("images");

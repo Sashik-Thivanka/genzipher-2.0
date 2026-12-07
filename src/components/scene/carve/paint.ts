@@ -34,6 +34,13 @@ export function fontCss(font: CarveFont, px: number) {
   return `${font === "bold" ? 700 : 400} ${px}px ${f.body}`;
 }
 
+let shared: Measure | null = null;
+/**
+ * The one measure every carving is laid out with, and their shots are fitted to (path.setFitMeasure):
+ * the page's real fonts. Load them first (loadTextureFonts).
+ */
+export const fontMeasure = () => (shared ??= canvasMeasure());
+
 /** Measures with the page's real fonts (load them first: loadTextureFonts). */
 export function canvasMeasure(): Measure {
   const ctx = document.createElement("canvas").getContext("2d")!;
