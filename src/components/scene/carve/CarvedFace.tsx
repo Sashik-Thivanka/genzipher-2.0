@@ -131,7 +131,7 @@ export function CarvedFace({
       const layout = layoutCarving(surface.blocks(), face, measure, surface.opts);
       // Enough texels that letters are never minified at the reading shot, within the tier's ceiling.
       const { w, h, dpr: ratio } = viewport.current;
-      const pose = pathPose(surface.read(), w / h);
+      const pose = pathPose(surface.read(), { w, h });
       const perM = xHeightPx(surface, 1, pose, h).px;
       const texelsPerM = Math.min(maxTexelsPerM, Math.max(64, perM * Math.min(ratio, 1.5) * 1.1));
       const carving = await staged(paintCarving(layout, face, texelsPerM, base, grainCount));
@@ -173,7 +173,7 @@ export function CarvedFace({
   // Is the stone readable at this viewport? If not, the page shows the copy, and the panel goes bare.
   const legible = useMemo(() => {
     if (!carved) return true;
-    const pose = pathPose(surface.read(), size.width / size.height);
+    const pose = pathPose(surface.read(), { w: size.width, h: size.height });
     return xHeightPx(surface, carved.layout.bodySize, pose, size.height).px >= MIN_X_HEIGHT_PX;
   }, [carved, surface, size.width, size.height]);
   // With reduced motion the page's copy reads on the veil (see globals.css), so the stone stays bare beneath it.

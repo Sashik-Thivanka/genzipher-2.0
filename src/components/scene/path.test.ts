@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
-import { SHOT, SHOTS } from "./layout";
-import { pathPose } from "./path";
+import { SURFACES } from "./carve/surfaces";
+import { fitReadingShot } from "./fit";
+import { DOOR_SHOTS, SHOT, SHOTS } from "./layout";
+import { pathFor, pathPose } from "./path";
 
 test("a shot's wide pose is its own position and target", () => {
   const s = SHOTS[SHOT.partners];
-  const pose = pathPose(SHOT.partners, 16 / 9);
+  const pose = pathPose(SHOT.partners, { w: 1600, h: 900 });
   for (let k = 0; k < 3; k++) {
     expect(pose.p[k]).toBeCloseTo(s.p[k], 4);
     expect(pose.t[k]).toBeCloseTo(s.t[k], 4);
@@ -14,7 +16,7 @@ test("a shot's wide pose is its own position and target", () => {
 test("on a phone a shot with pTall stands there (before stepping back along the view)", () => {
   const s = SHOTS[SHOT.partners];
   expect(s.pTall).toBeDefined();
-  const pose = pathPose(SHOT.partners, 390 / 844);
+  const pose = pathPose(SHOT.partners, { w: 390, h: 844 });
   // Stepping back moves along the view axis from pTall toward the camera side; x stays on pTall's line.
   const tt = s.tTall ?? s.t;
   const dir = [s.pTall![0] - tt[0], s.pTall![1] - tt[1], s.pTall![2] - tt[2]];
@@ -22,4 +24,32 @@ test("on a phone a shot with pTall stands there (before stepping back along the 
   const k = (pose.p[2] - s.pTall![2]) / (dir[2] / len);
   for (let i = 0; i < 3; i++) expect(pose.p[i]).toBeCloseTo(s.pTall![i] + (dir[i] / len) * k, 3);
   expect(k).toBeGreaterThan(0);
+});
+
+test("pathFor caches by viewport", () => {
+  const a = pathFor({ w: 390, h: 844 });
+  expect(pathFor({ w: 390, h: 844 })).toBe(a);
+  const b = pathFor({ w: 1440, h: 900 });
+  expect(b).not.toBe(a);
+  expect(pathFor({ w: 1440, h: 900 })).toBe(b);
+});
+
+test("doors are on the corridor's axis", () => {
+  for (const shot of DOOR_SHOTS) expect(Math.abs(pathPose(shot, { w: 390, h: 844 }).p[0])).toBeLessThan(1e-6);
+});
+
+test("a reading shot stands where its carving is fitted", () => {
+  for (const vp of [
+    { w: 390, h: 844 },
+    { w: 1440, h: 900 },
+  ]) {
+    for (const s of SURFACES.filter((x) => x.frame)) {
+      const pose = pathPose(s.read(), vp);
+      const fit = fitReadingShot(s, vp, pose.fov);
+      for (let k = 0; k < 3; k++) {
+        expect(pose.p[k]).toBeCloseTo(fit.p[k], 4);
+        expect(pose.t[k]).toBeCloseTo(fit.t[k], 4);
+      }
+    }
+  }
 });

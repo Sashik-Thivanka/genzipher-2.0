@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
+import * as THREE from "three";
+import { HEADER_PX, railPx } from "../fit";
 import { layoutClass } from "../layout";
 import { pathPose } from "../path";
-import { layoutCarving, type Measure } from "./layout";
-import { MIN_X_HEIGHT_PX, projectedPx, xHeightPx } from "./legibility";
+import { layoutCarving } from "./layout";
+import { ESTIMATE, MIN_X_HEIGHT_PX, projectedPx, xHeightPx } from "./legibility";
 import { SURFACES } from "./surfaces";
 
-/** A stand-in for the real fonts: Cabin and Cagliostro average about half an em per character. */
-const mono: Measure = (t, _f, s) => t.length * s * 0.5;
+const mono = ESTIMATE;
 /** Global Constraints' test viewports. */
 const VIEWPORTS: readonly [number, number][] = [
   [360, 740],
@@ -53,18 +54,77 @@ test("every carved surface is legible at its reading shot on every test viewport
       const aspect = w / h;
       const face = s.faces[layoutClass(aspect)];
       const layout = layoutCarving(s.blocks(), face, mono, s.opts);
-      const pose = pathPose(s.read(), aspect);
+      const pose = pathPose(s.read(), { w, h });
       const { px, distance, facing } = xHeightPx(s, layout.bodySize, pose, h);
       const tag = `${s.id} @${w}x${h}`;
       if (h === 390 && SHORT_FALLBACK.has(s.id)) {
         if (px >= MIN_X_HEIGHT_PX && layout.fits) failures.push(`${tag}: legible after all; drop it from the fallback`);
         continue;
       }
-      // The whole face must sit in the frame, below the 64 px header.
-      const facePx = projectedPx(face.h, distance, pose.fov, h) * facing;
       if (!layout.fits) failures.push(`${tag}: does not fit`);
-      if (px < MIN_X_HEIGHT_PX) failures.push(`${tag}: x-height ${px.toFixed(1)} px (body ${layout.bodySize.toFixed(3)} m, ${distance.toFixed(1)} m away, facing ${facing.toFixed(2)})`);
-      if (facePx > h - 64) failures.push(`${tag}: face ${facePx.toFixed(0)} px tall in a ${h} px frame`);
+      if (px < MIN_X_HEIGHT_PX - 1e-6)
+        failures.push(
+          `${tag}: x-height ${px.toFixed(1)} px (body ${layout.bodySize.toFixed(3)} m, ${distance.toFixed(1)} m away, facing ${facing.toFixed(2)})`,
+        );
+      // Hand-composed shots (the partner tablets) keep the whole face below the header.
+      if (!s.frame && projectedPx(face.h, distance, pose.fov, h) * facing > h - HEADER_PX)
+        failures.push(`${tag}: face taller than the frame`);
+    }
+  }
+  expect(failures).toEqual([]);
+});
+
+/** A point on a surface's face, `right` and `up` metres from its centre, in CSS px at its reading shot. */
+function onScreen(s: (typeof SURFACES)[number], w: number, h: number, right: number, up: number) {
+  const pose = pathPose(s.read(), { w, h });
+  const cam = new THREE.PerspectiveCamera(pose.fov, w / h, 0.1, 1000);
+  cam.position.set(...pose.p);
+  cam.lookAt(...pose.t);
+  cam.updateMatrixWorld();
+  const e = new THREE.Euler(...s.rotation, "YXZ");
+  const v = new THREE.Vector3(...s.center)
+    .addScaledVector(new THREE.Vector3(1, 0, 0).applyEuler(e), right)
+    .addScaledVector(new THREE.Vector3(0, 1, 0).applyEuler(e), up)
+    .project(cam);
+  return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+}
+
+test("every inscription is whole and centred at its reading shot", () => {
+  const failures: string[] = [];
+  for (const s of SURFACES.filter((x) => x.frame)) {
+    for (const [w, h] of VIEWPORTS) {
+      if (h === 390 && SHORT_FALLBACK.has(s.id)) continue;
+      const tag = `${s.id} @${w}x${h}`;
+      const face = s.faces[layoutClass(w / h)];
+      const frame = s.frame![layoutClass(w / h)];
+      const uw = w - railPx(w);
+      const uh = h - HEADER_PX;
+      const [x0, x1, y0, y1] = [0.03 * uw, uw - 0.03 * uw, HEADER_PX + 0.03 * uh, h - 0.03 * uh];
+      const iw = face.w / 2 - face.pad;
+      const ih = face.h / 2 - face.pad;
+      for (const [r, u] of [
+        [-iw, ih],
+        [iw, ih],
+        [-iw, -ih],
+        [iw, -ih],
+      ]) {
+        const c = onScreen(s, w, h, r, u);
+        if (c.x < x0 - 0.5 || c.x > x1 + 0.5 || c.y < y0 - 0.5 || c.y > y1 + 0.5)
+          failures.push(`${tag}: corner (${r}, ${u}) at ${c.x.toFixed(0)}, ${c.y.toFixed(0)}`);
+      }
+      const mid = onScreen(s, w, h, 0, 0);
+      const stone = onScreen(s, w, h, 0, frame.cy);
+      if (Math.abs(mid.x - uw / 2) > 0.02 * uw) failures.push(`${tag}: ${(mid.x - uw / 2).toFixed(0)} px off centre`);
+      const cy = HEADER_PX + uh / 2;
+      if (Math.min(Math.abs(mid.y - cy), Math.abs(stone.y - cy)) > 0.02 * uh)
+        failures.push(`${tag}: ${(mid.y - cy).toFixed(0)} px off centre vertically`);
+      // A pillar's trophy stays in frame, unless the screen is too short for it and legible text both.
+      if (frame.whole) {
+        const top = onScreen(s, w, h, 0, frame.cy + frame.h / 2);
+        const body = layoutCarving(s.blocks(), face, mono, s.opts).bodySize;
+        const px = xHeightPx(s, body, pathPose(s.read(), { w, h }), h).px;
+        if (top.y < HEADER_PX - 0.5 && px > MIN_X_HEIGHT_PX + 0.15) failures.push(`${tag}: trophy out of frame`);
+      }
     }
   }
   expect(failures).toEqual([]);

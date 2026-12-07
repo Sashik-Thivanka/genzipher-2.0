@@ -6,6 +6,7 @@ import {
   DOOR,
   DOOR_FACE,
   DOOR_FACE_Y,
+  DOOR_SHOTS,
   DOOR_Z,
   type Face,
   FORMAT_STELAE,
@@ -14,13 +15,15 @@ import {
   PARTNER_TABLET,
   PARTNER_TABLETS,
   PILLAR_FACE,
+  PILLAR_TOP,
   PILLARS,
   SHOT,
   STELA,
   STELA_FACE,
   type Vec3,
 } from "../layout";
-import { DOOR_PROGRESS } from "../path";
+import { STELA_RIM } from "../stela";
+import { TROPHY_HEIGHT } from "../trophy";
 import { aboutBlocks, chapterBlocks, milestoneBlocks, partnerBlocks, pillarBlocks, roundBlocks } from "./blocks";
 import type { CarveBlock, CarveOptions } from "./layout";
 
@@ -41,9 +44,38 @@ export type CarvedSurface = {
   faces: Record<LayoutClass, Face>;
   /** Camera progress at which the face is read. */
   read: () => number;
+  /**
+   * The stone a reading shot keeps in frame where it can, in face metres: its size, and its centre's
+   * height above the face's centre. `whole`: it must always be in frame (a pillar's trophy).
+   * Absent where the shot is composed by hand (the partner tablets).
+   */
+  frame?: Record<LayoutClass, StoneFrame>;
   blocks: () => CarveBlock[];
   opts?: CarveOptions;
 };
+
+/** `nearest`: the closest the camera may stand to the face, in metres. */
+export type StoneFrame = { w: number; h: number; cy: number; whole?: boolean; nearest?: number };
+
+/** A stela's outline: the panel, its rim and the arch over it (see stela.ts). */
+const stelaFrame = (f: Face): StoneFrame => {
+  const half = f.w / 2 + STELA_RIM;
+  const top = f.h / 2 + STELA_RIM + half * 0.36;
+  const bottom = -(f.h / 2 + STELA_RIM);
+  return { w: 2 * half, h: top - bottom, cy: (top + bottom) / 2 };
+};
+/**
+ * A door: the carved face and a margin of slab. It starts to crumble as the camera steps within its
+ * standoff (see crumbleAt), so it is read from no nearer than that.
+ */
+const doorFrame = (f: Face): StoneFrame => ({ w: f.w + 0.4, h: f.h + 0.4, cy: 0, nearest: DOOR.standoff });
+/** A pillar: its face up to the top of its trophy, which must stay in frame. */
+const pillarFrame = (p: (typeof PILLARS)[number], f: Face): StoneFrame => {
+  const top = p.height - p.faceY + PILLAR_TOP.cap + PILLAR_TOP.plinth + TROPHY_HEIGHT;
+  const bottom = -f.h / 2;
+  return { w: Math.max(f.w, 2 * p.radius), h: top - bottom, cy: (top + bottom) / 2, whole: true };
+};
+const perClass = (make: (f: Face) => StoneFrame, faces: Record<LayoutClass, Face>) => ({ wide: make(faces.wide), tall: make(faces.tall) });
 
 const normalOf = (rot: Vec3): Vec3 => {
   const v = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(rot[0], rot[1], rot[2], "YXZ"));
@@ -64,6 +96,7 @@ export const SURFACES: readonly CarvedSurface[] = [
     id: t.id,
     ...standing(t.x, STELA.faceY, t.z, t.rotY, STELA.depth),
     faces: STELA_FACE,
+    frame: perClass(stelaFrame, STELA_FACE),
     read: () => SHOT[t.id],
     blocks: t.id === "about" ? aboutBlocks : chapterBlocks,
   })),
@@ -71,7 +104,8 @@ export const SURFACES: readonly CarvedSurface[] = [
     id: `door-${i}`,
     ...standing(0, DOOR_FACE_Y, z, 0, DOOR.slabDepth),
     faces: DOOR_FACE,
-    read: () => DOOR_PROGRESS[i],
+    frame: perClass(doorFrame, DOOR_FACE),
+    read: () => DOOR_SHOTS[i],
     blocks: () => milestoneBlocks(i, nextIndex() === i),
     opts: { maxBody: 0.3, headingScale: 1.5 },
   })),
@@ -79,6 +113,7 @@ export const SURFACES: readonly CarvedSurface[] = [
     id: `round-${i}`,
     ...standing(t.x, STELA.faceY, t.z, t.rotY, STELA.depth),
     faces: STELA_FACE,
+    frame: perClass(stelaFrame, STELA_FACE),
     read: () => SHOT[t.id],
     blocks: () => roundBlocks(i as 0 | 1),
     opts: { headingScale: 1.45 },
@@ -87,6 +122,7 @@ export const SURFACES: readonly CarvedSurface[] = [
     id: `pillar-${p.place}`,
     ...standing(p.x, p.faceY, p.z, 0, p.radius * 2),
     faces: PILLAR_FACE,
+    frame: perClass((f) => pillarFrame(p, f), PILLAR_FACE),
     read: () => SHOT[`pillar${p.place}`],
     blocks: () => pillarBlocks(p.place),
   })),

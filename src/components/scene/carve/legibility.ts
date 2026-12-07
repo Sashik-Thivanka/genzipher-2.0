@@ -1,3 +1,5 @@
+import type { Measure } from "./layout";
+
 /**
  * The legibility rule for carved copy: at its reading shot, body text must
  * have an x-height of at least 7 CSS px (about 15 px text) on every test
@@ -5,6 +7,14 @@
  */
 export const X_HEIGHT = 0.49;
 export const MIN_X_HEIGHT_PX = 7;
+/** The x-height reading shots are fitted to, where the stone allows (see fit.ts). */
+export const TARGET_X_HEIGHT_PX = 9;
+
+/**
+ * A stand-in for the real fonts' widths, half an em per character (Cabin and Cagliostro average
+ * about that): fitting and the tests need a measure that doesn't depend on a browser.
+ */
+export const ESTIMATE: Measure = (t, _f, s) => t.length * s * 0.5;
 
 /** On-screen CSS px of something `sizeM` metres tall, square to a camera `distanceM` away. */
 export function projectedPx(sizeM: number, distanceM: number, fovDeg: number, viewportH: number) {

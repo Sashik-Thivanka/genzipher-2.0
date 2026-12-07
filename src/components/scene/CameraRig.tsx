@@ -5,8 +5,8 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { journey, setGateShots, shotForChapter } from "@/lib/journey";
 import { rig } from "./rig";
-import { smooth, zones } from "./layout";
-import { DOOR_PROGRESS, pathPose } from "./path";
+import { DOOR_SHOTS, smooth, zones } from "./layout";
+import { pathPose } from "./path";
 
 /** Frame-rate independent exponential approach. */
 const damp = (from: number, to: number, lambda: number, dt: number) => from + (to - from) * (1 - Math.exp(-lambda * dt));
@@ -35,7 +35,7 @@ export function CameraRig({ still, instant }: Props) {
   // Tell the page where the camera stands before each door, so scrolling to
   // milestone N brings the camera to door N as its torches light.
   useEffect(() => {
-    setGateShots([...DOOR_PROGRESS]);
+    setGateShots([...DOOR_SHOTS]);
     return () => setGateShots([]);
   }, []);
 
@@ -71,8 +71,8 @@ export function CameraRig({ still, instant }: Props) {
     rig.inside = z.inside;
     rig.dawn = z.dawn;
 
-    // The composed pose along the path (tall screens reframe; see pathPose).
-    const pose = pathPose(rig.progress, size.width / size.height);
+    // The composed pose along the path, built for this viewport (reading shots fitted; see path.ts).
+    const pose = pathPose(rig.progress, { w: size.width, h: size.height });
     _p.set(...pose.p);
     _t.set(...pose.t);
     let fov = pose.fov;

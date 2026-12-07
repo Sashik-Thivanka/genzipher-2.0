@@ -7,7 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rng } from "@/lib/random";
 import { CarvedFace } from "./carve/CarvedFace";
 import { SURFACES } from "./carve/surfaces";
-import { type Face, PILLARS } from "./layout";
+import { type Face, PILLAR_TOP, PILLARS } from "./layout";
 import type { Materials } from "./materials";
 import { usePointerNdc } from "./pointer";
 import { rig } from "./rig";
@@ -23,8 +23,8 @@ const METAL: Record<TrophyKind, { color: string; specular: string; emissive: str
   copper: { color: "#c27a45", specular: "#ffd2a8", emissive: "#2c1307" },
 };
 /** The cap and the trophy's plinth on top of each shaft. */
-const CAP = 0.26;
-const PLINTH = 0.12;
+const CAP = PILLAR_TOP.cap;
+const PLINTH = PILLAR_TOP.plinth;
 /** How far below the floor a buried pillar sinks: shaft, cap, plinth and trophy all out of sight. */
 const bury = (height: number) => height + CAP + PLINTH + TROPHY_HEIGHT + 0.1;
 const HOVER_TURN = THREE.MathUtils.degToRad(15);

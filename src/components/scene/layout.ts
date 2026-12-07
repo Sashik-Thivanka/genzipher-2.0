@@ -27,7 +27,24 @@ export type Shot = {
   tTall?: Vec3;
   /** Camera position on tall screens, where a wide shot stands off to one side of its subject. */
   pTall?: Vec3;
+  /**
+   * A reading shot: the id of the carved surface it reads. Its pose is fitted to that carving for
+   * each viewport (see fit.ts); `p`, `t` and `fov` above are only its wide-screen fallback.
+   */
+  fit?: string;
 };
+
+/** Columns down the corridor; a door stands midway between each pair. */
+export const CORRIDOR_COLUMN_Z = [-46, -56.5, -67, -77.5, -88, -98.5, -108.5] as const;
+/** One door per milestone. */
+export const DOOR_Z = CORRIDOR_COLUMN_Z.slice(1).map((z, i) => (z + CORRIDOR_COLUMN_Z[i]) / 2);
+/**
+ * A door's sealed opening (inside its jambs) and the slab that seals it.
+ * `standoff`: metres before the door where the camera stands to read it.
+ */
+export const DOOR = { halfW: 2.8, height: 9.4, slabDepth: 0.5, standoff: 6.5 } as const;
+/** Height of the carved face's centre on a door slab. */
+export const DOOR_FACE_Y = 4.15;
 
 /** The camera path's shots by name; values index SHOTS. */
 export const SHOT = {
@@ -38,46 +55,59 @@ export const SHOT = {
   call: 4,
   pylon: 5,
   journey: 6,
-  hallEntry: 7,
-  round1: 8,
-  anubis: 9,
-  round2: 10,
-  chamber: 11,
-  prizes: 12,
-  pillar1: 13,
-  pillar2: 14,
-  pillar3: 15,
-  aloft: 16,
-  eastDoor: 17,
-  partners: 18,
-  faq: 19,
-  contact: 20,
+  door1: 7,
+  door2: 8,
+  door3: 9,
+  door4: 10,
+  door5: 11,
+  door6: 12,
+  hallEntry: 13,
+  round1: 14,
+  anubis: 15,
+  round2: 16,
+  chamber: 17,
+  prizes: 18,
+  pillar1: 19,
+  pillar2: 20,
+  pillar3: 21,
+  aloft: 22,
+  eastDoor: 23,
+  partners: 24,
+  faq: 25,
+  contact: 26,
 } as const;
+/** Each corridor door's reading shot, in walking order. */
+export const DOOR_SHOTS: readonly number[] = [SHOT.door1, SHOT.door2, SHOT.door3, SHOT.door4, SHOT.door5, SHOT.door6];
 
 /**
  * The camera path, in page order. Chapters compose some shots
- * (CHAPTER_SHOTS); the doors and the two rounds are waypoints the page
- * stops the camera at; the rest it passes through. Reading shots stand
- * square to their carving.
+ * (CHAPTER_SHOTS); the doors, the two rounds and the pillars are waypoints
+ * the page stops the camera at; the rest it passes through. Reading shots
+ * (`fit`) stand square to their carving, fitted per viewport.
  */
 export const SHOTS: readonly Shot[] = [
   // hero: temple and pyramids right of the title; on phones, tilted down so they sit above it.
   { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -52, -200] },
   { p: [0.5, 4.2, 28], t: [-6, 3.4, 4], fov: 50, back: 3 }, // avenue: down the middle of the road, between the sphinxes
-  { p: [-2.55, 2.9, 8.35], t: [-8.6, 2.9, 6], fov: 50, back: -2.4 }, // about: square to the first stela
-  { p: [2.55, 2.9, -15.65], t: [8.6, 2.9, -18], fov: 50, back: -2.4 }, // chapter: square to the second stela
+  { p: [-0.35, 2.9, 8.35], t: [-6.4, 2.9, 6], fov: 50, back: -2.4, fit: "about" }, // about: square to the first stela
+  { p: [0.35, 2.9, -15.65], t: [6.4, 2.9, -18], fov: 50, back: -2.4, fit: "chapter" }, // chapter: square to the second stela
   { p: [0, 4.6, -12], t: [0, 11, -40], fov: 50, back: 7 }, // call: the pylon between its colossi
   { p: [0, 4.2, -30], t: [0, 5, -60], fov: 52, back: 4 }, // pylon: through the gate
   { p: [0, 3.8, -36], t: [0, 4.6, -80], fov: 54, back: 0 }, // journey: the corridor's mouth, the first door well ahead (its heading reads over it)
+  // doors 1-6: square to each slab, on the corridor's axis
+  ...DOOR_Z.map((z, i): Shot => {
+    const face = z + DOOR.slabDepth / 2;
+    return { p: [0, DOOR_FACE_Y, face + DOOR.standoff], t: [0, DOOR_FACE_Y, face], fov: 52, back: 0, fit: `door-${i}` };
+  }),
   { p: [0, 4.4, -111], t: [0, 5, -134.5], fov: 56, back: 0 }, // hall entrance, Anubis ahead under the oculus
-  { p: [-3.75, 3.2, -115.18], t: [-8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 1: square to the left stela
+  { p: [-3.75, 3.2, -115.18], t: [-8.2, 3.2, -119.5], fov: 50, back: -2.2, fit: "round-0" }, // round 1: square to the left stela
   { p: [0, 5.2, -117.5], t: [0, 4.6, -134.5], fov: 52, back: 2 }, // anubis: the jackal on his shrine, between the rounds
-  { p: [3.75, 3.2, -115.18], t: [8.2, 3.2, -119.5], fov: 50, back: -2.2 }, // round 2: square to the right stela
+  { p: [3.75, 3.2, -115.18], t: [8.2, 3.2, -119.5], fov: 50, back: -2.2, fit: "round-1" }, // round 2: square to the right stela
   { p: [3.4, 4.6, -146], t: [0, 4, -166], fov: 54, back: 1 }, // past Anubis's right flank to the chamber door
   { p: [0, 3.6, -153.5], t: [0, 4.4, -165], fov: 52, back: 3 }, // prizes: the three pillars
-  { p: [0, 4.4, -160.2], t: [0, 4.4, -165], fov: 52, back: 1 }, // pillar 1: square to its shaft
-  { p: [-4.4, 3.6, -159.6], t: [-4.4, 3.6, -164.4], fov: 52, back: 1 }, // pillar 2
-  { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1 }, // pillar 3
+  { p: [0, 4.4, -160.2], t: [0, 4.4, -165], fov: 52, back: 1, fit: "pillar-1" }, // pillar 1: square to its shaft
+  { p: [-4.4, 3.6, -159.6], t: [-4.4, 3.6, -164.4], fov: 52, back: 1, fit: "pillar-2" }, // pillar 2
+  { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1, fit: "pillar-3" }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
   { p: [-2.6, 5.9, -177.4], t: [-3.0, 0.9, -187], fov: 52, back: 3, pTall: [0, 4.6, -181], tTall: [0, -0.4, -187] }, // partners: the tablets right of the copy (above it on phones)
@@ -107,15 +137,6 @@ export const layoutClass = (aspect: number): LayoutClass => (aspect < 1 ? "tall"
 
 export const PYLON = { z: -40, towerW: 15, towerH: 23, depth: 7, door: 6, gateTop: 16 } as const;
 export const CORRIDOR = { zStart: -43.5, zEnd: -110, halfW: 8, height: 12.4, columnX: 5 } as const;
-/** Columns down the corridor; a door stands midway between each pair. */
-export const CORRIDOR_COLUMN_Z = [-46, -56.5, -67, -77.5, -88, -98.5, -108.5] as const;
-/** One door per milestone. */
-export const DOOR_Z = CORRIDOR_COLUMN_Z.slice(1).map((z, i) => (z + CORRIDOR_COLUMN_Z[i]) / 2);
-/**
- * A door's sealed opening (inside its jambs) and the slab that seals it.
- * `standoff`: metres before the door where the camera stands to read it.
- */
-export const DOOR = { halfW: 2.8, height: 9.4, slabDepth: 0.5, standoff: 6.5 } as const;
 /**
  * By camera position (used before the page reports its doors): a door's
  * torches and plate light as the camera walks through the previous doorway,
@@ -133,8 +154,6 @@ export function gateLit(g: number, target: number, doorShots: readonly number[])
   const from = g > 0 ? doorShots[g - 1] : SHOT.journey;
   return target >= from + LIGHT_AT * (doorShots[g] - from);
 }
-/** Height of the carved face's centre on a door slab. */
-export const DOOR_FACE_Y = 4.15;
 export const DOOR_FACE: Record<LayoutClass, Face> = {
   wide: { w: 5.4, h: 5.3, pad: 0.22 },
   tall: { w: 4.0, h: 5.6, pad: 0.2 },
@@ -167,6 +186,8 @@ export const PILLARS: readonly { place: 1 | 2 | 3; x: number; z: number; height:
   { place: 2, x: -4.4, z: -164.4, height: 5.4, radius: 0.9, faceY: 3.6 },
   { place: 3, x: 4.4, z: -164.4, height: 4.6, radius: 0.9, faceY: 2.8 },
 ];
+/** On top of each shaft: a cap, then the trophy's plinth (see Pillars.tsx). */
+export const PILLAR_TOP = { cap: 0.26, plinth: 0.12 } as const;
 export const PILLAR_FACE: Record<LayoutClass, Face> = {
   wide: { w: 1.5, h: 2.6, pad: 0.1 },
   tall: { w: 1.5, h: 3.0, pad: 0.1 },
@@ -174,8 +195,10 @@ export const PILLAR_FACE: Record<LayoutClass, Face> = {
 
 /** Stelae on the avenue, between sphinx pairs, turned to the road. Face normal = (sin rotY, 0, cos rotY). */
 export const AVENUE_TABLETS: readonly { id: "about" | "chapter"; x: number; z: number; rotY: number }[] = [
-  { id: "about", x: -8.6, z: 6, rotY: 1.2 },
-  { id: "chapter", x: 8.6, z: -18, rotY: -1.2 },
+  // In line with the sphinxes: a phone reads them from close enough that, set further back, the
+  // camera would cross a sphinx's head stepping in to them and out again.
+  { id: "about", x: -6.4, z: 6, rotY: 1.2 },
+  { id: "chapter", x: 6.4, z: -18, rotY: -1.2 },
 ];
 /** A stela's thickness, and the height of its carved face's centre. */
 export const STELA = { depth: 0.7, faceY: 2.9 } as const;

@@ -8,6 +8,7 @@ import {
   CHAMBER,
   CHAPTER_SHOTS,
   DOOR,
+  DOOR_SHOTS,
   DOOR_Z,
   EAST_DOOR,
   FORMAT_STELAE,
@@ -24,9 +25,13 @@ import {
   smooth,
   SPHINX_X,
   SPHINX_Z,
+  STELA,
+  STELA_FACE,
   TORCHES,
   zones,
 } from "./layout";
+import { pathPose } from "./path";
+import { STELA_RIM } from "./stela";
 
 test("chapters land on named shots, strictly increasing, ending on the last", () => {
   expect(CHAPTER_SHOTS).toHaveLength(chapters.length);
@@ -60,12 +65,13 @@ test("a door's lamps are lit while the camera is still walking toward it, and da
 });
 
 test("on the scroll, a door's lamps light about halfway along the walk from the previous door", () => {
-  const shots = [8, 9, 10, 11];
+  const shots = DOOR_SHOTS;
+  expect(shots).toEqual([SHOT.door1, SHOT.door2, SHOT.door3, SHOT.door4, SHOT.door5, SHOT.door6]);
   // Dark at the previous door; lit well before the camera arrives.
-  expect(gateLit(1, 8, shots)).toBe(false);
-  expect(gateLit(1, 8.4, shots)).toBe(false);
-  expect(gateLit(1, 8.5, shots)).toBe(true);
-  expect(gateLit(1, 9, shots)).toBe(true);
+  expect(gateLit(1, SHOT.door1, shots)).toBe(false);
+  expect(gateLit(1, SHOT.door1 + 0.4, shots)).toBe(false);
+  expect(gateLit(1, SHOT.door1 + 0.5, shots)).toBe(true);
+  expect(gateLit(1, SHOT.door2, shots)).toBe(true);
   // The first door counts its walk from the corridor's mouth (the journey shot).
   const first = SHOT.journey + 0.5 * (shots[0] - SHOT.journey);
   expect(gateLit(0, first - 0.01, shots)).toBe(false);
@@ -73,32 +79,44 @@ test("on the scroll, a door's lamps light about halfway along the walk from the 
 });
 
 /** A solid the camera must keep clear of: an XZ box from the ground to `height`. */
-type Solid = { name: string; x: number; z: number; halfX: number; halfZ: number; height: number };
+/** `rotY`: the footprint turns with the solid (an axis-aligned box otherwise). */
+type Solid = { name: string; x: number; z: number; halfX: number; halfZ: number; height: number; rotY?: number };
 
 const solids: Solid[] = [
   { name: "Anubis", x: ANUBIS.x, z: ANUBIS.z, halfX: ANUBIS.halfX, halfZ: ANUBIS.halfZ, height: ANUBIS.height },
-  ...AVENUE_TABLETS.map((t) => ({ name: `tablet ${t.id}`, x: t.x, z: t.z, halfX: 1.7, halfZ: 1.7, height: 6 })),
-  ...FORMAT_STELAE.map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: 1.7, halfZ: 1.7, height: 6 })),
+  // A stela: its slab (the wider face and its rim, by its depth), turned toward the road or the hall's axis.
+  ...[...AVENUE_TABLETS, ...FORMAT_STELAE].map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: STELA_FACE.wide.w / 2 + STELA_RIM, halfZ: STELA.depth / 2, height: 6, rotY: t.rotY })),
   // A pillar, its trophy included.
   ...PILLARS.map((p) => ({ name: `pillar ${p.place}`, x: p.x, z: p.z, halfX: p.radius, halfZ: p.radius, height: p.height + 1.4 })),
   // A sphinx runs 2.6 m behind its mark to 2.9 m in front of it (its head toward the road), 0.7 m either side.
   ...SPHINX_Z.flatMap((z) => [-1, 1].map((s) => ({ name: `sphinx ${z}`, x: s * (SPHINX_X - 0.15), z, halfX: 2.8, halfZ: 0.8, height: 3 }))),
 ];
 
-test("the camera path clears every solid", () => {
-  const curve = new THREE.CatmullRomCurve3(SHOTS.map((s) => new THREE.Vector3(...s.p)), false, "catmullrom", 0.42);
+test("the camera path clears every solid, on every screen", () => {
   const N = SHOTS.length - 1;
-  const v = new THREE.Vector3();
-  for (const s of solids) {
-    let closest = Infinity;
-    for (let p = 0; p <= N; p += 0.005) {
-      curve.getPoint(p / N, v);
-      const dx = Math.max(0, Math.abs(v.x - s.x) - s.halfX);
-      const dz = Math.max(0, Math.abs(v.z - s.z) - s.halfZ);
-      const dy = Math.max(0, v.y - s.height);
-      closest = Math.min(closest, Math.hypot(dx, dy, dz));
+  for (const vp of [
+    { w: 360, h: 740 },
+    { w: 390, h: 844 },
+    { w: 844, h: 390 },
+    { w: 1024, h: 768 },
+    { w: 1440, h: 900 },
+    { w: 2560, h: 1440 },
+  ]) {
+    for (const s of solids) {
+      let closest = Infinity;
+      for (let p = 0; p <= N; p += 0.005) {
+        const [x, y, z] = pathPose(p, vp).p;
+        // Into the solid's own frame (its x along its width, z along its depth).
+        const r = s.rotY ?? 0;
+        const lx = (x - s.x) * Math.cos(r) - (z - s.z) * Math.sin(r);
+        const lz = (x - s.x) * Math.sin(r) + (z - s.z) * Math.cos(r);
+        const dx = Math.max(0, Math.abs(lx) - s.halfX);
+        const dz = Math.max(0, Math.abs(lz) - s.halfZ);
+        const dy = Math.max(0, y - s.height);
+        closest = Math.min(closest, Math.hypot(dx, dy, dz));
+      }
+      expect({ name: `${s.name} @${vp.w}x${vp.h}`, ok: closest >= 1.2 }).toEqual({ name: `${s.name} @${vp.w}x${vp.h}`, ok: true });
     }
-    expect({ name: s.name, ok: closest >= 1.2 }).toEqual({ name: s.name, ok: true });
   }
 });
 
