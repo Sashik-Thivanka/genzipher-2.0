@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SHOT } from "@/components/scene/layout";
-import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, lightAt, readingNow, reportReading, restingEnter, restingExit, veilAt, veilCover, veilHoles, veilWeight } from "./stage";
+import { coverage, depthIn, depthOut, ENTER_LINE, EXIT_LINE, EXIT_SPAN, HEADING_EXIT, lightAt, readingNow, reportReading, restingEnter, restingExit, veilAt, veilCover, veilHoles, veilWeight } from "./stage";
 
 const VH = 1000;
 
@@ -68,6 +68,14 @@ describe("lightAt", () => {
   });
 });
 
+test("a chapter heading stays whole until its bottom nears the header, then recedes", () => {
+  // 0.15 of the view is just under a phone's 72 px header (0.085-0.1 of the view).
+  expect(depthOut(VH * 0.15, VH, HEADING_EXIT)).toBe(0);
+  expect(depthOut(VH * 0.3, VH, HEADING_EXIT)).toBe(0);
+  expect(depthOut(VH * 0.06, VH, HEADING_EXIT)).toBeGreaterThan(0);
+  expect(depthOut(VH * 0.02, VH, HEADING_EXIT)).toBe(1);
+});
+
 describe("restingExit", () => {
   test("a block resting above its exit line leaves from where it rests, not before", () => {
     // Bottom at 28% of a phone's first view, exit line at 62%.
@@ -100,6 +108,20 @@ test("copy carved into the stone needs no veil: only the page's own text on scre
   expect(veilCover(zones, [{ top: 1200, height: 300 }], 0, vh).right).toBe(1);
   // Never below nothing.
   expect(veilCover(zones, [{ top: 0, height: 800 }, { top: 0, height: 800 }], 0, vh).right).toBe(0);
+});
+
+test("a chapter over the sunrise's glare deepens the veil by its share of the view", () => {
+  const vh = 800;
+  // The FAQ (deep) half on screen below a plain chapter.
+  const zones = [
+    { top: 0, height: 400, kind: "left" as const },
+    { top: 400, height: 2000, kind: "left" as const, deep: true },
+  ];
+  const sums = veilCover(zones, [], 0, vh);
+  expect(sums.left).toBe(1);
+  expect(sums.deep).toBeCloseTo(0.5, 6);
+  // No deep chapter on screen, no deepening.
+  expect(veilCover(zones.slice(0, 1), [], 0, vh).deep).toBe(0);
 });
 
 test("a reading stop whose only text the stone carries needs no veil", () => {

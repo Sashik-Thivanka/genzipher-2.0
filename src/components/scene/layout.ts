@@ -85,9 +85,16 @@ export const DOOR_SHOTS: readonly number[] = [SHOT.door1, SHOT.door2, SHOT.door3
  * the page stops the camera at; the rest it passes through. Reading shots
  * (`fit`) stand square to their carving, fitted per viewport.
  */
+/**
+ * On a portrait phone the hero's text starts this far (a fraction of the view's height) under the
+ * header, and the hero shot stands the temple in that band: the text fills the rest of the screen.
+ */
+export const HERO_PHONE_CLEAR = 0.18;
+
 export const SHOTS: readonly Shot[] = [
-  // hero: temple and pyramids right of the title; on phones, tilted down so they sit above it.
-  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -52, -200] },
+  // hero: temple and pyramids right of the title; on phones, tilted down so the temple stands in the
+  // clear band above it (HERO_PHONE_CLEAR).
+  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -117, -200] },
   { p: [0.5, 4.2, 28], t: [-6, 3.4, 4], fov: 50, back: 3 }, // avenue: down the middle of the road, between the sphinxes
   { p: [-0.35, 2.9, 8.35], t: [-6.4, 2.9, 6], fov: 50, back: -2.4, fit: "about" }, // about: square to the first stela
   { p: [0.35, 2.9, -15.65], t: [6.4, 2.9, -18], fov: 50, back: -2.4, fit: "chapter" }, // chapter: square to the second stela
@@ -110,7 +117,7 @@ export const SHOTS: readonly Shot[] = [
   { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1, fit: "pillar-3" }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
-  { p: [-2.6, 5.9, -177.4], t: [-3.0, 0.9, -187], fov: 52, back: 3, pTall: [0, 4.6, -181], tTall: [0, -0.4, -187] }, // partners: the tablets right of the copy (above it on phones)
+  { p: [-2.6, 5.9, -177.4], t: [-3.0, 0.9, -187], fov: 52, back: 3, pTall: [0, 4.62, -180.98], tTall: [0, 0.75, -187] }, // partners: the tablets right of the copy (between its heading and text on phones)
   { p: [0, 6, -192], t: [0, 15, -420], fov: 52, back: 2 }, // faq: on over the dunes
   { p: [0, 15, -198], t: [0, 34, -520], fov: 50, back: 2 }, // contact: sunrise over the pyramids
 ];

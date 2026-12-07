@@ -16,7 +16,7 @@ type Props = { id: ChapterId; index: number; heading: string; paragraphs: readon
 function TabletChapter({ id, index, heading, paragraphs }: Props) {
   return (
     <Chapter id={id} index={index} veil="right" hold={1.2} className="flex min-h-[150svh] items-center py-[16vh]">
-      <div className="shell relative flex justify-end">
+      <div data-chapter-anchor className="shell relative flex justify-end">
         <CarvedCopy id={id} className="max-w-[38rem]">
           <Fraction current={index} total={CHAPTER_COUNT} />
           <h2 id={`${id}-title`} className="display mt-5 text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.08] text-primary">

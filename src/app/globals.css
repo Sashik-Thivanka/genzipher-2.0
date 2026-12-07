@@ -247,7 +247,8 @@
     inset: 0;
   }
   .veil-even {
-    background: rgb(var(--veil-rgb) / 0.62);
+    /* --veil-deep: a chapter over the sunrise's glare (lib/stage). */
+    background: rgb(var(--veil-rgb) / calc(0.62 + 0.16 * var(--veil-deep, 0)));
     /* Without JS this is the only veil, at full strength. */
     opacity: var(--veil-even, 1);
   }
@@ -270,7 +271,13 @@
       display: block;
     }
     .veil-left {
-      background: linear-gradient(90deg, rgb(var(--veil-rgb) / 0.8) 0%, rgb(var(--veil-rgb) / 0.52) 38%, transparent 66%);
+      background: linear-gradient(
+        90deg,
+        rgb(var(--veil-rgb) / calc(0.8 + 0.1 * var(--veil-deep, 0))) 0%,
+        rgb(var(--veil-rgb) / calc(0.52 + 0.33 * var(--veil-deep, 0))) 38%,
+        rgb(var(--veil-rgb) / calc(0.15 + 0.57 * var(--veil-deep, 0))) 58%,
+        transparent calc(66% + 16% * var(--veil-deep, 0))
+      );
       opacity: var(--veil-left, 0);
     }
     .veil-right {

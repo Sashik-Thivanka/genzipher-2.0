@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ChapterId } from "@/content/site";
+import { HEADING_EXIT } from "@/lib/stage";
 import { DecodeText } from "./DecodeText";
 import { Fraction } from "./Fraction";
 
@@ -14,7 +15,7 @@ type Props = {
   lead?: ReactNode;
   className?: string;
   align?: "start" | "center";
-  /** Where its blocks start to recede (see lib/stage); a tall last chapter keeps its title longer. */
+  /** Where its blocks start to recede (see lib/stage); by default only as they near the header. */
   exit?: number;
 };
 
@@ -23,7 +24,7 @@ type Props = {
  * Cagliostro title decoding out of hieroglyphs with one Cabin Italic accent
  * word, then a light lead.
  */
-export function SectionHeading({ id, index, title, lead, className = "", align = "start", exit }: Props) {
+export function SectionHeading({ id, index, title, lead, className = "", align = "start", exit = HEADING_EXIT }: Props) {
   const center = align === "center";
   return (
     <header className={`${center ? "flex flex-col items-center text-center" : ""} ${className}`}>

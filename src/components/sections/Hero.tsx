@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { site } from "@/content/site";
+import { HERO_PHONE_CLEAR } from "@/components/scene/layout";
 import { ActionButton } from "@/components/ui/ActionButton";
 import { Countdown } from "./Countdown";
 import { HeroMotion } from "./HeroMotion";
@@ -23,7 +25,9 @@ export function Hero() {
       id="top"
       data-chapter={0}
       aria-labelledby="top-title"
-      className="relative flex min-h-svh flex-col justify-end pt-[calc(var(--header-h)+4svh)]"
+      // On a portrait phone the text starts under a clear band where the hero shot stands the temple.
+      style={{ "--hero-clear": `${HERO_PHONE_CLEAR * 100}svh` } as CSSProperties}
+      className="relative flex min-h-svh flex-col justify-end pt-[calc(var(--header-h)+4svh)] max-lg:portrait:pt-[calc(var(--header-h)+var(--hero-clear))]"
     >
       <HeroMotion />
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { activeAt, buildKnots, chapterStarts, computeAnchors, doorCounter, heightWatch, progressAlong, progressFor, scrollForProgress } from "./journey";
+import { activeAt, buildKnots, chapterStarts, computeAnchors, doorCounter, heightWatch, progressAlong, progressFor, READ_GAP, scrollForProgress } from "./journey";
 
 const VIEWPORT = 800;
 
@@ -7,12 +7,39 @@ describe("computeAnchors", () => {
   test("anchors the first chapter at 0 and the rest at their centres", () => {
     const sections = [
       { top: 0, height: 800 },
-      { top: 800, height: 1000 },
+      { top: 800, height: 700 },
       { top: 1800, height: 800 },
     ];
-    // Centre of section 2 (1300) meets the viewport centre (400) at 900; a
+    // Centre of section 2 (1150) meets the viewport centre (400) at 750; a
     // footer below section 3 makes the page scroll further than its anchor.
-    expect(computeAnchors(sections, VIEWPORT, 2200)).toEqual([0, 900, 1800]);
+    expect(computeAnchors(sections, VIEWPORT, 2200)).toEqual([0, 750, 1800]);
+  });
+
+  test("centres a block that fits in the view below the header, not under it", () => {
+    // 600 tall fits below a 72 px header (728 left): its centre meets that area's centre (72 + 364 = 436).
+    const sections = [
+      { top: 0, height: 800 },
+      { top: 2000, height: 600 },
+    ];
+    expect(computeAnchors(sections, VIEWPORT, 5000, 72)).toEqual([0, 2000 + 300 - 436]);
+  });
+
+  test("starts a block taller than the view below the header at its top, just under the header", () => {
+    // 1200 tall: its top sits READ_GAP of the view below the header, so its heading reads at the stop.
+    const sections = [
+      { top: 0, height: 800 },
+      { top: 2000, height: 1200 },
+    ];
+    expect(computeAnchors(sections, VIEWPORT, 5000, 72)).toEqual([0, 2000 - 72 - READ_GAP * VIEWPORT]);
+  });
+
+  test("a block that reserves room for the scene above its text stays centred, however tall", () => {
+    // The prize chamber's anchor: half a view of room for the pillars, then the heading.
+    const sections = [
+      { top: 0, height: 800 },
+      { top: 2000, height: 1000, center: true },
+    ];
+    expect(computeAnchors(sections, VIEWPORT, 5000, 72)).toEqual([0, 2000 + 500 - 436]);
   });
 
   test("clamps the last anchor to the end of the page", () => {

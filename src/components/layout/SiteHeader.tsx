@@ -54,7 +54,7 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color] duration-300 ${open ? "bg-canvas" : ""}`}>
+    <header data-site-header className={`fixed inset-x-0 top-0 z-40 transition-[background-color] duration-300 ${open ? "bg-canvas" : ""}`}>
       <div className="shell flex h-(--header-h) items-center justify-between gap-6">
         <a href="#top" className="shrink-0" aria-label={`${site.event.name}, back to top`}>
           <Wordmark compact={pastHero && !open} />

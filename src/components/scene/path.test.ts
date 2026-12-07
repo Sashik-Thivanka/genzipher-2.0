@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { SURFACES } from "./carve/surfaces";
 import { fitReadingShot } from "./fit";
-import { DOOR_SHOTS, SHOT, SHOTS } from "./layout";
+import * as THREE from "three";
+import { DOOR_SHOTS, HERO_PHONE_CLEAR, OBELISKS, PARTNER_FACE, PYLON, SHOT, SHOTS } from "./layout";
 import { ESTIMATE } from "./carve/legibility";
 import { pathFor, pathPose, setFitMeasure } from "./path";
 
@@ -70,4 +71,66 @@ test("setFitMeasure re-fits the reading shots to the fonts' measure, and leaves 
     setFitMeasure(ESTIMATE);
   }
   expect(pathPose(read, vp)).toEqual(before);
+});
+
+test("on a phone the hero's temple stands in the clear band above its text, below the header", () => {
+  const HEADER = 72; // --header-h: 4.5rem
+  for (const vp of [
+    { w: 360, h: 740 },
+    { w: 390, h: 844 },
+    { w: 430, h: 932 },
+  ]) {
+    const pose = pathPose(SHOT.hero, vp);
+    const cam = new THREE.PerspectiveCamera(pose.fov, vp.w / vp.h, 0.1, 2000);
+    cam.position.set(...pose.p);
+    cam.lookAt(...pose.t);
+    cam.updateMatrixWorld();
+    // The pylon's towers and the obelisks before it.
+    const pts: [number, number, number][] = [];
+    const half = PYLON.door / 2 + PYLON.towerW;
+    for (const x of [-half, half]) for (const y of [0, PYLON.towerH]) for (const z of [PYLON.z, PYLON.z - PYLON.depth]) pts.push([x, y, z]);
+    for (const [x, z, h] of OBELISKS.slice(0, 2)) for (const y of [0, h]) pts.push([x, y, z]);
+    const ys = pts.map((q) => ((1 - new THREE.Vector3(...q).project(cam).y) / 2) * vp.h);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(HEADER + 4);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(HEADER + HERO_PHONE_CLEAR * vp.h - 4);
+  }
+});
+
+test("on a phone the partner tablets fill the band between the chapter's heading and its copy", () => {
+  // The band is the carved list's room on a phone (Partners.tsx: 42svh, centred with its heading and copy).
+  // The tablets fill it as far as the legibility floor needs (7 px x-height at 360x740), edge to edge on 390.
+  for (const vp of [
+    { w: 360, h: 740 },
+    { w: 390, h: 844 },
+    { w: 430, h: 932 },
+  ]) {
+    const pose = pathPose(SHOT.partners, vp);
+    const cam = new THREE.PerspectiveCamera(pose.fov, vp.w / vp.h, 0.1, 1000);
+    cam.position.set(...pose.p);
+    cam.lookAt(...pose.t);
+    cam.updateMatrixWorld();
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const s of SURFACES.filter((x) => x.id.startsWith("partner-"))) {
+      const e = new THREE.Euler(...s.rotation, "YXZ");
+      const f = PARTNER_FACE.tall;
+      for (const [r, u] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ]) {
+        const v = new THREE.Vector3(...s.center)
+          .addScaledVector(new THREE.Vector3(1, 0, 0).applyEuler(e), (r * f.w) / 2)
+          .addScaledVector(new THREE.Vector3(0, 1, 0).applyEuler(e), (u * f.h) / 2)
+          .project(cam);
+        xs.push((v.x + 1) / 2);
+        ys.push((1 - v.y) / 2);
+      }
+    }
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0.31);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(0.7);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0.012);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(0.988);
+  }
 });

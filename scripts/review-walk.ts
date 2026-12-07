@@ -125,9 +125,12 @@ const stops: { name: string; y: number }[] = await page.evaluate(() => {
   const sy = scrollY;
   const max = document.documentElement.scrollHeight - vh;
   const list: { name: string; y: number }[] = [];
+  // Chapter stops are the page's own anchors (lib/journey, exposed with ?debug); the centre rule is a fallback.
+  const anchors = (window as unknown as { __gzJourney?: { anchors: number[] } }).__gzJourney?.anchors;
   document.querySelectorAll<HTMLElement>("[data-chapter]").forEach((el, i) => {
     const r = (el.querySelector("[data-chapter-anchor]") ?? el).getBoundingClientRect();
-    list.push({ name: `ch${i}-${el.id}`, y: i === 0 ? 0 : Math.min(max, Math.max(0, r.top + sy + r.height / 2 - vh / 2)) });
+    const y = anchors?.[i] ?? (i === 0 ? 0 : Math.min(max, Math.max(0, r.top + sy + r.height / 2 - vh / 2)));
+    list.push({ name: `ch${i}-${el.id}`, y });
   });
   const waypoint = (el: Element, name: string) => {
     const hold = (Number(el.getAttribute("data-hold")) || 0) * vh;

@@ -26,6 +26,8 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 export const ENTER_LINE = 0.78;
 /** A block starts to recede once its bottom rises above this fraction of the viewport. */
 export const EXIT_LINE = 0.34;
+/** A chapter heading's exit line: it stays whole until it nears the header (see SectionHeading). */
+export const HEADING_EXIT = 0.12;
 /** How much of the viewport a block's bottom travels while it recedes. */
 export const EXIT_SPAN = 0.28;
 /** Each lag step delays a block's entrance by this fraction of the viewport. */
@@ -129,7 +131,8 @@ const num = (v: string | undefined, fallback: number) => {
   return v !== undefined && Number.isFinite(n) ? n : fallback;
 };
 
-type Zone = { top: number; height: number; kind: VeilKind };
+/** `deep`: the chapter sits over a bright sky (the sunrise), and its veil darkens further (`--veil-deep`). */
+type Zone = { top: number; height: number; kind: VeilKind; deep?: boolean };
 type Span = { top: number; height: number };
 /**
  * Something the stone may carry: carved copy, or a reading stop (a door, a round's stela, the room
@@ -148,14 +151,17 @@ export function veilHoles(blocks: readonly CarvedBlock[]): Span[] {
 /**
  * How much of the view each veil kind's text covers: every `data-veil`
  * chapter on screen, less its copy that is carved into the stone right now
- * (that copy is the stone itself, and a veil over it only dims it).
+ * (that copy is the stone itself, and a veil over it only dims it). `deep` is
+ * the share covered by chapters over a bright sky (`data-veil-deep`).
  */
-export function veilCover(zones: Zone[], carved: Span[], scrollY: number, vh: number): Record<VeilKind, number> {
-  const sums: Record<VeilKind, number> = { left: 0, right: 0, center: 0, bottom: 0 };
+export function veilCover(zones: Zone[], carved: Span[], scrollY: number, vh: number): Record<VeilKind | "deep", number> {
+  const sums: Record<VeilKind | "deep", number> = { left: 0, right: 0, center: 0, bottom: 0, deep: 0 };
   for (const z of zones) {
     let hole = 0;
     for (const c of carved) if (c.top >= z.top && c.top < z.top + z.height) hole += coverage(c.top, c.height, scrollY, vh);
-    sums[z.kind] += Math.max(0, coverage(z.top, z.height, scrollY, vh) - hole);
+    const share = Math.max(0, coverage(z.top, z.height, scrollY, vh) - hole);
+    sums[z.kind] += share;
+    if (z.deep) sums.deep += share;
   }
   return sums;
 }
@@ -208,7 +214,7 @@ export function measureStage() {
   html.classList.remove("stage-measuring");
   zonesOnPage = Array.from(document.querySelectorAll<HTMLElement>("[data-veil]")).map((el) => {
     const r = el.getBoundingClientRect();
-    return { top: r.top + y, height: r.height, kind: (el.dataset.veil as VeilKind) ?? "center" };
+    return { top: r.top + y, height: r.height, kind: (el.dataset.veil as VeilKind) ?? "center", deep: el.hasAttribute("data-veil-deep") };
   });
   // A reading stop counts as a whole (a door's copy fills a third of its stop, the camera all of it);
   // carved copy outside any stop counts on its own.
@@ -282,6 +288,7 @@ export function updateStage(scrollY: number, cameraProgress: number) {
   }
   // Phones stack text across the full width: one even veil stands in for the side veils.
   setRootVar("--veil-even", fixed3(side));
+  setRootVar("--veil-deep", fixed3(veilAt(sums.deep, read)));
 
   const light = lightAt(cameraProgress);
   setRootVar("--inside", fixed3(light.inside));

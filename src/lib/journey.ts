@@ -2,8 +2,10 @@
  * Scroll → journey progress.
  *
  * Each chapter (a `[data-chapter]` section) composes one camera shot. Its
- * anchor is the scroll offset where the section's centre meets the
- * viewport's centre (clamped to the page); the first chapter anchors at 0.
+ * anchor is the scroll offset where the section's centre meets the centre of
+ * the view below the header, or, for a section taller than that, where its
+ * top sits just under the header (clamped to the page); the first chapter
+ * anchors at 0.
  * Past the last anchor (the footer) progress holds at the final shot.
  *
  * Two units live here. Chapter progress (2.5 = halfway between the third and
@@ -13,16 +15,32 @@
  * and the page's light all read camera progress from this one store.
  */
 import { CHAPTER_SHOTS, SHOT } from "@/components/scene/layout";
+import { exposeForReview } from "./debug";
 
 
-export type SectionBox = { top: number; height: number };
+/** `center`: the block reserves room for the scene above its text, so it stays centred however tall. */
+export type SectionBox = { top: number; height: number; center?: boolean };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-/** Scroll offsets at which each chapter's shot is fully composed. Strictly increasing. */
-export function computeAnchors(sections: SectionBox[], viewport: number, maxScroll: number): number[] {
+/** A block taller than the view starts this far (a fraction of the view) under the header at its stop. */
+export const READ_GAP = 0.04;
+
+/**
+ * Scroll offsets at which each chapter's shot is fully composed. Strictly increasing. `inset` is the
+ * fixed header's height: a block that fits below it is centred there; a taller one starts just under it,
+ * so a chapter's heading is on screen at its own stop.
+ */
+export function computeAnchors(sections: SectionBox[], viewport: number, maxScroll: number, inset = 0): number[] {
+  const room = viewport - inset;
   const anchors = sections.map((s, i) =>
-    i === 0 ? 0 : clamp(s.top + s.height / 2 - viewport / 2, 0, maxScroll),
+    i === 0
+      ? 0
+      : clamp(
+          s.height <= room || s.center ? s.top + s.height / 2 - (inset + room / 2) : s.top - inset - READ_GAP * viewport,
+          0,
+          maxScroll,
+        ),
   );
   for (let i = 1; i < anchors.length; i++) anchors[i] = Math.max(anchors[i], anchors[i - 1] + 1);
   return anchors;
@@ -229,11 +247,14 @@ export function measureJourney() {
     sections.map((el) => {
       // A chapter may name the block its shot frames (data-chapter-anchor),
       // when the section carries extra room for the camera beyond its text.
-      const r = (el.querySelector<HTMLElement>("[data-chapter-anchor]") ?? el).getBoundingClientRect();
-      return { top: r.top + scrollY, height: r.height };
+      // data-chapter-anchor="center" keeps it centred (room for the scene above its text).
+      const anchor = el.querySelector<HTMLElement>("[data-chapter-anchor]");
+      const r = (anchor ?? el).getBoundingClientRect();
+      return { top: r.top + scrollY, height: r.height, center: anchor?.dataset.chapterAnchor === "center" };
     }),
     viewport,
     maxScroll,
+    document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0,
   );
   const chapterStops: Stop[] = journey.anchors.map((y, i) => ({
     y,
@@ -327,4 +348,4 @@ export const lastShot = () => journey.chapterShots[journey.chapterShots.length -
 export const anchorFor = (progress: number) => scrollForProgress(progress, journey.anchors);
 
 // Development only: lets review scripts inspect anchors and knots.
-if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") Object.assign(window, { __gzJourney: journey });
+if (typeof window !== "undefined" && exposeForReview(process.env.NODE_ENV, window.location.search)) Object.assign(window, { __gzJourney: journey });
