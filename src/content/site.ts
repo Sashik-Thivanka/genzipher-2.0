@@ -347,3 +347,6 @@ export const site = {
     copyright: "© 2026–2027 CSSL GenZ Chapter of UCSC. All Rights Reserved.",
   },
 } as const;
+
+/** A prize line's cash amount ("Rs. 50,000" of "Rs. 50,000 + Trophy & Certificates"). */
+export const prizeAmount = (prize: string) => prize.split(" + ")[0];

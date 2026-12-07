@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chapters, site } from "./site";
+import { chapters, prizeAmount, site } from "./site";
 
 test("current state reads Coming Soon", () => {
   expect(site.registration.state).toBe("soon");
@@ -55,4 +55,9 @@ test("nav and chapters agree", () => {
   expect(site.faq.items).toHaveLength(5);
   expect(site.format.rounds[0].criteria).toHaveLength(3);
   expect(site.format.rounds[1].criteria).toHaveLength(5);
+});
+
+test("every prize line leads with its amount, for the chapter's amounts line", () => {
+  for (const p of site.prizes.items) expect(prizeAmount(p.prize)).toMatch(/^Rs\. [\d,]+$/);
+  expect(site.prizes.items.map((p) => prizeAmount(p.prize))).toEqual(["Rs. 50,000", "Rs. 30,000", "Rs. 20,000"]);
 });
