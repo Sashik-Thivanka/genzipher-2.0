@@ -99,10 +99,40 @@ export function detectTier(): Tier {
   // Software rasterisers can't hold a frame rate; keep the scene but at the low tier.
   if (/swiftshader|llvmpipe|software/i.test(renderer)) return "low";
 
-  const cores = nav.hardwareConcurrency ?? 4;
-  const memory = nav.deviceMemory ?? 4;
-  const coarse = window.matchMedia("(pointer: coarse)").matches;
-  const smallScreen = Math.min(window.screen.width, window.screen.height) < 600;
-  if (cores <= 4 || memory <= 4 || (coarse && smallScreen)) return "low";
+  return hintTier(deviceHints());
+}
+
+export type DeviceHints = { cores: number; memory: number; coarse: boolean; smallScreen: boolean };
+
+/** The device's own hints. Client only. */
+export function deviceHints(): DeviceHints {
+  const nav = navigator as NavigatorHints;
+  return {
+    cores: nav.hardwareConcurrency ?? 4,
+    memory: nav.deviceMemory ?? 4,
+    coarse: window.matchMedia("(pointer: coarse)").matches,
+    smallScreen: Math.min(window.screen.width, window.screen.height) < 600,
+  };
+}
+
+/**
+ * The tier the hints alone point to. Cheap and three-free, so the photos can start downloading at
+ * first paint; detectTier adds the forced, save-data and WebGL checks.
+ */
+export function hintTier(h: DeviceHints): "high" | "low" {
+  if (h.cores <= 4 || h.memory <= 4 || (h.coarse && h.smallScreen)) return "low";
   return "high";
+}
+
+/** Whether the page will skip the live world without needing WebGL to tell: forced off, or save-data. */
+export function sceneSkipped(): boolean {
+  const forced = new URLSearchParams(window.location.search).get("quality");
+  return forced === "off" || !!(navigator as NavigatorHints).connection?.saveData;
+}
+
+/** The photo size the page will most likely ask for: the forced tier's, else the hints'. */
+export function guessImageSize(): Quality["imageSize"] {
+  const forced = new URLSearchParams(window.location.search).get("quality");
+  const tier = forced === "high" || forced === "low" ? forced : hintTier(deviceHints());
+  return QUALITY[tier].imageSize;
 }

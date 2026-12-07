@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { IMAGE_MAPS, IMAGE_SETS, type ImageMap, type ImageSetName, type ImageSize, startImageFetch } from "./prefetch";
 
 /**
  * The world's photographed textures (CC0, Poly Haven; see
@@ -8,27 +9,20 @@ import * as THREE from "three";
  * tier and 1024 for the low tier. The painted reliefs, joints and hieroglyphs are
  * still drawn at runtime, now over these photographs.
  */
-export const IMAGE_SETS = ["sand", "sandstone", "granite", "tablet"] as const;
-export const IMAGE_MAPS = ["color", "height"] as const;
-export type ImageSetName = (typeof IMAGE_SETS)[number];
-export type ImageMap = (typeof IMAGE_MAPS)[number];
-export type ImageSize = 2048 | 1024;
+export { IMAGE_MAPS, IMAGE_SETS, imageUrl } from "./prefetch";
+export type { ImageMap, ImageSetName, ImageSize } from "./prefetch";
 
 export type ImageSet = { color: THREE.Texture; height: THREE.Texture };
 export type ImageSets = Record<ImageSetName, ImageSet>;
 
-export const imageUrl = (set: ImageSetName, size: ImageSize, map: ImageMap) => `/textures/${set}/${size}/${map}.avif`;
-
 /**
- * Download and decode every set (off the main thread, as ImageBitmaps).
+ * Wrap every set's photos in textures, downloading them if the page hasn't started to already.
  * `onEach` runs as each image lands, for the preloader.
  */
 export async function loadImageSets(size: ImageSize, onEach?: () => void): Promise<ImageSets> {
-  const loader = new THREE.ImageBitmapLoader();
-  // Flip at decode time: ImageBitmap textures ignore flipY.
-  loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const bitmaps = startImageFetch(size);
   const load = (set: ImageSetName, map: ImageMap) =>
-    loader.loadAsync(imageUrl(set, size, map)).then((bitmap: ImageBitmap) => {
+    bitmaps[`${set}/${map}`].then((bitmap) => {
       const tex = new THREE.Texture(bitmap);
       tex.colorSpace = map === "color" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

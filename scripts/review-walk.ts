@@ -51,6 +51,9 @@ page.on("console", (m: { type: () => string; text: () => string }) => {
   if (m.type() === "error" || m.type() === "warning") errors.push(`${m.type()}: ${m.text()}`);
 });
 page.on("pageerror", (e: Error) => errors.push(`pageerror: ${e.message}`));
+page.on("response", (r: { status: () => number; url: () => string }) => {
+  if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`);
+});
 
 // Open a small file on the same origin first, so the real load doesn't swap renderer processes
 // (which detaches the frame under CPU throttling), and warm the GPU process there: a fresh headless
@@ -70,6 +73,7 @@ if (cpu > 1) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu });
 }
 
+errors.length = 0; // the warm-up file's own favicon 404
 const started = Date.now();
 const url = `${base}/?quality=${quality}${extra ? `&${extra}` : ""}`;
 // Under CPU throttling headless Chromium now and then aborts the page's request: try once more.

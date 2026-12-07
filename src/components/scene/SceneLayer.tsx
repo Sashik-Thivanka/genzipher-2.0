@@ -5,13 +5,22 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
 import { type LoadStep, markLoaded, preloaderShowing } from "@/lib/loading";
 import { anchorFor, journey, measureJourney, shotForChapter, subscribeActive } from "@/lib/journey";
-import { detectTier, type Tier } from "@/lib/quality";
+import { detectTier, guessImageSize, sceneSkipped, type Tier } from "@/lib/quality";
 import { scrollToTarget } from "@/components/providers/SmoothScroll";
+import { startImageFetch } from "./prefetch";
 import { rig } from "./rig";
 import { ScenePoster } from "./ScenePoster";
 
-// three.js is the heaviest part of the page: load it only on the client, after first paint.
+// three.js is the heaviest part of the page: load it only on the client.
 const World = dynamic(() => import("./World"), { ssr: false });
+
+// Start the 3D chunk and the photos as soon as this module runs, at first paint, instead of after
+// hydration and the tier check: they are the longest waits under the preloader. The tier is
+// guessed from the device's hints; a wrong guess only means the right size downloads later.
+if (typeof window !== "undefined" && !sceneSkipped()) {
+  import("./World").catch(() => {});
+  startImageFetch(guessImageSize());
+}
 
 /** Without a live world there is nothing more to wait for: the preloader lets go once the fonts are in. */
 const SCENE_STEPS: readonly LoadStep[] = ["images", "carvings", "statues", "frame"];
