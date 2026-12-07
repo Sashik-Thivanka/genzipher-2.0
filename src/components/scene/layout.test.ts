@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import * as THREE from "three";
 import { chapters, site } from "@/content/site";
 import {
   ANUBIS,

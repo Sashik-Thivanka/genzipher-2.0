@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { markLoaded } from "@/lib/loading";
 import { QUALITY, type Quality } from "@/lib/quality";
@@ -12,6 +12,7 @@ import { Anubis } from "./Anubis";
 import { Beams } from "./Beams";
 import { BrokenTablets } from "./BrokenTablets";
 import { CameraRig } from "./CameraRig";
+import { CARVE_BYTES, type CarveTier } from "./carve/texels";
 import { Desert } from "./Desert";
 import { Doors } from "./Doors";
 import { Dust } from "./Dust";
@@ -154,6 +155,18 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     };
   }, [quality]);
   const materials = kit?.materials ?? null;
+  // What every carving gets: the tier's memory for them, relief where bump maps are on, the canvas's
+  // pixel ratio, and the stone photo's mean colour for the contrast check.
+  const carve = useMemo<CarveTier | null>(
+    () =>
+      materials && {
+        maxBytes: CARVE_BYTES[quality.tier],
+        relief: quality.bump,
+        dpr: Math.min(window.devicePixelRatio || 1, quality.maxDpr),
+        photoMean: `#${materials.tabletPhoto.mean.getHexString()}`,
+      },
+    [materials, quality],
+  );
 
   // Build the opening view one part per frame (each part creates its own geometry),
   // so mounting never holds the main thread for long. Rendering starts once it is in place.
@@ -194,32 +207,32 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
       .then(() => performance.mark("gz:behind-built"));
   };
 
-  if (!kit || !materials) return null;
-  const dpr = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, quality.maxDpr);
+  if (!kit || !materials || !carve) return null;
+  const dpr = carve.dpr;
   const opening = [
     <Sky key="sky" stars={quality.stars} dpr={dpr} glow={materials.glow} sky={materials.sky} moon={materials.moon} />,
     <Desert key="desert" materials={materials} segments={quality.duneSegments} sphinx={kit.sphinx} />,
     <Temple key="temple" materials={materials} radial={quality.tier === "high" ? 18 : 12} />,
-    <Tablets key="tablets" materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    <Tablets key="tablets" materials={materials} carve={carve} />,
     // Every torch light is in the opening set: the light count must never change once shaders have compiled.
     <Torches key="torches" materials={materials} lights={quality.torchLights} />,
     <VisitorLamp key="lamp" />,
     still ? null : <Dust key="dust" count={quality.particles} dpr={dpr} />,
   ];
   const parts: Record<BehindKey, ReactNode> = {
-    doors: <Doors materials={materials} maxTexelsPerM={quality.textureSize * 0.32} grains={quality.crumbleGrains} still={still} />,
+    doors: <Doors materials={materials} carve={carve} grains={quality.crumbleGrains} still={still} />,
     beams: <Beams />,
     anubis: anubis ? <Anubis materials={materials} geo={anubis} /> : null,
-    rounds: <RoundStelae materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    rounds: <RoundStelae materials={materials} carve={carve} />,
     pillars: (
       <Pillars
         materials={materials}
-        maxTexelsPerM={quality.textureSize * 0.32}
+        carve={carve}
         grains={Math.round(quality.crumbleGrains / 25)}
         still={still}
       />
     ),
-    broken: <BrokenTablets materials={materials} maxTexelsPerM={quality.textureSize * 0.32} />,
+    broken: <BrokenTablets materials={materials} carve={carve} />,
   };
   return (
     <BehindContext.Provider value={queue}>

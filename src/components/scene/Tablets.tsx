@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { CarvedFace } from "./carve/CarvedFace";
 import { SURFACES } from "./carve/surfaces";
+import type { CarveTier } from "./carve/texels";
 import type { Face } from "./layout";
 import { STELA } from "./layout";
 import type { Materials } from "./materials";
@@ -18,7 +19,7 @@ const AVENUE = SURFACES.filter((s) => s.id === "about" || s.id === "chapter");
  * Chapters 1–2: two stelae beside the avenue of sphinxes, turned to the road,
  * the about copy carved into each, sand drifted against their feet.
  */
-export function Tablets({ materials: m, maxTexelsPerM }: { materials: Materials; maxTexelsPerM: number }) {
+export function Tablets({ materials: m, carve }: { materials: Materials; carve: CarveTier }) {
   const sand = useMemo(() => createSandMaterial(m.sandPhoto), [m.sandPhoto]);
   const drift = useMemo(() => driftGeometry(), []);
   const stones = useMemo(
@@ -39,7 +40,7 @@ export function Tablets({ materials: m, maxTexelsPerM }: { materials: Materials;
         const groundY = GROUND - s.center[1];
         return (
           <group key={s.id}>
-            <CarvedFace surface={s} createMaterial={m.createCarved} base={base} maxTexelsPerM={maxTexelsPerM} stone={stones[i]} />
+            <CarvedFace surface={s} createMaterial={m.createCarved} base={base} carve={carve} stone={stones[i]} />
             {/* Drifts banked against the front and back of the stela. */}
             <group position={s.center} rotation={[rx, ry, rz, "YXZ"]}>
               <mesh geometry={drift} material={sand.mat} position={[0, groundY, 0.35]} scale={[halfW + 0.9, 0.55, 1.1]} />

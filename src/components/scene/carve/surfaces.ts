@@ -116,7 +116,8 @@ export const SURFACES: readonly CarvedSurface[] = [
     frame: perClass(stelaFrame, STELA_FACE),
     read: () => SHOT[t.id],
     blocks: () => roundBlocks(i as 0 | 1),
-    opts: { headingScale: 1.45 },
+    // The densest faces: set a little tighter so a phone reads their body at 7 px.
+    opts: { headingScale: 1.45, lineHeight: 1.35 },
   })),
   ...PILLARS.map((p) => ({
     id: `pillar-${p.place}`,

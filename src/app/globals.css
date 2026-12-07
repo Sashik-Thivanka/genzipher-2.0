@@ -527,3 +527,10 @@ html[data-scene="ready"] [data-carved][data-legible="false"] {
   padding: 1rem 1.25rem;
   border-radius: 0.5rem;
 }
+/* A door's carving is centred on its slab, so the copy standing in for it is too. */
+html[data-scene="ready"] [data-gate] [data-carved][data-legible="false"] {
+  text-align: center;
+}
+html[data-scene="ready"] [data-gate] [data-carved][data-legible="false"] [data-measure] {
+  margin-inline: auto;
+}

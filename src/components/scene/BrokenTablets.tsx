@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { brokenTabletGeometry } from "./broken";
 import { CarvedFace } from "./carve/CarvedFace";
 import { SURFACES } from "./carve/surfaces";
+import type { CarveTier } from "./carve/texels";
 import { duneHeight } from "./Desert";
 import { driftGeometry } from "./drift";
 import { type Face, PARTNER_BANK, PARTNER_FACE, PARTNER_TABLETS } from "./layout";
@@ -19,7 +20,7 @@ const seedFor = (index: number) => 10 + index;
  * carved with its category and who (if anyone yet) fills it. The pieces of
  * their lost tops lie beside them; sand has drifted against their feet.
  */
-export function BrokenTablets({ materials: m, maxTexelsPerM }: { materials: Materials; maxTexelsPerM: number }) {
+export function BrokenTablets({ materials: m, carve }: { materials: Materials; carve: CarveTier }) {
   const sand = useMemo(() => createSandMaterial(m.sandPhoto), [m.sandPhoto]);
   const drift = useMemo(() => driftGeometry(), []);
   const tablets = useMemo(
@@ -58,7 +59,7 @@ export function BrokenTablets({ materials: m, maxTexelsPerM }: { materials: Mate
         const ground = duneHeight(t.x, t.z);
         return (
           <group key={t.index}>
-            <CarvedFace surface={surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} maxTexelsPerM={maxTexelsPerM} stone={stone} />
+            <CarvedFace surface={surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={stone} />
             <group position={surface.center} rotation={[rx, ry, rz, "YXZ"]}>
               <mesh geometry={fragments} material={m.tabletStone} castShadow receiveShadow />
             </group>

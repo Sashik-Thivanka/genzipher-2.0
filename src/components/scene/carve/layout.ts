@@ -16,25 +16,30 @@ export type CarveBlock = { runs: readonly CarveRun[]; gapBefore?: number; align?
 export type CarveFont = "display" | "body" | "bold";
 /** Width in metres of `text` set in `font` at `size` metres. */
 export type Measure = (text: string, font: CarveFont, size: number) => number;
-/** `tracking`: extra space after every character, in metres. */
-export type PlacedRun = { text: string; style: CarveStyle; x: number; y: number; size: number; font: CarveFont; tracking: number };
+/** `tracking`: extra space after every character, in metres. `lead`: room before the text for a mark, in metres. */
+export type PlacedRun = { text: string; style: CarveStyle; x: number; y: number; size: number; font: CarveFont; tracking: number; lead?: number };
 export type CarvedLayout = { runs: PlacedRun[]; bodySize: number; fits: boolean };
-export type CarveOptions = { minBody?: number; maxBody?: number; headingScale?: number };
+/** `lineHeight`: in body sizes (default LINE_HEIGHT); a dense face may set it tighter, never below 1.3. */
+export type CarveOptions = { minBody?: number; maxBody?: number; headingScale?: number; lineHeight?: number };
 
-/** Font, size relative to body, and tracking (per em) for each style. */
-export const STYLE: Record<CarveStyle, { font: CarveFont; scale: number; tracking: number }> = {
+/**
+ * Font, size relative to body, and tracking (per em) for each style. `lead`: ems of room before a
+ * run, kept for a mark (the next milestone's gold leaf; see paint.ts).
+ */
+export const STYLE: Record<CarveStyle, { font: CarveFont; scale: number; tracking: number; lead?: number }> = {
   heading: { font: "display", scale: 1.9, tracking: 0 },
   body: { font: "body", scale: 1, tracking: 0 },
   bold: { font: "bold", scale: 1, tracking: 0 },
-  label: { font: "body", scale: 0.8, tracking: 0.12 },
-  next: { font: "bold", scale: 0.8, tracking: 0.12 },
+  // Dates: the fact students act on, so no smaller than 0.85 of the body.
+  label: { font: "body", scale: 0.85, tracking: 0.12 },
+  next: { font: "bold", scale: 0.85, tracking: 0.12, lead: 0.9 },
 };
 export const LINE_HEIGHT = 1.45;
 const PARAGRAPH_GAP = 0.6;
 /** Baseline below a line's top, in ems: half the leading plus the ascent. */
 const BASELINE = 1.15;
 
-type Segment = { text: string; style: CarveStyle; size: number; font: CarveFont; tracking: number; width: number };
+type Segment = { text: string; style: CarveStyle; size: number; font: CarveFont; tracking: number; width: number; lead: number };
 type Word = { segments: Segment[]; width: number; space: number };
 type Line = { words: Word[]; width: number; size: number; align: "left" | "center"; gap: number };
 
@@ -47,13 +52,15 @@ function words(block: CarveBlock, body: number, headingScale: number, measure: M
     const size = body * (run.style === "heading" ? headingScale : st.scale);
     const tracking = st.tracking * size;
     const width = (t: string) => measure(t, st.font, size) + tracking * t.length;
+    let lead = (st.lead ?? 0) * size;
     for (const part of run.text.split(/(\s+)/)) {
       if (!part) continue;
       if (/^\s+$/.test(part)) {
         spaced = true;
         continue;
       }
-      const seg: Segment = { text: part, style: run.style, size, font: st.font, tracking, width: width(part) };
+      const seg: Segment = { text: part, style: run.style, size, font: st.font, tracking, width: lead + width(part), lead };
+      lead = 0;
       const last = out[out.length - 1];
       if (!spaced && last) {
         last.segments.push(seg);
@@ -83,12 +90,12 @@ function trimSeparators(line: Line): Line {
   return line;
 }
 
-function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number): CarvedLayout {
+function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number, leading: number): CarvedLayout {
   const avail = face.w - 2 * face.pad;
   const lines: Line[] = [];
   let fits = true;
   blocks.forEach((block, bi) => {
-    const gap = bi === 0 ? 0 : (block.gapBefore ?? PARAGRAPH_GAP) * LINE_HEIGHT * body;
+    const gap = bi === 0 ? 0 : (block.gapBefore ?? PARAGRAPH_GAP) * leading * body;
     let line: Line = { words: [], width: 0, size: 0, align: block.align ?? "left", gap };
     for (const w of words(block, body, headingScale, measure)) {
       if (w.width > avail) fits = false;
@@ -104,7 +111,7 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
     if (line.words.length) lines.push(trimSeparators(line));
   });
 
-  const height = lines.reduce((h, l) => h + l.gap + l.size * LINE_HEIGHT, 0);
+  const height = lines.reduce((h, l) => h + l.gap + l.size * leading, 0);
   if (height > face.h - 2 * face.pad + 1e-9) fits = false;
 
   // Centre the copy vertically in whatever room is left.
@@ -122,20 +129,20 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
         if (open && open.style === seg.style) {
           open.text += (spaced ? " " : "") + seg.text;
         } else {
-          open = { text: seg.text, style: seg.style, x, y, size: seg.size, font: seg.font, tracking: seg.tracking };
+          open = { text: seg.text, style: seg.style, x, y, size: seg.size, font: seg.font, tracking: seg.tracking, ...(seg.lead ? { lead: seg.lead } : {}) };
           runs.push(open);
         }
         x += seg.width;
       });
     });
-    top += line.size * LINE_HEIGHT;
+    top += line.size * leading;
   }
   return { runs, bodySize: body, fits };
 }
 
 export function layoutCarving(blocks: readonly CarveBlock[], face: Face, measure: Measure, opts: CarveOptions = {}): CarvedLayout {
-  const { minBody = 0.05, maxBody = 0.16, headingScale = STYLE.heading.scale } = opts;
-  const at = (b: number) => place(blocks, face, measure, b, headingScale);
+  const { minBody = 0.05, maxBody = 0.16, headingScale = STYLE.heading.scale, lineHeight = LINE_HEIGHT } = opts;
+  const at = (b: number) => place(blocks, face, measure, b, headingScale, Math.max(1.3, lineHeight));
   const largest = at(maxBody);
   if (largest.fits) return largest;
   let best = at(minBody);

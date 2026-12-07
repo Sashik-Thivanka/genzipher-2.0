@@ -42,7 +42,7 @@ export function Journey() {
                     <time dateTime={m.at}>{m.when}</time>
                   </p>
                   <h3 className="display mt-2 text-[clamp(1.75rem,2.4vw,2.125rem)] leading-[1.15] text-primary">{m.title}</h3>
-                  <p className="mt-3 max-w-[32rem] text-[0.9375rem] leading-[1.6] text-secondary">
+                  <p data-measure className="mt-3 max-w-[32rem] text-[0.9375rem] leading-[1.6] text-secondary">
                     {"heading" in m && m.heading ? <strong className="font-semibold text-primary">{m.heading} </strong> : null}
                     {m.copy}
                   </p>

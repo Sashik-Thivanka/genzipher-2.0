@@ -4,7 +4,7 @@ import { HEADER_PX, railPx } from "../fit";
 import { layoutClass } from "../layout";
 import { pathPose } from "../path";
 import { layoutCarving } from "./layout";
-import { ESTIMATE, MIN_X_HEIGHT_PX, projectedPx, xHeightPx } from "./legibility";
+import { carvedContrast, ESTIMATE, MIN_X_HEIGHT_PX, projectedPx, xHeightPx } from "./legibility";
 import { SURFACES } from "./surfaces";
 
 const mono = ESTIMATE;
@@ -128,4 +128,11 @@ test("every inscription is whole and centred at its reading shot", () => {
     }
   }
   expect(failures).toEqual([]);
+});
+
+test("ink on the photographed stone has at least 4.5:1 contrast", () => {
+  expect(carvedContrast()).toBeGreaterThanOrEqual(4.5);
+  // A darker stone photo lowers it; a fully black one leaves nothing to read.
+  expect(carvedContrast("#8a7658")).toBeLessThan(carvedContrast());
+  expect(carvedContrast("#000000")).toBeLessThan(1.2);
 });

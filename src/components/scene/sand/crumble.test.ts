@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { DOOR, DOOR_FACE, DOOR_Z, type Vec3 } from "../layout";
-import { crumbleAt, crumbleGeometry, erodeAt, GRAIN_LIFE, grainAlpha, grainPosition, heapScale, slabGeometry } from "./crumble";
+import { crumbleAt, crumbleGeometry, erodeAt, GRAIN_LIFE, grainAlpha, grainPosition, heapScale, keepCarving, slabGeometry } from "./crumble";
 
 test("crumble is a pure function of camera z", () => {
   const z = DOOR_Z[2];
@@ -99,4 +99,11 @@ test("slab geometry: the carved panel is group 0, the slab fills the doorway", (
   expect(b.max.x - b.min.x).toBeCloseTo(2 * DOOR.halfW, 6);
   expect(b.max.y - b.min.y).toBeCloseTo(DOOR.height, 6);
   expect(b.min.z).toBeCloseTo(-DOOR.slabDepth, 6);
+});
+
+test("a door keeps its carving until it has crumbled, and gets it back on the way back", () => {
+  const z = DOOR_Z[3];
+  expect(keepCarving(z, z + DOOR.standoff)).toBe(true);
+  expect(keepCarving(z, z - 2)).toBe(false);
+  expect(keepCarving(z, z + 3)).toBe(true);
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseRich } from "@/lib/rich";
-import { type CarveBlock, layoutCarving, type Measure, needsRelayout } from "./layout";
+import { type CarveBlock, layoutCarving, type Measure, needsRelayout, STYLE } from "./layout";
 
 /** Every character half an em wide, whatever the font. */
 const mono: Measure = (t, _f, s) => t.length * s * 0.5;
@@ -54,7 +54,7 @@ describe("layoutCarving", () => {
     }
   });
 
-  test("headings are 1.9× body and labels 0.8×", () => {
+  test("headings are 1.9× body and labels 0.85×", () => {
     const l = layoutCarving(
       [{ runs: [{ text: "Title", style: "heading" }] }, { runs: [{ text: "label", style: "label" }] }, { runs: [{ text: "body", style: "body" }] }],
       face,
@@ -62,7 +62,7 @@ describe("layoutCarving", () => {
     );
     const size = (s: string) => l.runs.find((r) => r.style === s)!.size;
     expect(size("heading")).toBeCloseTo(l.bodySize * 1.9, 9);
-    expect(size("label")).toBeCloseTo(l.bodySize * 0.8, 9);
+    expect(size("label")).toBeCloseTo(l.bodySize * 0.85, 9);
     expect(size("body")).toBeCloseTo(l.bodySize, 9);
   });
 
@@ -89,4 +89,21 @@ test("relayout only when the layout class changes", () => {
   expect(needsRelayout(1.6, 0.8)).toBe(true);
   expect(needsRelayout(0.5, 0.9)).toBe(false);
   expect(needsRelayout(0.9, 1)).toBe(true);
+});
+
+test("dates are carved at least 0.85 of body size: the date is the fact students act on", () => {
+  expect(STYLE.label.scale).toBe(0.85);
+  expect(STYLE.next.scale).toBe(STYLE.label.scale);
+});
+
+test("a face may set its own line height", () => {
+  const face = { w: 2, h: 3, pad: 0.1 };
+  const blocks: CarveBlock[] = [{ runs: [{ text: "one two three four five six seven eight nine ten eleven twelve", style: "body" }] }];
+  const at = (lineHeight?: number) => {
+    const l = layoutCarving(blocks, face, mono, { maxBody: 0.12, lineHeight });
+    const ys = [...new Set(l.runs.map((r) => r.y))];
+    return (ys[1] - ys[0]) / l.bodySize;
+  };
+  expect(at()).toBeCloseTo(1.45, 9);
+  expect(at(1.35)).toBeCloseTo(1.35, 9);
 });

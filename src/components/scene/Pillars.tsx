@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rng } from "@/lib/random";
 import { CarvedFace } from "./carve/CarvedFace";
 import { SURFACES } from "./carve/surfaces";
+import type { CarveTier } from "./carve/texels";
 import { type Face, PILLAR_TOP, PILLARS } from "./layout";
 import type { Materials } from "./materials";
 import { usePointerNdc } from "./pointer";
@@ -76,7 +77,7 @@ function crackTexture(seed: number) {
   return tex;
 }
 
-type Props = { materials: Materials; maxTexelsPerM: number; grains: number; still: boolean };
+type Props = { materials: Materials; carve: CarveTier; grains: number; still: boolean };
 
 /**
  * Chapter 6: the prize chamber. Three square pillars rise from its floor as
@@ -85,7 +86,7 @@ type Props = { materials: Materials; maxTexelsPerM: number; grains: number; stil
  * Each carries its prize carved on the face toward the hall and a trophy
  * turning slowly on top, which turns toward a hovering pointer.
  */
-export function Pillars({ materials: m, maxTexelsPerM, grains, still }: Props) {
+export function Pillars({ materials: m, carve, grains, still }: Props) {
   const height = useThree((s) => s.size.height);
   const dpr = useThree((s) => s.viewport.dpr);
   const pillars = useMemo(
@@ -179,7 +180,7 @@ export function Pillars({ materials: m, maxTexelsPerM, grains, still }: Props) {
               lifts.current[i] = g;
             }}
           >
-            <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} maxTexelsPerM={maxTexelsPerM} stone={x.stone} glow={0.6} />
+            <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={x.stone} glow={0.6} />
             <mesh
               ref={(t) => {
                 trophies.current[i] = t;

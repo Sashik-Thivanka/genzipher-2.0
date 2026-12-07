@@ -29,3 +29,13 @@ test("copy shows where the stone is too small to read at this viewport", () => {
   // It must come after the rule that hides carved copy, so it wins.
   expect(css.indexOf('[data-legible="false"]')).toBeGreaterThan(css.indexOf('html[data-scene="ready"]:not([data-carving="off"]) [data-carved]'));
 });
+
+test("a door's copy standing in for its carving is centred, as the carving is", () => {
+  expect(css).toMatch(/html\[data-scene="ready"\] \[data-gate\] \[data-carved\]\[data-legible="false"\]\s*\{[^}]*text-align:\s*center/);
+  expect(css).toMatch(/html\[data-scene="ready"\] \[data-gate\] \[data-carved\]\[data-legible="false"\] \[data-measure\]\s*\{[^}]*margin-inline:\s*auto/);
+  // Only there: the copy keeps its left edge on the timeline otherwise.
+  for (const [, selector] of css.matchAll(/([^{}]*)\{[^}]*text-align:\s*center/g)) {
+    if (selector.includes("[data-gate]")) expect(selector).toContain('[data-legible="false"]');
+  }
+  expect(readFileSync("src/components/sections/Journey.tsx", "utf8")).toMatch(/<p data-measure className="[^"]*max-w-\[32rem\]/);
+});

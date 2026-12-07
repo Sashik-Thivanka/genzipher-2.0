@@ -1,41 +1,32 @@
 import * as THREE from "three";
 import { rng } from "@/lib/random";
 import { fonts } from "../textures";
+import { GOLD_LEAF, PIGMENT, STONE } from "./ink";
 import type { CarvedLayout, CarveFont, CarveStyle, Face, Measure } from "./layout";
+import { X_HEIGHT } from "./legibility";
 
 /**
  * Paints a laid-out carving: an incised height map (a V-cut: deepest along
  * each stroke's middle, rising to the stone at its edges), a colour map
- * (weathered stone with pigment left in the letters), and grains sampled
+ * (weathered stone with dark ink left in the letters), and grains sampled
  * from the letters for the sand they crumble into.
  */
 export type Carving = {
   color: THREE.CanvasTexture;
-  /** Bump map: white is the stone's face, darker is deeper. */
-  height: THREE.CanvasTexture;
+  /** Bump map, one channel: white is the stone's face, darker is deeper. Null where relief is off (low tier). */
+  height: THREE.CanvasTexture | null;
   /** xy pairs in face metres from the top-left corner, each on a letter. */
   grains: Float32Array;
 };
 
-/**
- * Pigment left in the letters: dark ochre for copy, gilt for emphasis and the
- * next milestone. Gilt on pale stone has little contrast of its own, so gilded
- * letters keep a dark rim, the shadowed wall of the cut, round a bright fill.
- */
-const PIGMENT: Record<CarveStyle, { color: string; alpha: number; rim?: string }> = {
-  heading: { color: "#3e2410", alpha: 0.94 },
-  body: { color: "#36210f", alpha: 0.92 },
-  bold: { color: "#c3902c", alpha: 1, rim: "#3a1f0a" },
-  label: { color: "#4a2e18", alpha: 0.9 },
-  next: { color: "#c3902c", alpha: 1, rim: "#3a1f0a" },
-};
-/** A gilded letter's rim, as a share of its size. */
-const RIM = 0.07;
-/** The stone's own colour, under the photograph's grain. */
-const STONE = "#e2cda6";
 /** Metres of stone per tile of the photographed texture. */
 const PHOTO_TILE = 2.2;
 const MAX_CANVAS = 2048;
+/**
+ * The next milestone's gold leaf, in the run's ems: a bar before its text, centred on the x-height,
+ * inlaid in a cut whose dark edge (`edge`) lets it read where gold and lit stone are equally bright.
+ */
+const LEAF = { w: 0.6, h: 0.12, edge: 0.035 };
 
 export function fontCss(font: CarveFont, px: number) {
   const f = fonts();
@@ -69,6 +60,8 @@ function canvas(w: number, h: number) {
 function texture(c: HTMLCanvasElement, srgb: boolean) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  // A height map needs one channel: a fifth of the colour map's memory.
+  if (!srgb) tex.format = THREE.RedFormat;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
@@ -80,27 +73,21 @@ export function* paintCarving(
   texelsPerM: number,
   base: CanvasImageSource | null,
   grainCount: number,
+  relief = true,
 ): Generator<void, Carving, void> {
   const k = Math.min(texelsPerM, MAX_CANVAS / face.w, MAX_CANVAS / face.h);
   const W = Math.max(1, Math.round(face.w * k));
   const H = Math.max(1, Math.round(face.h * k));
 
-  const write = (ctx: CanvasRenderingContext2D, style: (s: CarveStyle) => string | null, rim?: (s: CarveStyle) => string | null) => {
+  const write = (ctx: CanvasRenderingContext2D, style: (s: CarveStyle) => string | null) => {
     ctx.textBaseline = "alphabetic";
-    ctx.lineJoin = "round";
     for (const r of layout.runs) {
       const fill = style(r.style);
       if (!fill) continue;
       ctx.font = fontCss(r.font, r.size * k);
       ctx.letterSpacing = `${r.tracking * k}px`;
-      const edge = rim?.(r.style);
-      if (edge) {
-        ctx.strokeStyle = edge;
-        ctx.lineWidth = r.size * k * RIM;
-        ctx.strokeText(r.text, r.x * k, r.y * k);
-      }
       ctx.fillStyle = fill;
-      ctx.fillText(r.text, r.x * k, r.y * k);
+      ctx.fillText(r.text, (r.x + (r.lead ?? 0)) * k, r.y * k);
     }
   };
 
@@ -110,20 +97,25 @@ export function* paintCarving(
   yield;
 
   // Height: the mask blurred gives a V across each stroke; outside the letters the stone stays flat.
-  const height = canvas(W, H);
-  const hc = height.ctx;
-  hc.fillStyle = "#fff";
-  hc.fillRect(0, 0, W, H);
-  hc.filter = `blur(${Math.max(1, layout.bodySize * k * 0.06).toFixed(2)}px)`;
-  hc.drawImage(mask.c, 0, 0);
-  hc.filter = "none";
-  const outside = canvas(W, H);
-  outside.ctx.fillStyle = "#fff";
-  outside.ctx.fillRect(0, 0, W, H);
-  outside.ctx.globalCompositeOperation = "destination-out";
-  outside.ctx.drawImage(mask.c, 0, 0);
-  hc.drawImage(outside.c, 0, 0);
-  yield;
+  // A narrow blur keeps the letters' edges crisp. The low tier has no relief, so no height map.
+  let height: HTMLCanvasElement | null = null;
+  if (relief) {
+    const hm = canvas(W, H);
+    const hc = hm.ctx;
+    hc.fillStyle = "#fff";
+    hc.fillRect(0, 0, W, H);
+    hc.filter = `blur(${Math.max(1, layout.bodySize * k * 0.03).toFixed(2)}px)`;
+    hc.drawImage(mask.c, 0, 0);
+    hc.filter = "none";
+    const outside = canvas(W, H);
+    outside.ctx.fillStyle = "#fff";
+    outside.ctx.fillRect(0, 0, W, H);
+    outside.ctx.globalCompositeOperation = "destination-out";
+    outside.ctx.drawImage(mask.c, 0, 0);
+    hc.drawImage(outside.c, 0, 0);
+    height = hm.c;
+    yield;
+  }
 
   // Colour: stone, the photograph's grain, then pigment in the letters.
   const color = canvas(W, H);
@@ -136,14 +128,23 @@ export function* paintCarving(
     for (let y = 0; y < H; y += tile) for (let x = 0; x < W; x += tile) cc.drawImage(base, x, y, tile, tile);
     cc.globalCompositeOperation = "source-over";
   }
-  // Pigment, style by style so each keeps its own alpha.
+  // Ink, style by style so each keeps its own alpha.
   for (const style of Object.keys(PIGMENT) as CarveStyle[]) {
     const p = PIGMENT[style];
     if (!layout.runs.some((r) => r.style === style)) continue;
     cc.globalAlpha = p.alpha;
-    write(cc, (s) => (s === style ? p.color : null), (s) => (s === style ? (p.rim ?? null) : null));
+    write(cc, (s) => (s === style ? p.color : null));
   }
   cc.globalAlpha = 1;
+  // Gold leaf inlaid before a marked run: never a letter, so not carved and never sand.
+  for (const r of layout.runs) {
+    if (!r.lead) continue;
+    const [x, y, w, h, e] = [r.x, r.y - ((X_HEIGHT + LEAF.h) * r.size) / 2, LEAF.w * r.size, LEAF.h * r.size, LEAF.edge * r.size].map((v) => v * k);
+    cc.fillStyle = PIGMENT.next.color;
+    cc.fillRect(x - e, y - e, w + 2 * e, h + 2 * e);
+    cc.fillStyle = GOLD_LEAF;
+    cc.fillRect(x, y, w, h);
+  }
   yield;
 
   // Grains: random points on the letters, read from a quarter-size copy of the mask.
@@ -164,5 +165,5 @@ export function* paintCarving(
     }
   }
 
-  return { color: texture(color.c, true), height: texture(height.c, false), grains };
+  return { color: texture(color.c, true), height: height && texture(height, false), grains };
 }

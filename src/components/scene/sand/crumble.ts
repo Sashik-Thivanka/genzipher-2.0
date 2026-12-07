@@ -23,6 +23,12 @@ export const crumbleAt = (doorZ: number, cameraZ: number) => {
   return x >= 1 ? 1 : x * (1.4 - 0.4 * x);
 };
 
+/**
+ * Whether a door still needs its carving: until it has crumbled away. Then its textures are freed,
+ * and painted again if the visitor scrolls back.
+ */
+export const keepCarving = (doorZ: number, cameraZ: number) => crumbleAt(doorZ, cameraZ) < 1;
+
 /** How long, in crumble progress, a grain takes from the stone to the floor. */
 export const GRAIN_LIFE = 0.3;
 

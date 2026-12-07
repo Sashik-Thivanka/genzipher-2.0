@@ -18,14 +18,17 @@ const article = (a: { heading: string; paragraphs: readonly string[] }): CarveBl
 export const aboutBlocks = () => article(site.about);
 export const chapterBlocks = () => article(site.chapter);
 
-/** A door's slab: the date line (marked when it is the next milestone), the title, then the copy. */
+/** A door's slab, centred: the date line (marked when it is the next milestone), the title, then the copy. */
 export function milestoneBlocks(i: number, next: boolean): CarveBlock[] {
   const m = site.journey.milestones[i];
   const eyebrow: CarveRun[] = next ? [{ text: "Next ·", style: "next" }, { text: ` ${m.when}`, style: "label" }] : [{ text: m.when, style: "label" }];
   return [
-    { runs: eyebrow },
-    { ...heading(m.title), gapBefore: 0.3 },
-    { runs: [...(m.heading ? [{ text: `${m.heading} `, style: "bold" as const }] : []), { text: m.copy, style: "body" as const }] },
+    { runs: eyebrow, align: "center" },
+    { ...heading(m.title), gapBefore: 0.3, align: "center" },
+    {
+      runs: [...(m.heading ? [{ text: `${m.heading} `, style: "bold" as const }] : []), { text: m.copy, style: "body" as const }],
+      align: "center",
+    },
   ];
 }
 

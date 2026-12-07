@@ -1,16 +1,17 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { CarvedFace } from "./carve/CarvedFace";
 import type { Face } from "./carve/layout";
 import type { Carving } from "./carve/paint";
 import { SURFACES } from "./carve/surfaces";
+import type { CarveTier } from "./carve/texels";
 import { DOOR, DOOR_Z, gateIgnition } from "./layout";
 import type { Materials } from "./materials";
 import { createSandMaterial, withTempleShading } from "./shaders";
-import { createCrumbleMaterial, crumbleAt, crumbleGeometry, heapScale, slabGeometry, withDissolve } from "./sand/crumble";
+import { createCrumbleMaterial, crumbleAt, crumbleGeometry, heapScale, keepCarving, slabGeometry, withDissolve } from "./sand/crumble";
 
 const DOORS = SURFACES.filter((s) => s.id.startsWith("door-"));
 /** Doors further than this from the camera draw no grains. */
@@ -20,7 +21,7 @@ const LETTER_SHARE = 0.7;
 /** A grain's diameter in metres. */
 const GRAIN_M = 0.014;
 
-type Props = { materials: Materials; maxTexelsPerM: number; grains: number; still: boolean };
+type Props = { materials: Materials; carve: CarveTier; grains: number; still: boolean };
 
 /**
  * Chapter 4: six slabs sealing the corridor's doors, each carved with its
@@ -28,7 +29,7 @@ type Props = { materials: Materials; maxTexelsPerM: number; grains: number; stil
  * breaks into sand, letters first, top down, and leaves a heap; scrolling
  * back rebuilds it exactly (everything is a function of camera z).
  */
-export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
+export function Doors({ materials: m, carve, grains, still }: Props) {
   const dpr = useThree((s) => s.viewport.dpr);
   const height = useThree((s) => s.size.height);
   const sand = useMemo(() => createSandMaterial(m.sandPhoto), [m.sandPhoto]);
@@ -96,8 +97,16 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
   );
   useEffect(() => () => geometries.current.forEach((g) => g?.dispose()), []);
 
+  // A door that has crumbled frees its carving's textures; walking back paints it again.
+  const [kept, setKept] = useState<readonly boolean[]>(() => DOORS.map(() => true));
+  const keptNow = useRef(kept);
+
   useFrame(({ camera }) => {
     const cz = camera.position.z;
+    if (doors.some((d, i) => keepCarving(d.z, cz) !== keptNow.current[i])) {
+      keptNow.current = doors.map((d) => keepCarving(d.z, cz));
+      setKept(keptNow.current);
+    }
     // Pixels per metre at 1 m: grains keep their real size at any fov and resolution.
     const fov = (camera as THREE.PerspectiveCamera).fov;
     const size = (GRAIN_M * height * dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
@@ -129,7 +138,8 @@ export function Doors({ materials: m, maxTexelsPerM, grains, still }: Props) {
               surface={d.surface}
               createMaterial={d.createMaterial}
               base={m.tabletPhoto.map.image as ImageBitmap}
-              maxTexelsPerM={maxTexelsPerM}
+              carve={carve}
+              paint={kept[i]}
               grainCount={still ? 0 : letterGrains}
               // The carving glows with its lamps: dim while they are unlit, so it never shows through the copy ahead of it.
               glowAt={(cz) => 0.15 + 0.85 * gateIgnition(d.z, cz)}
