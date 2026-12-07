@@ -21,18 +21,8 @@ import { type Detail, withTempleShading } from "./shaders";
 const CONTACT = { contact: true };
 const FLAT = { contact: false };
 
-/** Wait a frame: texture painting is split up so it never blocks scrolling for long. */
-export const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Run a painter (or sculptor) generator, one stage per frame. */
-export async function staged<T>(gen: Generator<void, T, void>) {
-  let step = gen.next();
-  while (!step.done) {
-    await frame();
-    step = gen.next();
-  }
-  return step.value;
-}
+export { frame, staged } from "./staged";
+import { frame, staged } from "./staged";
 
 /** A photo's mean colour, so detail can divide it out and keep the painted hue. */
 function meanColor(tex: THREE.Texture) {

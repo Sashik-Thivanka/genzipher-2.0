@@ -6,7 +6,7 @@ import type * as THREE from "three";
 import { gsap } from "@/lib/gsap";
 import type { Quality } from "@/lib/quality";
 import { patchAtmosphere } from "./air";
-import { frame } from "./materials";
+import { frame, workBudget } from "./staged";
 import { rig } from "./rig";
 
 const TEXTURE_SLOTS = ["map", "bumpMap", "alphaMap"] as const;
@@ -105,10 +105,15 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
         gl.compile(scene, camera);
       }
       performance.mark("gz:shaders-compiled");
+      // Upload textures as many per frame as the frame's budget allows.
+      let start = performance.now();
       for (const tex of sceneTextures(scene)) {
         if (cancelled) return;
+        if (performance.now() - start >= workBudget()) {
+          await frame();
+          start = performance.now();
+        }
         gl.initTexture(tex);
-        await frame();
       }
       if (cancelled) return;
       performance.mark("gz:textures-uploaded");
