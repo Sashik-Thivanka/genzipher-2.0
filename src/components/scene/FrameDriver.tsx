@@ -104,12 +104,14 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
       } catch {
         gl.compile(scene, camera);
       }
+      performance.mark("gz:shaders-compiled");
       for (const tex of sceneTextures(scene)) {
         if (cancelled) return;
         gl.initTexture(tex);
         await frame();
       }
       if (cancelled) return;
+      performance.mark("gz:textures-uploaded");
       running = true;
       gsap.ticker.add(tick);
     })();

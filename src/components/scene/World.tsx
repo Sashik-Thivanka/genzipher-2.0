@@ -132,6 +132,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   // One per entry in `parts` below.
   const PARTS = 13;
   useEffect(() => {
+    if (built === PARTS) performance.mark("gz:parts-mounted");
     if (!materials || built >= PARTS) return;
     const id = requestAnimationFrame(() => setBuilt((n) => n + 1));
     return () => cancelAnimationFrame(id);

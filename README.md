@@ -229,6 +229,10 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
 - The share image (`src/app/opengraph-image.jpg`, copied to `twitter-image.jpg`) is a 1200×630 frame of the hero.
   Re-capture it if the hero changes. Outside Vercel, set `SITE_URL` so its link is absolute.
 - `?quality=high|low|off` forces a tier.
+- `bun scripts/review-walk.ts <url> --size 390x844 --quality low --mobile [--cpu 4] [--no-shots] [--only door]`
+  walks every stop (chapters, doors, rounds, pillars) in one browser and writes a screenshot per stop and
+  `report.json`: the load timeline, the `gz:*` performance marks, long tasks and transfer sizes, all timed from
+  the first request. `--cpu 4` slows the CPU fourfold, standing in for a mid-range phone.
 - `bun scripts/review-shots.ts <url>` captures every chapter at eight viewports (`--chapters 1,4` for some);
   `--resize` resizes the window live on each chapter.
 - In development, `window.__gzRenderer` exposes the WebGL renderer for draw-call and memory stats.
