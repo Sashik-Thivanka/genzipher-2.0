@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import type { Quality } from "@/lib/quality";
 import { patchAtmosphere } from "./air";
+import { createGovernor, govern } from "./governor";
 import { sceneTextures, uploadTextures } from "./upload";
 import { rig } from "./rig";
 
@@ -20,8 +21,9 @@ type Props = {
  * - Warm-up before the first frame: shaders compile in parallel (off the main
  *   thread where the browser supports it), then textures upload within each
  *   frame's budget, so starting the world never freezes scrolling.
- * - Frame-time governor: when frames run long, render fewer pixels (the scene
- *   is fill-bound); give them back when there's headroom.
+ * - Frame-time governor (governor.ts): when frames run long while moving,
+ *   render fewer pixels (the scene is fill-bound); give them back when there's
+ *   headroom, and all of them once the camera rests, so carvings read sharp.
  * - Low tier: once the camera has settled, ambient motion (flames, dust)
  *   renders at 30 fps.
  * - Reduced motion: nothing moves on its own, so render a few times a second
@@ -41,10 +43,7 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
 
   useEffect(() => {
     const base = Math.min(window.devicePixelRatio || 1, quality.maxDpr);
-    let scale = 1;
-    let acc = 0;
-    let samples = 0;
-    let lastChange = 0;
+    const governor = createGovernor();
     let ticks = 0;
     let first = true;
     let cancelled = false;
@@ -64,21 +63,9 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
         onFirst.current();
       }
 
-      if (!rig.moving || rig.still || deltaMs > 250) return;
-      acc += deltaMs;
-      samples++;
-      if (samples < 40) return;
-      const avg = acc / samples;
-      acc = 0;
-      samples = 0;
-      if (time - lastChange < 2) return;
-      if (avg > 24 && scale > 0.55) {
-        scale = Math.max(0.55, scale * (avg > 40 ? 0.7 : 0.86));
-      } else if (avg < 17.5 && scale < 1) {
-        scale = Math.min(1, scale + 0.08);
-      } else return;
-      lastChange = time;
-      setDpr(base * scale);
+      if (rig.still) return;
+      const scale = govern(governor, time, deltaMs, rig.moving);
+      if (scale !== null) setDpr(base * scale);
     };
 
     (async () => {
