@@ -313,6 +313,12 @@
       transparent 100%
     );
   }
+  /* A short screen (a phone on its side) can't spare 3rem: the doors' first line would sit in it. */
+  @media (max-height: 30rem) {
+    .haze-top {
+      height: calc(var(--header-h) + 1rem);
+    }
+  }
 
   /*
    * Depth: lib/stage writes --d-in (0 → 1 rising out of the haze) and --d-out

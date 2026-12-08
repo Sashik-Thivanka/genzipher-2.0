@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { HEADER_PX, railPx } from "../fit";
 import { layoutClass } from "../layout";
@@ -8,6 +9,7 @@ import { carvedContrast, ESTIMATE, MIN_X_HEIGHT_PX, projectedPx, xHeightPx } fro
 import { SURFACES } from "./surfaces";
 
 const mono = ESTIMATE;
+const css = readFileSync("src/app/globals.css", "utf8");
 /** Global Constraints' test viewports. */
 const VIEWPORTS: readonly [number, number][] = [
   [360, 740],
@@ -176,6 +178,30 @@ test("a fitted shot stays legible whatever the real fonts measure, unless the ca
     }
   } finally {
     setFitMeasure(ESTIMATE);
+  }
+  expect(failures).toEqual([]);
+});
+
+test("no carved line reads through the haze under the header", () => {
+  // globals.css .haze-top: 0.86 opaque at 52% of its height, fading to nothing at its foot, 3rem under
+  // the header (1rem on a short screen). A first line under 40% haze measured 5.3:1 or more (2026-12-08).
+  expect(css).toMatch(/\.haze-top\s*\{[^}]*height:\s*calc\(var\(--header-h\) \+ 3rem\)[^}]*0\.86\) 52%/);
+  expect(css).toMatch(/max-height:\s*30rem\)\s*\{\s*\.haze-top\s*\{\s*height:\s*calc\(var\(--header-h\) \+ 1rem\)/);
+  const haze = (y: number, h: number) => {
+    const foot = HEADER_PX + (h <= 480 ? 16 : 48);
+    const dense = 0.52 * foot;
+    return y >= foot ? 0 : y <= dense ? 0.86 : (0.86 * (foot - y)) / (foot - dense);
+  };
+  const failures: string[] = [];
+  for (const s of SURFACES.filter((x) => x.frame)) {
+    for (const [w, h] of VIEWPORTS) {
+      if (h === 390 && SHORT_FALLBACK.has(s.id)) continue;
+      const face = s.faces[layoutClass(w / h)];
+      const iw = face.w / 2 - face.pad;
+      const ih = face.h / 2 - face.pad;
+      const top = Math.min(onScreen(s, w, h, -iw, ih).y, onScreen(s, w, h, iw, ih).y);
+      if (haze(top, h) > 0.4) failures.push(`${s.id} @${w}x${h}: top line at ${top.toFixed(0)} px, under ${haze(top, h).toFixed(2)} haze`);
+    }
   }
   expect(failures).toEqual([]);
 });

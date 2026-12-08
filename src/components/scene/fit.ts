@@ -17,8 +17,8 @@ import { layoutClass, type Vec3 } from "./layout";
 export type Viewport = { w: number; h: number };
 export type FittedPose = { p: Vec3; t: Vec3; fov: number };
 
-/** The fixed header's height. */
-export const HEADER_PX = 64;
+/** The fixed header's height (globals.css --header-h): a reading shot's frame starts under it. */
+export const HEADER_PX = 72;
 /** The chapter rail's width at the right edge, shown from 1280 px up (see ChapterRail). */
 export const railPx = (vw: number) => (vw >= 1280 ? 140 : 0);
 /** Of the usable frame, the share a fitted region may fill: a 3% margin each side, and a little spare. */

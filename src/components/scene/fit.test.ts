@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { SURFACES } from "./carve/surfaces";
 import { fitReadingShot, HEADER_PX, railPx, type Viewport } from "./fit";
@@ -101,4 +102,10 @@ test("a door's slab is whole while it is read, on any screen", () => {
     DOOR_SHOTS.forEach((shot, i) => {
       expect(crumbleAt(DOOR_Z[i], pathPose(shot, { w, h }).p[2])).toBe(0);
     });
+});
+
+test("HEADER_PX is the header's height in globals.css", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  const rem = Number(css.match(/--header-h:\s*([\d.]+)rem/)![1]);
+  expect(HEADER_PX).toBe(rem * 16);
 });
