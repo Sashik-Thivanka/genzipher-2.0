@@ -9,7 +9,7 @@ const link = "text-sm text-secondary underline decoration-line-bright underline-
 export function Contact() {
   const c = site.contact;
   return (
-    <Chapter id="contact" index={9} veil="bottom" className="flex min-h-[110svh] items-end pt-[30vh] pb-[12vh]">
+    <Chapter id="contact" index={9} veil="left" deep className="flex min-h-[110svh] items-end pt-[30vh] pb-[12vh]">
       <div data-chapter-anchor className="shell relative w-full">
         <SectionHeading id="contact" index={9} title={c.heading} />
         <ul className="clear-rail mt-12 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">

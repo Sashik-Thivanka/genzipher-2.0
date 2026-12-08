@@ -29,7 +29,7 @@ export default function Home() {
       <StageVeil />
       <SiteHeader />
       <ChapterRail />
-      <main id="main" className="relative">
+      <main id="main" className="relative overflow-x-clip">
         <Hero />
         <About />
         <ChapterInfo />
