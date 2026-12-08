@@ -12,20 +12,13 @@
  * Times in the report are milliseconds after the HTML's first byte, so a headless browser's own
  * start-up stall doesn't count.
  */
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { reviewBrowser } from "./review-browser";
 
 const PW = join(homedir(), ".npm/_npx/9833c18b2d85bc59/node_modules/playwright-core/index.mjs");
-// Playwright's own headless Chromium when it is installed: Helium bundles uBlock Origin, which on every
-// fresh profile compiles its filter lists alongside the page and then reloads it, 12-26 s in.
-const shell = (() => {
-  const root = join(homedir(), ".cache/ms-playwright");
-  const dir = existsSync(root) ? readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell-")).sort().pop() : undefined;
-  const bin = dir && join(root, dir, "chrome-headless-shell-linux64/chrome-headless-shell");
-  return bin && existsSync(bin) ? bin : undefined;
-})();
-const BROWSER = process.env.GZ_BROWSER ?? shell ?? "/opt/helium-browser-bin/helium";
+const BROWSER = reviewBrowser();
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {

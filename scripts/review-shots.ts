@@ -4,14 +4,15 @@
  *
  *   bun scripts/review-shots.ts [baseUrl] [--out dir] [--sizes 1440x900,390x844] [--chapters 0,1] [--resize] [--quality high|low]
  *
- * Uses playwright-core from the npx cache and the Helium (Chromium) browser.
+ * Uses playwright-core from the npx cache and the browser review-browser picks.
  */
 import { mkdirSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { reviewBrowser } from "./review-browser";
 
 const PW = join(homedir(), ".npm/_npx/9833c18b2d85bc59/node_modules/playwright-core/index.mjs");
-const BROWSER = process.env.GZ_BROWSER ?? "/opt/helium-browser-bin/helium";
+const BROWSER = reviewBrowser();
 const VIEWPORTS = ["360x740", "390x844", "844x390", "768x1024", "1280x800", "1440x900", "1920x1080", "2560x1440"];
 
 const args = process.argv.slice(2);
