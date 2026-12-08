@@ -58,9 +58,8 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="shell flex flex-col gap-2 border-t border-hairline py-6 text-xs text-secondary sm:flex-row sm:justify-between">
+      <div className="shell flex flex-col gap-2 border-t border-hairline py-6 text-xs text-secondary sm:flex-row sm:justify-center">
         <p>{site.footer.copyright}</p>
-        <p>This site uses no trackers or third-party scripts. Its temple is drawn in code.</p>
       </div>
 
       {/* The sign-off: the wordmark across the page in outline, its foot cut by the page's edge. */}
