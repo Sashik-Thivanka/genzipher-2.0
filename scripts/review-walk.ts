@@ -12,12 +12,20 @@
  * Times in the report are milliseconds after the HTML's first byte, so a headless browser's own
  * start-up stall doesn't count.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const PW = join(homedir(), ".npm/_npx/9833c18b2d85bc59/node_modules/playwright-core/index.mjs");
-const BROWSER = process.env.GZ_BROWSER ?? "/opt/helium-browser-bin/helium";
+// Playwright's own headless Chromium when it is installed: Helium bundles uBlock Origin, which on every
+// fresh profile compiles its filter lists alongside the page and then reloads it, 12-26 s in.
+const shell = (() => {
+  const root = join(homedir(), ".cache/ms-playwright");
+  const dir = existsSync(root) ? readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell-")).sort().pop() : undefined;
+  const bin = dir && join(root, dir, "chrome-headless-shell-linux64/chrome-headless-shell");
+  return bin && existsSync(bin) ? bin : undefined;
+})();
+const BROWSER = process.env.GZ_BROWSER ?? shell ?? "/opt/helium-browser-bin/helium";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -74,6 +82,9 @@ if (cpu > 1) {
 }
 
 errors.length = 0; // the warm-up file's own favicon 404
+// Every document the page loads from here on: more than one means something reloaded it mid-run.
+let documents = 0;
+page.on("domcontentloaded", () => documents++);
 const started = Date.now();
 // ?debug exposes the renderer in production, so the report can count triangles.
 const url = `${base}/?quality=${quality}&debug${extra ? `&${extra}` : ""}`;
@@ -178,7 +189,8 @@ if (shots) {
   }
 }
 
-const report = { size: `${w}x${h}`, quality, mobile, cpu, wallMs: Date.now() - started, timeline, ...load, errors: errors.slice(0, 40), stops, seen };
+const reloads = documents - 1;
+const report = { size: `${w}x${h}`, quality, mobile, cpu, browser: BROWSER, reloads, wallMs: Date.now() - started, timeline, ...load, errors: errors.slice(0, 40), stops, seen };
 writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
 await browser.close();
-console.log(JSON.stringify({ out, timeline, fcp: load.fcp, marks: load.marks, longTasks: load.longTasks.slice(0, 6), bytes: load.bytes, triangles: load.triangles, errors: errors.length }));
+console.log(JSON.stringify({ out, timeline, fcp: load.fcp, marks: load.marks, longTasks: load.longTasks.slice(0, 6), bytes: load.bytes, triangles: load.triangles, errors: errors.length, reloads }));
