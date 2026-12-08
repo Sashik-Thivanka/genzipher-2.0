@@ -87,7 +87,7 @@ reduced motion, without WebGL or the 3D world, and when the carving fonts fail (
   ink keeps its contrast while both brighten. While the stone carries a chapter's copy, the veil yields to the
   reading light. Each inscription is framed by an incised border 6 cm inside its face. At every reading stop the
   ink measures at least 4.5:1 against the stone, and the stone's luminance is at least 0.25 (on 2026-12-08, at
-  eight viewports from 360×740 to 2560×1440: 5.4–10.2:1 and 0.32–0.55).
+  eight viewports from 360×740 to 2560×1440: 5.4–10.3:1 and 0.32–0.55).
 - Every run of carved text is painted inside the width the layout measured for it (`writeRuns` in
   `carve/paint.ts`), with geometric text rendering, so at small phone sizes a bold label keeps the space after it.
 - `carve/surfaces.ts` lists every carved face: where it stands, which way it faces, its size per layout class
@@ -123,10 +123,15 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 - **The veil.** Text sits on one fixed gradient veil (`src/components/layout/StageVeil.tsx`) tinted with the
   scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
   stage weights each side by how much of that chapter's page text is on screen; copy carved into the stone
-  doesn't count, since a veil over it would only dim the carving. A chapter over the sunrise's glare (the FAQ) is
-  marked `deep`, and the veil darkens further while it is on screen. Phones get one even veil. On a portrait
-  phone the hero's text starts under a clear band where the opening shot stands the temple. A haze under the
-  header replaces a header bar. Prize and team cards add their own dark tint.
+  doesn't count, since a veil over it would only dim the carving. Chapters over the sunrise's glare (the FAQ and
+  Contact) are marked `deep`, and the veil darkens further while they are on screen. Phones get one even veil.
+  When a chapter's own text shares the view with a carving being read (the Partners heading above its tablets),
+  a side veil comes back in full, since it darkens only the text's side; the centre and bottom veils yield half
+  way; and a phone's even veil, which would cover the stone too, yields while the text makes up what it lost with
+  a deeper halo (`--veil-lost`). On a portrait phone the hero's text starts under a clear band where the opening
+  shot stands the temple. A haze under the header replaces a header bar; it runs 3rem under the header, and 1rem
+  on a screen under 30rem tall. Prize and team cards add their own dark tint. The page's `main` clips its sides,
+  so text scaled as it recedes never widens a phone's page.
 - **Layout.** The hero sets the tagline as an overline above the bronze logo, the offer as one line, and who it is
   for and who runs it as two labelled facts, straight on the night scene with no veil or glow, and a cue under the
   temple that scrolling walks you in. On wide screens the logo stops short of the temple. Chapter titles run
