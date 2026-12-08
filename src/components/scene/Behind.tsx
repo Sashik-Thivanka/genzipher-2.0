@@ -40,7 +40,9 @@ export function Reveal({ children, onReady }: { children: ReactNode; onReady: ()
         gl.compile(g, camera, scene);
       }
       if (!(await uploadTextures(gl, sceneTextures(g), () => cancelled))) return;
+      // The world's shadows re-render only when the key light moves (Atmosphere): this part casts now.
       g.visible = true;
+      gl.shadowMap.needsUpdate = true;
       done.current();
     })();
     return () => {
