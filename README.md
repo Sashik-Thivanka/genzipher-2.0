@@ -53,12 +53,22 @@ carvings read the same file, so the stone and the page never disagree.
 | 3 | Register (`call`) | Before the pylon | — (countdown and button on the page) |
 | 4 | Journey (`journey`) | The corridor of doors | Each milestone on its door |
 | 5 | Format (`format`) | Two stelae flanking Anubis | Initial round and final round |
-| 6 | Prizes (`prizes`) | The prize chamber | One prize per pillar |
+| 6 | Prizes (`prizes`) | The prize chamber | One prize per pillar (the amounts also on the page, under the heading) |
 | 7 | Partners (`partners`) | Outside the east door at dawn | One category per broken tablet |
 | 8 | FAQ (`faq`) | Dawn | — |
 | 9 | Contact (`contact`) | Dawn | — |
 
 `?shot=N` opens the page at chapter N's shot.
+
+The header's nav follows the walk: Home, About, Register, Journey, Format, Prizes, Partners, FAQ, Contact. A
+chapter becomes the active one halfway from the previous chapter's last stop to its own (`chapterStarts` in
+`src/lib/journey.ts`), so Journey stays lit through all six doors and Prizes through the three pillars. On phones,
+where the timeline steps aside, a counter at the foot of the screen reads "Door N / 6" down the corridor.
+
+A chapter's stop is where its anchor (`data-chapter-anchor`, or the whole section) sits centred in the view below
+the header; an anchor taller than that view starts just under the header instead, so the chapter's heading reads
+at its own stop. `data-chapter-anchor="center"` keeps an anchor centred however tall: the prize chamber's anchor
+is half a view of room for the pillars above its text. Chapter headings recede only as they near the header.
 
 ### Carved text
 
@@ -67,6 +77,19 @@ HTML copy (`CarvedCopy`, `data-carved="<surface id>"`). The HTML copy stays in t
 tree and in search, and turns transparent only while the live world is on screen. It reads as normal text with
 reduced motion, without WebGL or the 3D world, and when the carving fonts fail (`data-carving="off"`).
 
+- Every reading shot is fitted to its carving for each viewport (`scene/fit.ts`). The camera stands square to the
+  face, as far back as keeps the whole stone in frame while the body x-height is at least 9 px, or nearer until
+  the text reaches it or the inscription fills the usable frame (below the header, left of the chapter rail),
+  never under 7 px. The fit measures the text with the page's own fonts once they load (`setFitMeasure`). The six
+  doors are shots of their own on the corridor's axis, so the camera can't drift between them.
+- Carvings are cut in near-black umber ink on light stone. Each carving has a reading light (`scene/reading.ts`): a
+  warm white that adds the face's own stone and ink colour, full within 0.15 of its stop and gone by 0.9, so the
+  ink keeps its contrast while both brighten. While the stone carries a chapter's copy, the veil yields to the
+  reading light. Each inscription is framed by an incised border 6 cm inside its face. At every reading stop the
+  ink measures at least 4.5:1 against the stone, and the stone's luminance is at least 0.25 (on 2026-12-08, at
+  eight viewports from 360×740 to 2560×1440: 5.4–10.2:1 and 0.32–0.55).
+- Every run of carved text is painted inside the width the layout measured for it (`writeRuns` in
+  `carve/paint.ts`), with geometric text rendering, so at small phone sizes a bold label keeps the space after it.
 - `carve/surfaces.ts` lists every carved face: where it stands, which way it faces, its size per layout class
   (wide, phone, short landscape) and the copy on it. Geometry components place their stone from it.
 - `carve/legibility.test.ts` projects every face from the camera spot where it is read and fails if the carved
@@ -100,7 +123,9 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 - **The veil.** Text sits on one fixed gradient veil (`src/components/layout/StageVeil.tsx`) tinted with the
   scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
   stage weights each side by how much of that chapter's page text is on screen; copy carved into the stone
-  doesn't count, since a veil over it would only dim the carving. Phones get one even veil. A haze under the
+  doesn't count, since a veil over it would only dim the carving. A chapter over the sunrise's glare (the FAQ) is
+  marked `deep`, and the veil darkens further while it is on screen. Phones get one even veil. On a portrait
+  phone the hero's text starts under a clear band where the opening shot stands the temple. A haze under the
   header replaces a header bar. Prize and team cards add their own dark tint.
 - **Layout.** The hero sets the tagline as an overline above the bronze logo, the offer as one line, and who it is
   for and who runs it as two labelled facts, straight on the night scene with no veil or glow, and a cue under the
@@ -144,28 +169,41 @@ logo and the design system's mark and prize trophies, in `public/brand/`.
 
 ### Performance
 
-Measured 2026-12-04 on the production build (`next start`) in headless Chromium on an Intel UHD (Tiger Lake)
-integrated GPU, on a machine with 3.5 GB of RAM. The phone runs emulate 390×844 at 3× density.
+Measured 2026-12-08 on the production build (`next start`) in Playwright's headless Chromium, rendering through
+ANGLE on an Intel UHD (Tiger Lake) integrated GPU, on a machine with 3.5 GB of RAM, at 1× density. The phone runs
+emulate a 390×844 touch screen with the CPU slowed fourfold, standing in for a mid-range Android phone; the
+desktop runs are at full speed. Load times are medians of three runs, timed from the HTML's first byte.
 
 | Transferred (whole page, as served) | Desktop, high tier (1440×900) | Phone, low tier (390×844) |
 | --- | --- | --- |
-| HTML | 29 KB | 29 KB |
-| JavaScript (all of it, the 3D world included) | 497 KB | 497 KB |
-| Fonts and CSS | 124 KB | 33 KB |
-| Texture photos (AVIF) | 1.67 MB | 0.44 MB |
-| **Total** | **2.26 MB** | **0.97 MB** |
+| HTML (compressed) | 28 KB | 28 KB |
+| JavaScript (all of it, the 3D world included) | 513 KB | 513 KB |
+| Fonts and CSS | 128 KB | 128 KB |
+| Texture photos (AVIF) | 1.70 MB | 0.46 MB |
+| **Total, without the HTML** | **2.35 MB** | **1.10 MB** |
 
-| Run | Desktop, high tier | Phone, low tier |
+| Load | Desktop, high tier | Phone, low tier, 4× slower CPU |
 | --- | --- | --- |
-| Scrolling the whole page, median frame | 16.7 ms (60 fps) | 16.7 ms (60 fps) |
-| Scrolling, 90th percentile frame | 50 ms | 16.7 ms |
-| Longest main-thread task while the world loads | 0.2–4.6 s | 0.4–1.0 s |
+| The opening view's first frame | 2.7 s | 3.7 s |
+| The preloader lets go | 2.8 s | 3.9 s |
+| Everything behind the hero built | 4.7 s | 5.6 s |
+| Longest task under the preloader | 116 ms | 259 ms |
+| Longest task after the reveal | 93–105 ms | 73 ms |
+| The fallback poster shown | never | never |
+| Triangles in the opening view | 539k | 182k |
 
-The longest task falls between the last part of the world mounting and its first frame, while the preloader is
-still up. On this machine it varies tenfold between runs and the profile is mostly garbage collection; quartering
-the crumble grains did not change it measurably. The budget is 250 ms: re-measure on a real phone before launch.
-Payload and frame times were steady across runs. First paint, largest paint and layout shift were last measured
-before the 2.0 content (0.5 s, about 1.1 s and 0 on both tiers) and have not been re-measured.
+Before this work, at the same slowdown, the phone's first world frame came 13.6 s after the first byte. The
+preloader's 12 s cap fired first, so the dark-blue poster showed before the temple faded in. That run was in
+Helium, whose bundled uBlock Origin also took CPU during the load, so the two are not a like-for-like comparison.
+Now only the opening view is built under the preloader, which holds until its first frame and crumbles straight
+onto the temple.
+
+The longest task under the preloader is the opening view's texture upload. After the reveal the phone stays under
+100 ms. On the desktop the moonbeams' first frame waits about 100 ms in three runs of four on a synchronous GPU
+query queued behind the doors' uploads, so a fast desktop may see one short hitch about a second after the reveal.
+Scrolling frame times were last measured on 2026-12-04, before this work: a median of 16.7 ms (60 fps) on both
+tiers, and a 90th percentile of 50 ms on the desktop and 16.7 ms on the phone. Re-measure them, and everything
+above, on a real phone before launch.
 
 How it stays light:
 
@@ -216,9 +254,12 @@ How it stays light:
   and pulled onto the true surface, so the lion's chest, haunches and paws, the face in the nemes and the jackal's
   long muzzle and hollowed ears flow without seams. The mesher yields every few milliseconds; `statues.ts` runs it
   a step per frame before the world mounts. The low tier sculpts with a coarser cell (`Quality.sculpt`): about
-  10k triangles per sphinx against 30k on the high tier.
+  7.6k triangles per sphinx against 30k on the high tier.
 - The seated colossi are modelled from rounded primitives: toed feet, fingers over the knees, a belted pleated
-  kilt, broad collar, double crown and a throne with carved panels. Painted textures dress the statues: weathered,
+  kilt, broad collar, double crown and a throne with carved panels. The low tier turns them with half the
+  segments (7k triangles each against 25k). The prize trophies stand on stepped bases with a knop on the stem; each
+  pillar ends in a capital band under three stepped courses, gilt on first place's; the desert's fallen blocks are
+  rounded and weathered. Painted textures dress the statues: weathered,
   bedded statue stone, the striped cloth, and for Anubis dark polished stone. Each obelisk is one stone with a
   cartouche and a column of signs down every face. All carry bump maps on the high tier.
 - The page's text moves on the camera's clock (`src/lib/stage.ts`, run from the same ticker). Each `data-depth`
@@ -232,8 +273,16 @@ How it stays light:
 - With `prefers-reduced-motion` set, smooth scroll is off, the camera cuts between shots behind a short fade and
   all text shows without animation.
 
-Known issue: in headless Chromium with 3× device-pixel-ratio emulation, the page reloads once, a few seconds after
-load. It doesn't happen at 1×. The cause is not yet found, and it has not been checked on a real phone.
+Known issues:
+
+- The low tier draws more than its 100k-triangle budget outside the temple: 182k at the hero, 121k to 179k at the
+  avenue stelae and the pylon, against 63k to 102k inside. Most of the rest is the temple's interior, drawn behind
+  the pylon while the camera is still outside. Culling it by zone would close the gap.
+- On a short landscape phone (844×390), the avenue stelae and the two round stelae are too small to read, so
+  their copy shows on the page instead (`SHORT_FALLBACK`).
+- Review runs in Helium reload the page once, 12 to 26 s in. Helium bundles uBlock Origin, which on a fresh
+  profile compiles its filter lists and then reloads the tabs it opened before it was ready; the page itself
+  never reloads. The review scripts use Playwright's headless Chromium for this reason.
 
 ### Review helpers
 
@@ -242,12 +291,18 @@ load. It doesn't happen at 1×. The cause is not yet found, and it has not been 
   Re-capture it if the hero changes. Outside Vercel, set `SITE_URL` so its link is absolute.
 - `?quality=high|low|off` forces a tier.
 - `bun scripts/review-walk.ts <url> --size 390x844 --quality low --mobile [--cpu 4] [--no-shots] [--only door]`
-  walks every stop (chapters, doors, rounds, pillars) in one browser and writes a screenshot per stop and
-  `report.json`: the load timeline, the `gz:*` performance marks, long tasks and transfer sizes, all timed from
-  the HTML's first byte. `--cpu 4` slows the CPU fourfold, standing in for a mid-range phone.
+  walks every stop (chapters at the page's own anchors, doors, rounds, pillars) in one browser and writes a
+  screenshot per stop and `report.json`: the load timeline, the `gz:*` performance marks, long tasks and transfer
+  sizes, all timed from the HTML's first byte, the browser used and how many times the page reloaded. At each stop
+  it records the veil's strength, which carvings are on the stone and legible, the nav's, rail's and door
+  counter's current chapter, and the triangles drawn. `--cpu 4` slows the CPU fourfold, standing in for a
+  mid-range phone.
 - `bun scripts/review-shots.ts <url>` captures every chapter at eight viewports (`--chapters 1,4` for some);
   `--resize` resizes the window live on each chapter.
-- In development, `window.__gzRenderer` exposes the WebGL renderer for draw-call and memory stats.
+- Both scripts drive Playwright's headless Chromium when it is installed, Helium otherwise
+  (`scripts/review-browser.ts`); `GZ_BROWSER` overrides it. Run one at a time: this machine allows one browser.
+- `?debug` exposes `window.__gzRenderer`, `__gzScene`, `__gzCamera` and `__gzJourney` (the chapter anchors) for
+  draw-call, triangle and memory stats, in production builds too. In development they are always exposed.
 
 ## Credits
 
