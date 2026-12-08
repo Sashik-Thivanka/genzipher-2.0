@@ -117,7 +117,11 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   } | null>(null);
   // Everything behind the hero builds after the reveal, nearest the camera first.
   const [queue] = useState(() => createBehindQueue(() => rig.progress));
-  useEffect(() => () => queue.cancel(), [queue]);
+  // React may run this cleanup and the setup again on a live component (Strict Mode does): the queue comes back.
+  useEffect(() => {
+    queue.resume();
+    return () => queue.cancel();
+  }, [queue]);
 
   // Textures paint hieroglyphs from the page's font, so wait for it first. Then
   // sculpt the sphinx; both run within each frame's budget.

@@ -73,3 +73,22 @@ test("a job added after the queue drains runs at once", async () => {
   await q.idle();
   expect(ran).toEqual(["late"]);
 });
+
+test("a queue cancelled and resumed (an effect run again, as Strict Mode may) runs the jobs added since", async () => {
+  const ran: string[] = [];
+  const q = createBehindQueue(() => 0);
+  // Setup, cleanup and setup again: its parts add their jobs again before it resumes.
+  q.add({ key: "a", at: 1, run: async () => void ran.push("a") });
+  q.cancel();
+  q.add({ key: "a", at: 1, run: async () => void ran.push("a") });
+  q.resume();
+  await q.start();
+  await q.idle();
+  expect(ran).toEqual(["a"]);
+  // Resumed after it started, it picks up where it stopped.
+  q.cancel();
+  q.add({ key: "b", at: 2, run: async () => void ran.push("b") });
+  q.resume();
+  await q.idle();
+  expect(ran).toEqual(["a", "b"]);
+});

@@ -23,7 +23,8 @@ export function orderBehind<T extends BehindItem>(items: readonly T[], progress:
 /**
  * A queue of behind-the-hero jobs, run one at a time once started, in `orderBehind` order at the
  * camera's current progress. Jobs added while it runs (a part's carvings, a repaint) join the order;
- * jobs added after it drained run at once. Cancelled (unmount, lost context) it runs nothing more.
+ * jobs added after it drained run at once. Cancelled (unmount, lost context) it runs nothing more
+ * until resumed: React may run an effect's cleanup and setup again on a live component (Strict Mode does).
  */
 export function createBehindQueue(progress: () => number) {
   const jobs: BehindJob[] = [];
@@ -69,6 +70,11 @@ export function createBehindQueue(progress: () => number) {
     cancel() {
       cancelled = true;
       jobs.length = 0;
+    },
+    /** Undo a cancel: jobs added since run, once started. */
+    resume() {
+      cancelled = false;
+      void kick();
     },
     get started() {
       return started;
