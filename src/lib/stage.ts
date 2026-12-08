@@ -65,7 +65,50 @@ export const veilWeight = (cover: number) => ease(clamp01(cover / 0.45));
  * The veil's strength for its cover, yielding to a carving being read (`reading`, 0-1): at a reading
  * stop the stone is lit for reading and carries the copy, and a veil over it would only dim it.
  */
-export const veilAt = (cover: number, reading: number) => veilWeight(cover) * (1 - clamp01(reading));
+export const veilAt = (cover: number, reading: number, pageText = false) =>
+  veilWeight(cover) * (1 - clamp01(pageText ? Math.min(reading, TEXT_YIELD) : reading));
+/**
+ * How far a veil yields to the reading light while its chapter's own page text is on screen: the
+ * text needs the veil too (the Partners heading over the dawn sky, above the tablets being read).
+ */
+export const TEXT_YIELD = 0.5;
+
+/** The veils on the left and right of a wide screen: each darkens only its text's side. */
+const SIDE_VEILS = new Set<VeilKind>(["left", "right"]);
+/**
+ * Every veil's strength for the cover of each kind (veilCover), the reading level and the kinds with
+ * page text showing (pageTextOn).
+ * - A side veil keeps off the carving the camera frames: it comes back in full while its text shows.
+ * - The centre and bottom veils lie over the carving too: they yield half way while their text shows.
+ * - The phones' even veil (it stands in for the side veils: phones stack text across the full width)
+ *   covers the carving outright: it yields in full, and `lost` is how much veil the text on screen lost
+ *   by it, which its halo makes up (globals.css, --veil-lost).
+ */
+export function veils(sums: Record<VeilKind | "deep", number>, read: number, text: ReadonlySet<VeilKind | "deep">) {
+  const out = { left: 0, right: 0, center: 0, bottom: 0, even: 0, lost: 0, deep: veilAt(sums.deep, read, text.has("deep")) };
+  let full = 0;
+  for (const kind of VEIL_KINDS) {
+    out[kind] = SIDE_VEILS.has(kind) && text.has(kind) ? veilWeight(sums[kind]) : veilAt(sums[kind], read, text.has(kind));
+    if (kind === "bottom") continue;
+    out.even = Math.max(out.even, veilAt(sums[kind], read));
+    if (text.has(kind)) full = Math.max(full, veilWeight(sums[kind]));
+  }
+  out.lost = Math.max(0, full - out.even);
+  return out;
+}
+
+/** A block of page text: its place on the page, its chapter's veil kind and depth, and its opacity now. */
+export type TextBlock = { top: number; height: number; kind: VeilKind | undefined; deep: boolean; opacity: number };
+/** The veil kinds (and "deep") with page text showing: on screen, and not faded out by depth. */
+export function pageTextOn(text: readonly TextBlock[], scrollY: number, vh: number) {
+  const on = new Set<VeilKind | "deep">();
+  for (const t of text) {
+    if (!t.kind || t.opacity < 0.25 || coverage(t.top, t.height, scrollY, vh) <= 0) continue;
+    on.add(t.kind);
+    if (t.deep) on.add("deep");
+  }
+  return on;
+}
 
 /** Each carved face's reading level (0-1), reported every frame by the scene (CarvedFace). */
 const reading = new Map<string, number>();
@@ -124,6 +167,9 @@ type Block = {
   inV: string;
   outV: string;
   moving: boolean;
+  /** The veil of the chapter it sits in, if any (see pageTextOn). */
+  kind: VeilKind | undefined;
+  deep: boolean;
 };
 
 const num = (v: string | undefined, fallback: number) => {
@@ -208,6 +254,8 @@ export function measureStage() {
           inV: "",
           outV: "",
           moving: false,
+          kind: el.closest<HTMLElement>("[data-veil]")?.dataset.veil as VeilKind | undefined,
+          deep: !!el.closest("[data-veil-deep]"),
         };
       })
     : [];
@@ -245,6 +293,12 @@ export function restingExit(exit: number, bottomOnPage: number, vh: number) {
 }
 
 const fixed3 = (v: number) => v.toFixed(3);
+/** A depth block's opacity as globals.css draws it from --d-in and --d-out. */
+const opacityOf = (b: Block) => {
+  const i = Number(b.inV || 1);
+  const o = Number(b.outV || 0);
+  return i * i * (1 - o) * (1 - o);
+};
 
 /** Apply depth, veil and light for a scroll offset and camera progress. */
 export function updateStage(scrollY: number, cameraProgress: number) {
@@ -280,15 +334,12 @@ export function updateStage(scrollY: number, cameraProgress: number) {
   const holes = carving ? veilHoles(carvedOnPage.map((b) => ({ ...b, legible: b.carved.map((c) => c.dataset.legible) }))) : [];
   const sums = veilCover(zonesOnPage, holes, scrollY, vh);
   const read = carving ? readingNow() : 0;
-  let side = 0;
-  for (const kind of VEIL_KINDS) {
-    const w = veilAt(sums[kind], read);
-    if (kind !== "bottom") side = Math.max(side, w);
-    setRootVar(`--veil-${kind}`, fixed3(w));
-  }
-  // Phones stack text across the full width: one even veil stands in for the side veils.
-  setRootVar("--veil-even", fixed3(side));
-  setRootVar("--veil-deep", fixed3(veilAt(sums.deep, read)));
+  const text = read > 0 ? pageTextOn(blocks.map((b) => ({ ...b, opacity: opacityOf(b) })), scrollY, vh) : new Set<VeilKind | "deep">();
+  const v = veils(sums, read, text);
+  for (const kind of VEIL_KINDS) setRootVar(`--veil-${kind}`, fixed3(v[kind]));
+  setRootVar("--veil-even", fixed3(v.even));
+  setRootVar("--veil-lost", fixed3(v.lost));
+  setRootVar("--veil-deep", fixed3(v.deep));
 
   const light = lightAt(cameraProgress);
   setRootVar("--inside", fixed3(light.inside));

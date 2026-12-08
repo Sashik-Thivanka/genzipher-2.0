@@ -348,6 +348,26 @@
   html.stage-measuring [data-depth] {
     transform: none !important;
   }
+  /*
+   * A phone's even veil yields to a carving being read, since it would cover the stone too; the text on
+   * screen with it (the Partners heading over the dawn sky) makes up what it lost (lib/stage
+   * --veil-lost) with a deeper halo of its own, which leaves the stone lit.
+   */
+  @media (max-width: 63.99rem) {
+    .display {
+      text-shadow:
+        0 1px 3px rgb(14 9 6 / 0.45),
+        0 0 0.25em rgb(14 9 6 / calc(0.75 * var(--veil-lost, 0))),
+        0 0 0.7em rgb(14 9 6 / calc(0.7 * var(--veil-lost, 0))),
+        0 0 1.4em rgb(14 9 6 / calc(0.5 * var(--veil-lost, 0))),
+        0 0 0.6em rgb(var(--scene-glow) / calc(var(--glow-a) * (1 - var(--veil-lost, 0))));
+    }
+    [data-depth] {
+      text-shadow:
+        0 1px 2px rgb(14 9 6 / 0.55),
+        0 0 1.1em rgb(14 9 6 / calc(0.4 + 0.3 * var(--veil-lost, 0)));
+    }
+  }
   /* Keyboard focus always brings a block fully into view. */
   [data-depth]:focus-within {
     --d-in: 1 !important;
