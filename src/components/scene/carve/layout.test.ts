@@ -8,6 +8,26 @@ const face = { w: 2, h: 3, pad: 0.1 };
 const prose: CarveBlock[] = [{ runs: [{ text: "word ".repeat(60).trim(), style: "body" }] }];
 
 describe("layoutCarving", () => {
+  test("each run carries the width it was laid out at, and the next run on its line starts a space after it", () => {
+    const blocks: CarveBlock[] = [
+      {
+        runs: [
+          { text: "Date & Duration:", style: "bold" },
+          { text: " January 16, 2027", style: "body" },
+        ],
+      },
+    ];
+    const l = layoutCarving(blocks, face, mono, { maxBody: 0.1, minBody: 0.1 });
+    const [label, value] = l.runs;
+    expect(label.style).toBe("bold");
+    expect(value.style).toBe("body");
+    expect(label.y).toBe(value.y);
+    // The painter keeps each run inside this width (paint.writeRuns), so a label can't eat the space after it.
+    expect(label.width).toBeCloseTo(mono(label.text, label.font, label.size), 9);
+    expect(value.width).toBeCloseTo(mono(value.text, value.font, value.size), 9);
+    expect(value.x - (label.x + label.width)).toBeCloseTo(mono(" ", "body", value.size), 9);
+  });
+
   test("a | separator never hangs at the end of a line or opens the next", () => {
     const text = Array.from({ length: 30 }, (_, i) => ["DEC 19, 2026", "7:00 PM", "ONLINE"][i % 3]).join(" | ");
     for (const maxBody of [0.08, 0.1, 0.12, 0.14]) {

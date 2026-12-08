@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { rng } from "@/lib/random";
 import { fonts } from "../textures";
 import { GOLD_LEAF, INK, PIGMENT, STONE } from "./ink";
-import type { CarvedLayout, CarveFont, CarveStyle, Face, Measure } from "./layout";
+import type { CarvedLayout, CarveFont, CarveStyle, Face, Measure, PlacedRun } from "./layout";
 import { X_HEIGHT } from "./legibility";
 
 /**
@@ -50,6 +50,7 @@ export const fontMeasure = () => (shared ??= canvasMeasure());
 export function canvasMeasure(): Measure {
   const ctx = document.createElement("canvas").getContext("2d")!;
   const cache = new Map<string, number>();
+  ctx.textRendering = "geometricPrecision";
   return (text, font, size) => {
     const key = `${font}|${text}`;
     let w = cache.get(key);
@@ -60,6 +61,24 @@ export function canvasMeasure(): Measure {
     }
     return w * size;
   };
+}
+
+/**
+ * Paint the laid-out runs at `k` pixels a metre, in `style`'s colour (null: leave the style out). Each run is held
+ * to the width it was measured at: at small sizes a browser may snap glyph advances to whole pixels, and a bold
+ * label would run over the space after it ("Duration:January").
+ */
+export function writeRuns(ctx: CanvasRenderingContext2D, runs: readonly PlacedRun[], k: number, style: (s: CarveStyle) => string | null) {
+  ctx.textBaseline = "alphabetic";
+  ctx.textRendering = "geometricPrecision";
+  for (const r of runs) {
+    const fill = style(r.style);
+    if (!fill) continue;
+    ctx.font = fontCss(r.font, r.size * k);
+    ctx.letterSpacing = `${r.tracking * k}px`;
+    ctx.fillStyle = fill;
+    ctx.fillText(r.text, (r.x + (r.lead ?? 0)) * k, r.y * k, r.width * k);
+  }
 }
 
 function canvas(w: number, h: number) {
@@ -91,17 +110,7 @@ export function* paintCarving(
   const W = Math.max(1, Math.round(face.w * k));
   const H = Math.max(1, Math.round(face.h * k));
 
-  const write = (ctx: CanvasRenderingContext2D, style: (s: CarveStyle) => string | null) => {
-    ctx.textBaseline = "alphabetic";
-    for (const r of layout.runs) {
-      const fill = style(r.style);
-      if (!fill) continue;
-      ctx.font = fontCss(r.font, r.size * k);
-      ctx.letterSpacing = `${r.tracking * k}px`;
-      ctx.fillStyle = fill;
-      ctx.fillText(r.text, (r.x + (r.lead ?? 0)) * k, r.y * k);
-    }
-  };
+  const write = (ctx: CanvasRenderingContext2D, style: (s: CarveStyle) => string | null) => writeRuns(ctx, layout.runs, k, style);
 
   // The incised border, between the face's edge and its text (the pad always leaves room for it).
   const border = (ctx: CanvasRenderingContext2D) => {

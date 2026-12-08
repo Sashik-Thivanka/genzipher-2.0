@@ -17,7 +17,8 @@ export type CarveFont = "display" | "body" | "bold";
 /** Width in metres of `text` set in `font` at `size` metres. */
 export type Measure = (text: string, font: CarveFont, size: number) => number;
 /** `tracking`: extra space after every character, in metres. `lead`: room before the text for a mark, in metres. */
-export type PlacedRun = { text: string; style: CarveStyle; x: number; y: number; size: number; font: CarveFont; tracking: number; lead?: number };
+/** `width`: the run's text as laid out, from x + lead to its end; the painter keeps it inside that. */
+export type PlacedRun = { text: string; style: CarveStyle; x: number; y: number; size: number; font: CarveFont; tracking: number; width: number; lead?: number };
 export type CarvedLayout = { runs: PlacedRun[]; bodySize: number; fits: boolean };
 /** `lineHeight`: in body sizes (default LINE_HEIGHT); a dense face may set it tighter, never below 1.3. */
 export type CarveOptions = { minBody?: number; maxBody?: number; headingScale?: number; lineHeight?: number };
@@ -129,10 +130,11 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
         if (open && open.style === seg.style) {
           open.text += (spaced ? " " : "") + seg.text;
         } else {
-          open = { text: seg.text, style: seg.style, x, y, size: seg.size, font: seg.font, tracking: seg.tracking, ...(seg.lead ? { lead: seg.lead } : {}) };
+          open = { text: seg.text, style: seg.style, x, y, size: seg.size, font: seg.font, tracking: seg.tracking, width: 0, ...(seg.lead ? { lead: seg.lead } : {}) };
           runs.push(open);
         }
         x += seg.width;
+        open.width = x - open.x - (open.lead ?? 0);
       });
     });
     top += line.size * leading;
