@@ -1,11 +1,15 @@
 import { site } from "@/content/site";
-import { Wordmark } from "./Wordmark";
+import { LogoPicture } from "@/components/brand/LogoPicture";
+
+/** The footer logo's width on the page (its height is 26 and 32 px; see below). */
+const FOOTER_LOGO_SIZES = "(min-width: 40rem) 190px, 155px";
 
 const link = "text-sm text-primary underline decoration-line-bright underline-offset-4 hover:text-honour hover:decoration-strong";
 
 /**
- * The page's end: who runs GenZipher, how to reach them, where to follow, and
- * the wordmark set at the width of the page as an outline, cut by its edge.
+ * The page's end: the bronze logo (the header's and the hero's), who runs
+ * GenZipher, how to reach them, where to follow, and the wordmark set at the
+ * width of the page as an outline, cut by its edge.
  * It rises over the chapter rail (z-30) as it scrolls in; the header stays on top.
  */
 export function SiteFooter() {
@@ -13,7 +17,9 @@ export function SiteFooter() {
     <footer className="relative z-[35] overflow-hidden border-t border-line bg-canvas">
       <div className="shell grid gap-12 pt-20 pb-16 md:grid-cols-12 md:gap-6">
         <div className="flex flex-col gap-5 md:col-span-5">
-          <Wordmark />
+          <span className="block aspect-[1895/319] h-[26px] self-start sm:h-[32px]">
+            <LogoPicture alt={site.event.name} sizes={FOOTER_LOGO_SIZES} priority={false} />
+          </span>
           <p className="max-w-[26rem] text-sm leading-[22px] text-secondary">{site.event.tagline}</p>
         </div>
 
