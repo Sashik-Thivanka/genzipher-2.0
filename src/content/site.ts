@@ -226,28 +226,26 @@ export const site = {
     items: [
       {
         place: 1,
-        placement: "Champions (1st Place)",
+        placement: "Champions",
         title: "THE CROWN OF RA",
-        prize: "Rs. 50,000 + Trophy & Certificates",
+        prize: "Rs. 50,000",
         metal: "gold",
       },
       {
         place: 2,
-        placement: "1st Runners-Up (2nd Place)",
+        placement: "1st Runners-Up",
         title: "THE EYE OF HORUS",
-        prize: "Rs. 30,000 + Plaques & Certificates",
+        prize: "Rs. 30,000",
         metal: "electrum",
       },
       {
         place: 3,
-        placement: "2nd Runners-Up (3rd Place)",
+        placement: "2nd Runners-Up",
         title: "THE SCROLL OF THOTH",
-        prize: "Rs. 20,000 + Plaques & Certificates",
+        prize: "Rs. 20,000",
         metal: "copper",
       },
     ] satisfies readonly Prize[],
-    footnote:
-      "All registered participants will receive official e-Certificates of Participation from the CSSL GenZ Chapter of UCSC, and all Top 10 finalists will receive exclusive GenZipher 2.0 Delegate Packs.",
   },
 
   partners: {
@@ -328,5 +326,3 @@ export const site = {
   },
 } as const;
 
-/** A prize line's cash amount ("Rs. 50,000" of "Rs. 50,000 + Trophy & Certificates"). */
-export const prizeAmount = (prize: string) => prize.split(" + ")[0];

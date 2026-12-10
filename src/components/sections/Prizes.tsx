@@ -1,4 +1,4 @@
-import { prizeAmount, site } from "@/content/site";
+import { site } from "@/content/site";
 import { CarvedCopy } from "@/components/ui/CarvedCopy";
 import { Chapter } from "@/components/ui/Chapter";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -31,7 +31,7 @@ export function Prizes() {
             {c.items.map((p) => (
               <li key={p.place} className={`border-t border-line pt-3 ${PODIUM[p.place]}`}>
                 <span className="label-micro block text-secondary">{RANK[p.place]}</span>
-                <span className={`mt-1 block text-sm leading-[20px] ${p.place === 1 ? "text-intent" : "text-primary/90"}`}>{prizeAmount(p.prize)}</span>
+                <span className={`mt-1 block text-sm leading-[20px] ${p.place === 1 ? "text-intent" : "text-primary/90"}`}>{p.prize}</span>
               </li>
             ))}
           </ul>
@@ -55,10 +55,8 @@ export function Prizes() {
           <div key={p.place} data-waypoint={`pillar${p.place}`} data-hold="0.6" className="h-[45vh]" />
         ))}
       </div>
-      {/* After the pillars: it comes on screen only once the last pillar's hold has ended, so it never lies across a carving. */}
-      <p data-depth className="shell mx-auto mt-[60vh] max-w-[40rem] text-center text-sm leading-[1.6] text-secondary">
-        {c.footnote}
-      </p>
+      {/* Room after the last pillar's hold, so the walk on to Partners keeps its pace. */}
+      <div aria-hidden className="mt-[60vh] h-16" />
     </Chapter>
   );
 }

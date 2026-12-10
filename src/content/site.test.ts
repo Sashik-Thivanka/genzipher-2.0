@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chapters, prizeAmount, site } from "./site";
+import { chapters, site } from "./site";
 
 test("current state reads Coming Soon", () => {
   expect(site.registration.state).toBe("soon");
@@ -24,12 +24,14 @@ test("six milestones in date order", () => {
   for (let i = 1; i < t.length; i++) expect(t[i]).toBeGreaterThan(t[i - 1]);
 });
 
-test("prizes are final", () => {
-  expect(site.prizes.items.map((p) => [p.title, p.prize])).toEqual([
-    ["THE CROWN OF RA", "Rs. 50,000 + Trophy & Certificates"],
-    ["THE EYE OF HORUS", "Rs. 30,000 + Plaques & Certificates"],
-    ["THE SCROLL OF THOTH", "Rs. 20,000 + Plaques & Certificates"],
+test("prizes are final: a placement without its place in brackets, a title, and the cash amount alone", () => {
+  expect(site.prizes.items.map((p) => [p.placement, p.title, p.prize])).toEqual([
+    ["Champions", "THE CROWN OF RA", "Rs. 50,000"],
+    ["1st Runners-Up", "THE EYE OF HORUS", "Rs. 30,000"],
+    ["2nd Runners-Up", "THE SCROLL OF THOTH", "Rs. 20,000"],
   ]);
+  // No trophies, plaques or certificates on the pillars, and no participants' footnote.
+  expect(JSON.stringify(site.prizes)).not.toMatch(/\(|\+|Trophy|Plaques|Certificate|footnote/);
 });
 
 test("no bracketed placeholders reach the page", () => {
@@ -46,7 +48,6 @@ test("nav and chapters agree", () => {
   expect(site.format.rounds[1].criteria).toHaveLength(5);
 });
 
-test("every prize line leads with its amount, for the chapter's amounts line", () => {
-  for (const p of site.prizes.items) expect(prizeAmount(p.prize)).toMatch(/^Rs\. [\d,]+$/);
-  expect(site.prizes.items.map((p) => prizeAmount(p.prize))).toEqual(["Rs. 50,000", "Rs. 30,000", "Rs. 20,000"]);
+test("every prize line is its amount alone, for the pillars and the chapter's amounts line", () => {
+  for (const p of site.prizes.items) expect(p.prize).toMatch(/^Rs\. [\d,]+$/);
 });
