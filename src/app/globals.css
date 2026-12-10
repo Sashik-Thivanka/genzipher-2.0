@@ -230,10 +230,6 @@
     }
   }
 
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
-
   /*
    * The veil keeps text legible over the live scene. It is one fixed layer,
    * like a lens, not a band per section: lib/stage weights each kind by how
@@ -420,17 +416,36 @@
     color: transparent;
   }
 
-  /*
-   * Hero intro: an inline head script adds .js-motion before first paint
-   * (motion allowed), so the intro never flashes in and out. If the bundle
-   * never runs, the fallback animation shows it anyway once the preloader is gone. The hero
-   * adds .intro-ready the moment GSAP takes over.
-   */
-  .js-motion:not(.intro-ready) [data-intro] {
-    opacity: 0;
-    /* After the preloader's own fallback below, so the hero never shows beneath it and then restarts. */
-    animation: intro-fallback 0.6s var(--ease-glide) 12.6s forwards;
+}
+
+/*
+ * Where the logo stands at the top of the page: the hero sets it here, and the preloader fills
+ * the same box with sand (both are as tall as the viewport from its top). Centred 42% of the way
+ * down a wide screen and a third of the way down a portrait one (HERO_LOGO_CENTRE in
+ * scene/layout.ts), the hero shot standing the temple below it; 0.0842 is half the logo's height
+ * over its width. LogoPicture's `sizes` follows the width.
+ */
+:root {
+  --hero-logo-w: min(72vw, 64rem);
+  --hero-logo-top: calc(100svh * 0.42 - var(--hero-logo-w) * 0.0842);
+}
+@media (orientation: portrait) {
+  :root {
+    --hero-logo-w: min(90vw, 64rem);
+    --hero-logo-top: calc(100svh / 3 - var(--hero-logo-w) * 0.0842);
   }
+}
+.hero-logo-slot {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--hero-logo-top);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.hero-logo-box {
+  width: var(--hero-logo-w);
+  aspect-ratio: 1895 / 319;
 }
 
 /*
@@ -465,29 +480,62 @@
   }
 }
 
-/* The hero's scroll cue: a short glint running down its line, then a pause. */
-.scroll-cue::after {
+/*
+ * The hero's scroll cue: a hairline with a grain of gold sand running down it, over a chevron.
+ * Still with reduced motion: the grain rests partway down.
+ */
+.scroll-cue-line {
+  position: relative;
+  /* The hairline is the middle pixel; the box is wider so the grain is not clipped to it. */
+  width: 5px;
+  height: 3rem;
+  overflow: hidden;
+  background: linear-gradient(
+    to right,
+    transparent 2px,
+    color-mix(in srgb, currentColor 45%, transparent) 2px 3px,
+    transparent 3px
+  );
+}
+/* A soft dark halo keeps the cue clear of the lit sand. */
+[data-scroll-cue] a {
+  filter: drop-shadow(0 0 3px rgb(14 9 6 / 0.75)) drop-shadow(0 0 10px rgb(14 9 6 / 0.45));
+}
+.scroll-cue-line::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  left: 1px;
   top: 0;
-  height: 40%;
-  background: var(--gz-text-primary);
-  animation: scroll-cue 2.4s var(--ease-glide) infinite;
+  width: 3px;
+  height: 35%;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, transparent, var(--gz-text-primary));
+  box-shadow: 0 0 6px rgb(246 226 184 / 0.7);
+  animation: scroll-cue 2.2s var(--ease-glide) infinite;
 }
 @keyframes scroll-cue {
   0% {
     transform: translateY(-100%);
+    opacity: 0;
   }
-  55%,
+  20% {
+    opacity: 1;
+  }
+  70%,
   100% {
-    transform: translateY(250%);
+    transform: translateY(300%);
+    opacity: 0;
   }
 }
-
-@keyframes intro-fallback {
-  to {
-    opacity: 1;
+@media (max-height: 500px) {
+  .scroll-cue-line {
+    height: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-line::after {
+    animation: none;
+    transform: translateY(100%);
   }
 }
 

@@ -9,9 +9,6 @@
  * - Registration opens (12 Dec 2026, 10:00): `registration.state = "open"` and
  *   `registration.url` = the form. Every action button then reads "Register Now".
  * - Registration closes (5 Jan 2027, 20:00): `registration.state = "closed"`.
- * - Countdown: change `countdown.label` and `countdown.target` to the next row of
- *   the content file's countdown table.
- * - Delegate Pack (23 Dec 2026, 18:00): `hero.delegatePack.live = true` and its `url`.
  * - Partners: add `{ name, url }` to a category's `partners` as each is revealed.
  */
 
@@ -102,27 +99,10 @@ export const site = {
   },
 
   hero: {
-    preTitle: "CSSL GenZ Chapter of UCSC Presents",
+    /** The logo's text, for screen readers and search: the hero shows only the logo. */
     title: "GENZIPHER 2.0",
-    tagline: "Decode the Ancient Cipher. Harness AI. Build the Future.",
-    intro:
-      "Sri Lanka’s premier inter-university hackathon bringing together Competitive Programming, Capture the Flag (CTF) cybersecurity challenges, and AI-assisted full-stack development.",
-    highlights: [
-      "Teams of 3-4 Undergraduates",
-      "Online Selection: Jan 16, 2027",
-      "24-Hour On-Site Finale: Jan 30–31, 2027 at UCSC",
-    ],
-    /** The primary button's text once registration opens. */
-    primary: "Register Your Team",
-    delegatePack: { label: "Delegate Pack", live: false, url: "", note: "23 Dec" },
-    /** The hint under the hero that scrolling walks the camera in (decorative, not from the content file). */
-    scrollCue: "Scroll to enter",
-  },
-
-  countdown: {
-    label: "Registrations open in:",
-    target: "2026-12-12T10:00:00+05:30",
-    units: ["DAYS", "HOURS", "MINUTES", "SECONDS"] as const,
+    /** The scroll cue's name for screen readers (it shows no text): it leads to About. */
+    scrollCue: "Scroll to begin the journey",
   },
 
   about: {

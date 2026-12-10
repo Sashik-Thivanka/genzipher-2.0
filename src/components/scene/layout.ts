@@ -86,15 +86,18 @@ export const DOOR_SHOTS: readonly number[] = [SHOT.door1, SHOT.door2, SHOT.door3
  * (`fit`) stand square to their carving, fitted per viewport.
  */
 /**
- * On a portrait phone the hero's text starts this far (a fraction of the view's height) under the
- * header, and the hero shot stands the temple in that band: the text fills the rest of the screen.
+ * How far down the view the hero's logo is centred (globals.css: --hero-logo-top): lower on a
+ * wide screen, a third of the way down on a portrait one. Either way the hero shot stands the
+ * temple, masts and all, centred below it.
  */
-export const HERO_PHONE_CLEAR = 0.18;
+export const HERO_LOGO_CENTRE = { wide: 0.42, tall: 1 / 3 } as const;
+/** The logo's height over its width (the trimmed PNG's proportions, 319 / 1895). */
+export const LOGO_ASPECT = 319 / 1895;
 
 export const SHOTS: readonly Shot[] = [
-  // hero: temple and pyramids right of the title; on phones, tilted down so the temple stands in the
-  // clear band above it (HERO_PHONE_CLEAR).
-  { p: [-12, 5, 112], t: [-78, 15, -200], fov: 50, back: 4, tTall: [10, -117, -200] },
+  // hero: looking up, the temple centred below the logo (HERO_LOGO_CENTRE); a tall screen looks up
+  // less, as its wider lens takes in more sky and its logo stands higher.
+  { p: [-12, 5, 112], t: [12, 85, -200], fov: 50, back: 4, tTall: [12, 30, -200] },
   { p: [0.5, 4.2, 28], t: [-6, 3.4, 4], fov: 50, back: 3 }, // avenue: down the middle of the road, between the sphinxes
   { p: [-0.35, 2.9, 8.35], t: [-6.4, 2.9, 6], fov: 50, back: -2.4, fit: "about" }, // about: square to the first stela
   { p: [0.35, 2.9, -15.65], t: [6.4, 2.9, -18], fov: 50, back: -2.4, fit: "chapter" }, // chapter: square to the second stela

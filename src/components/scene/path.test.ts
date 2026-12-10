@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { SURFACES } from "./carve/surfaces";
 import { fitReadingShot } from "./fit";
 import * as THREE from "three";
-import { DOOR_SHOTS, HERO_PHONE_CLEAR, OBELISKS, PARTNER_FACE, PYLON, SHOT, SHOTS } from "./layout";
+import { DOOR_SHOTS, HERO_LOGO_CENTRE, LOGO_ASPECT, MAST_X, PARTNER_FACE, PYLON, SHOT, SHOTS } from "./layout";
 import { ESTIMATE } from "./carve/legibility";
 import { pathFor, pathPose, setFitMeasure } from "./path";
 
@@ -73,9 +73,23 @@ test("setFitMeasure re-fits the reading shots to the fonts' measure, and leaves 
   expect(pathPose(read, vp)).toEqual(before);
 });
 
-test("on a phone the hero's temple stands in the clear band above its text, below the header", () => {
+test("on every screen the hero's temple stands centred below the logo, masts and all", () => {
   const HEADER = 72; // --header-h: 4.5rem
+  // globals.css: on a portrait screen the logo is min(90vw, 64rem) wide, else min(72vw, 64rem).
+  const portrait = (vp: { w: number; h: number }) => vp.h > vp.w;
+  const logoW = (vp: { w: number; h: number }) => Math.min((portrait(vp) ? 0.9 : 0.72) * vp.w, 1024);
   for (const vp of [
+    { w: 1440, h: 900 },
+    { w: 1280, h: 800 },
+    { w: 1536, h: 864 },
+    { w: 1920, h: 1080 },
+    { w: 2560, h: 1440 },
+    { w: 1366, h: 768 },
+    { w: 1024, h: 768 },
+    { w: 1024, h: 1366 },
+    { w: 768, h: 1024 },
+    { w: 844, h: 390 },
+    { w: 932, h: 430 },
     { w: 360, h: 740 },
     { w: 390, h: 844 },
     { w: 430, h: 932 },
@@ -85,14 +99,22 @@ test("on a phone the hero's temple stands in the clear band above its text, belo
     cam.position.set(...pose.p);
     cam.lookAt(...pose.t);
     cam.updateMatrixWorld();
-    // The pylon's towers and the obelisks before it.
-    const pts: [number, number, number][] = [];
-    const half = PYLON.door / 2 + PYLON.towerW;
-    for (const x of [-half, half]) for (const y of [0, PYLON.towerH]) for (const z of [PYLON.z, PYLON.z - PYLON.depth]) pts.push([x, y, z]);
-    for (const [x, z, h] of OBELISKS.slice(0, 2)) for (const y of [0, h]) pts.push([x, y, z]);
-    const ys = pts.map((q) => ((1 - new THREE.Vector3(...q).project(cam).y) / 2) * vp.h);
-    expect(Math.min(...ys)).toBeGreaterThanOrEqual(HEADER + 4);
-    expect(Math.max(...ys)).toBeLessThanOrEqual(HEADER + HERO_PHONE_CLEAR * vp.h - 4);
+    const at = (q: [number, number, number]) => {
+      const v = new THREE.Vector3(...q).project(cam);
+      return { x: ((v.x + 1) / 2) * vp.w, y: ((1 - v.y) / 2) * vp.h };
+    };
+    const centre = (portrait(vp) ? HERO_LOGO_CENTRE.tall : HERO_LOGO_CENTRE.wide) * vp.h;
+    const logoTop = centre - (logoW(vp) * LOGO_ASPECT) / 2;
+    const logoBottom = centre + (logoW(vp) * LOGO_ASPECT) / 2;
+    expect(logoTop).toBeGreaterThanOrEqual(HEADER);
+    // The masts (31 m, in the pylon's niches) clear the logo; the temple's foot stays on screen.
+    const masts = Math.min(...MAST_X.map((x) => at([x, 31, PYLON.z + 4]).y));
+    expect(masts).toBeGreaterThanOrEqual(logoBottom + 0.02 * vp.h);
+    expect(masts).toBeLessThanOrEqual(logoBottom + 0.12 * vp.h);
+    // Its foot stays clear of the scroll cue at the bottom of the screen.
+    expect(at([0, 0, PYLON.z]).y).toBeLessThanOrEqual(0.82 * vp.h);
+    // Centred under the logo.
+    expect(Math.abs(at([0, 10, PYLON.z]).x - vp.w / 2)).toBeLessThanOrEqual(0.02 * vp.w);
   }
 });
 

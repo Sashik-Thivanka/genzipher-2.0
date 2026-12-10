@@ -6,20 +6,9 @@ test("current state reads Coming Soon", () => {
   expect(site.registration.labels.soon).toBe("Coming Soon");
 });
 
-test("hero copy is verbatim", () => {
-  expect(site.hero.preTitle).toBe("CSSL GenZ Chapter of UCSC Presents");
-  expect(site.hero.tagline).toBe("Decode the Ancient Cipher. Harness AI. Build the Future.");
-  expect(site.hero.highlights).toEqual([
-    "Teams of 3-4 Undergraduates",
-    "Online Selection: Jan 16, 2027",
-    "24-Hour On-Site Finale: Jan 30–31, 2027 at UCSC",
-  ]);
-});
-
-test("the countdown runs to registrations opening", () => {
-  expect(site.countdown.label).toBe("Registrations open in:");
-  expect(Date.parse(site.countdown.target)).toBe(Date.parse("2026-12-12T10:00:00+05:30"));
-  expect(site.countdown.units).toEqual(["DAYS", "HOURS", "MINUTES", "SECONDS"]);
+test("the hero is the logo alone", () => {
+  expect(site.hero).toEqual({ title: "GENZIPHER 2.0", scrollCue: "Scroll to begin the journey" });
+  expect("countdown" in site).toBe(false);
 });
 
 test("six milestones in date order", () => {
