@@ -17,6 +17,7 @@ import { loadTextureFonts } from "../textures";
 import { type CarvedLayout, type Face, layoutCarving } from "./layout";
 import { carvedContrast, facePxPerM } from "./legibility";
 import { type Carving, fontMeasure, paintCarving } from "./paint";
+import { loadLogo } from "./logo";
 import type { CarvedSurface } from "./surfaces";
 import { bytesPerTexel, type CarveTier, carveTexels, faceShare } from "./texels";
 
@@ -167,7 +168,11 @@ export function CarvedFace({
       const pose = pathPose(surface.read(), { w, h });
       const budget = maxBytes * faceShare(surface, cls);
       const texelsPerM = carveTexels(facePxPerM(surface, pose, h), dpr, face, budget, bytesPerTexel(relief));
-      const carving = await staged(paintCarving(layout, face, texelsPerM, base, relief));
+      // A sponsor's logo, where the face has one (the partners' monument): left off if it fails to load.
+      const image = surface.logo ? await loadLogo(surface.logo.src) : null;
+      if (!alive) return;
+      const logo = image && surface.logo ? { image, gold: surface.logo.gold } : null;
+      const carving = await staged(paintCarving(layout, face, texelsPerM, base, relief, logo));
       // Upload before it shows, within the frame budget, so the swap never stalls a frame.
       const maps = carving.height ? [carving.color, carving.height] : [carving.color];
       if (!alive || !(await uploadTextures(gl, maps, () => !alive))) return dispose(carving);

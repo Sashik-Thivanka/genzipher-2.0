@@ -42,12 +42,15 @@ test("pillars carry placement, title and prize", () => {
   }
 });
 
-test("partner tablets carry the category and its reveal line", () => {
-  site.partners.categories.forEach((c, i) => {
+test("each monument block carries its slot's label and who fills it: the sponsor, its reveal line, or pending", () => {
+  site.partners.slots.forEach((s, i) => {
     const t = text(partnerBlocks(i));
-    expect(t).toContain(c.name);
-    expect(t).toContain(c.reveal ?? site.partners.pending);
+    expect(t).toContain(s.label);
+    expect(t).toContain(s.sponsor?.name ?? s.reveal ?? site.partners.pending);
   });
+  // The title partner and the pair set the name as a heading; the base course in body text.
+  expect(partnerBlocks(0)[1].runs[0].style).toBe("heading");
+  expect(partnerBlocks(6)[1].runs[0].style).toBe("body");
 });
 
 test("every door's carving is centred: date line, title and copy", () => {

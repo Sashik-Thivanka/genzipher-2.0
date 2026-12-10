@@ -11,9 +11,9 @@ import {
   type Face,
   FORMAT_STELAE,
   type LayoutClass,
-  PARTNER_FACE,
-  PARTNER_TABLET,
-  PARTNER_TABLETS,
+  MONUMENT_TIERS,
+  PARTNER_TIERS,
+  partnerBlock,
   PILLAR_FACE,
   PILLAR_TOP,
   PILLARS,
@@ -52,6 +52,8 @@ export type CarvedSurface = {
   frame?: Record<LayoutClass, StoneFrame>;
   blocks: () => CarveBlock[];
   opts?: CarveOptions;
+  /** A logo set above the copy (opts.logo keeps its room): an image URL, gilded or carved like the letters. */
+  logo?: { src: string; gold: boolean };
 };
 
 /** `nearest`: the closest the camera may stand to the face, in metres. */
@@ -127,18 +129,26 @@ export const SURFACES: readonly CarvedSurface[] = [
     read: () => SHOT[`pillar${p.place}`],
     blocks: () => pillarBlocks(p.place),
   })),
-  ...PARTNER_TABLETS.map((t) => {
-    const normal = normalOf(t.rot);
-    const d = PARTNER_TABLET.depth / 2;
+  ...PARTNER_TIERS.map((_, i) => {
+    const b = partnerBlock(i);
+    const slot = site.partners.slots[i];
     return {
-      id: `partner-${t.index}`,
-      center: [t.x + normal[0] * d, t.y + normal[1] * d, t.z + normal[2] * d] as Vec3,
-      normal,
-      rotation: t.rot,
-      faces: PARTNER_FACE,
-      read: () => SHOT.partners,
-      blocks: () => partnerBlocks(t.index),
-      opts: { minBody: 0.12, maxBody: 0.45, headingScale: 1.15 },
+      id: `partner-${i}`,
+      center: [b.x, b.faceY, b.tier.front] as Vec3,
+      normal: [0, 0, 1] as Vec3,
+      rotation: [0, 0, 0] as Vec3,
+      faces: b.tier.face,
+      // The block's front with a margin of the stones round it: the reading shot keeps it all in frame, so
+      // the camera reads the face from where the monument still shows, never pressed against the stone.
+      frame: perClass(() => ({ w: b.tier.blockW + 1.4, h: b.tier.height + 1.1, cy: 0 }), b.tier.face),
+      read: () => SHOT[`partner${i}` as `partner${0 | 1 | 2 | 3 | 4 | 5 | 6}`],
+      blocks: () => partnerBlocks(i),
+      // The logo takes the upper part of the face; the title partner's is the largest share of the largest stone.
+      opts: { minBody: 0.05, maxBody: 0.16, headingScale: slot.tier === 1 ? 1.9 : 1.6, logo: slot.tier === 3 ? 0.46 : 0.5 },
+      // The title partner's and the pair's logos are gilded; the base course's are carved like the letters.
+      logo: { src: slot.sponsor?.logo ?? site.partners.placeholderLogo, gold: slot.tier < 3 },
     };
   }),
 ];
+/** The monument's tiers, for code that reads them through the surfaces. */
+export const PARTNER_TIER_FACES = MONUMENT_TIERS;

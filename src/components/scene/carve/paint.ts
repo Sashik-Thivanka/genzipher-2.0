@@ -3,6 +3,7 @@ import { fonts } from "../textures";
 import { GOLD_LEAF, INK, PIGMENT, STONE } from "./ink";
 import type { CarvedLayout, CarveFont, CarveStyle, Face, Measure, PlacedRun } from "./layout";
 import { X_HEIGHT } from "./legibility";
+import { containBox } from "./logo";
 
 /**
  * Paints a laid-out carving: an incised height map (a V-cut: deepest along
@@ -28,6 +29,27 @@ const LEAF = { w: 0.6, h: 0.12, edge: 0.035 };
 export const INCISED_BORDER = { inset: 0.06, width: 0.03 } as const;
 /** How dark the border's groove reads in the colour map: a shadowed cut, lighter than the letters' ink. */
 const GROOVE_ALPHA = 0.4;
+/** A gilded logo's dark edge, as a share of the logo's height: the cut it is inlaid in, which lets it read on the stone. */
+const GILT_EDGE = 0.022;
+
+/**
+ * A logo for the carving. `gold`: inlaid gold leaf in a dark-edged cut (the title partner and the pair below
+ * it); otherwise cut and inked like the letters. Either way only its shape counts: it is drawn as a silhouette.
+ */
+export type CarveLogo = { image: CanvasImageSource & { naturalWidth?: number; naturalHeight?: number }; gold: boolean };
+
+/** The logo's silhouette in `color`, `w` × `h` px. */
+function silhouette(logo: CarveLogo, w: number, h: number, color: string) {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  const ctx = c.getContext("2d")!;
+  ctx.drawImage(logo.image, 0, 0, c.width, c.height);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 
 export function fontCss(font: CarveFont, px: number) {
   const f = fonts();
@@ -100,6 +122,7 @@ export function* paintCarving(
   texelsPerM: number,
   base: CanvasImageSource | null,
   relief = true,
+  logo: CarveLogo | null = null,
 ): Generator<void, Carving, void> {
   const k = Math.min(texelsPerM, MAX_CANVAS / face.w, MAX_CANVAS / face.h);
   const W = Math.max(1, Math.round(face.w * k));
@@ -115,11 +138,19 @@ export function* paintCarving(
     ctx.strokeRect(at, at, W - 2 * at, H - 2 * at);
   };
 
-  // The letters and the border, as a mask: both are cut, so both get the V in the height map.
+  // The logo's place in pixels, keeping its proportions inside the room the layout left for it.
+  const nw = logo?.image.naturalWidth || 1;
+  const nh = logo?.image.naturalHeight || 1;
+  const at = logo && layout.logo ? containBox(layout.logo, nw / nh) : null;
+  const logoPx = at && { x: at.x * k, y: at.y * k, w: at.w * k, h: at.h * k };
+
+  // The letters and the border, as a mask: both are cut, so both get the V in the height map. A carved
+  // logo is cut too; a gilded one is inlaid flush.
   const mask = canvas(W, H);
   write(mask.ctx, () => "#000");
   mask.ctx.strokeStyle = "#000";
   border(mask.ctx);
+  if (logo && logoPx && !logo.gold) mask.ctx.drawImage(silhouette(logo, logoPx.w, logoPx.h, "#000"), logoPx.x, logoPx.y);
   yield;
 
   // Height: the mask blurred gives a V across each stroke; outside the letters the stone stays flat.
@@ -167,6 +198,19 @@ export function* paintCarving(
     write(cc, (s) => (s === style ? p.color : null));
   }
   cc.globalAlpha = 1;
+  // The logo: ink in its cut, or gold leaf inside a dark edge (the cut it is laid in).
+  if (logo && logoPx) {
+    if (logo.gold) {
+      const edge = silhouette(logo, logoPx.w, logoPx.h, PIGMENT.next.color);
+      const e = Math.max(1, GILT_EDGE * logoPx.h);
+      for (let a = 0; a < 8; a++) cc.drawImage(edge, logoPx.x + Math.cos((a * Math.PI) / 4) * e, logoPx.y + Math.sin((a * Math.PI) / 4) * e);
+      cc.drawImage(silhouette(logo, logoPx.w, logoPx.h, GOLD_LEAF), logoPx.x, logoPx.y);
+    } else {
+      cc.globalAlpha = PIGMENT.body.alpha;
+      cc.drawImage(silhouette(logo, logoPx.w, logoPx.h, PIGMENT.body.color), logoPx.x, logoPx.y);
+      cc.globalAlpha = 1;
+    }
+  }
   // Gold leaf inlaid before a marked run: never a letter, so not carved and never sand.
   for (const r of layout.runs) {
     if (!r.lead) continue;

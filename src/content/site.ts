@@ -39,12 +39,15 @@ export type Prize = {
   metal: "gold" | "electrum" | "copper";
 };
 
-export type PartnerCategory = {
-  name: string;
-  /** "Revealing …" line, or null to read "To be revealed". */
-  reveal: string | null;
-  partners: readonly { name: string; url?: string }[];
-};
+/** A sponsor once revealed. `logo`: an SVG in public/partners/, one colour on transparent (it is carved or gilded). */
+export type Sponsor = { name: string; logo: string; url?: string };
+
+/**
+ * One block of the partners' monument. `tier` 1 is the title partner (the gilded top block), 2 the pair
+ * below it, 3 the base course of categorical partners. `sponsor` is null until revealed; `reveal` is the
+ * "Revealing …" line shown until then, or null to read "To be revealed".
+ */
+export type PartnerSlot = { tier: 1 | 2 | 3; label: string; reveal: string | null; sponsor: Sponsor | null };
 
 export type Contact = { name: string; role: string; email?: string; phone?: string };
 
@@ -250,14 +253,23 @@ export const site = {
 
   partners: {
     heading: "OUR PARTNERS",
-    categories: [
-      { name: "Title Partner", reveal: null, partners: [] },
-      { name: "Knowledge Partner", reveal: "Revealing Dec 18, 2026", partners: [] },
-      { name: "Venue Sponsor", reveal: "Revealing Dec 23, 2026", partners: [] },
-      { name: "Media Partners", reveal: null, partners: [] },
-    ] as readonly PartnerCategory[],
-    /** Shown for a category with no reveal date and no partners yet. */
+    /**
+     * The monument, top down: one title partner, two in the tier below, then the categorical partners.
+     * Tier names and the base course's categories are placeholders until the sponsorship tiers are final.
+     */
+    slots: [
+      { tier: 1, label: "Title Partner", reveal: null, sponsor: null },
+      { tier: 2, label: "Gold Partner", reveal: null, sponsor: null },
+      { tier: 2, label: "Gold Partner", reveal: null, sponsor: null },
+      { tier: 3, label: "Knowledge Partner", reveal: "Revealing Dec 18, 2026", sponsor: null },
+      { tier: 3, label: "Venue Sponsor", reveal: "Revealing Dec 23, 2026", sponsor: null },
+      { tier: 3, label: "Media Partner", reveal: null, sponsor: null },
+      { tier: 3, label: "Community Partner", reveal: null, sponsor: null },
+    ] satisfies readonly PartnerSlot[] as readonly PartnerSlot[],
+    /** Shown for a slot with no reveal date and no sponsor yet. */
     pending: "To be revealed",
+    /** The mark a slot carries until its sponsor's logo is in (public/partners/). */
+    placeholderLogo: "/partners/placeholder.svg",
     preReveal:
       "Interested in partnering with GenZipher 2.0 to support Sri Lanka’s next generation of tech builders? Get in touch with our organizing committee.",
     contactLabel: "Get in touch",

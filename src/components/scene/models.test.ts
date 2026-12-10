@@ -1,7 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { brokenTabletGeometry } from "./broken";
 import { INCISED_BORDER } from "./carve/paint";
 import { SURFACES } from "./carve/surfaces";
 import { rubbleGeometry } from "./Desert";
@@ -87,12 +86,6 @@ test("rubble blocks are rounded and weathered, each seed its own, within 400 tri
 
 const warn = spyOn(console, "warn");
 afterEach(() => warn.mockClear());
-
-test("the broken tablets build without the renderer's 'already non-indexed' warning", () => {
-  const face = { w: 2.3, h: 2.0, pad: 0.12 };
-  for (let seed = 1; seed <= 4; seed++) brokenTabletGeometry(face, seed);
-  expect(warn.mock.calls.filter((c) => String(c[0]).includes("non-indexed"))).toEqual([]);
-});
 
 test("the incised border round every inscription lies between the face's edge and its text", () => {
   const { inset, width } = INCISED_BORDER;

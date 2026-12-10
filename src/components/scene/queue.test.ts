@@ -4,7 +4,7 @@ import { createBehindQueue, orderBehind } from "./queue";
 
 const ITEMS = [
   { key: "pillars", at: SHOT.chamber },
-  { key: "broken", at: SHOT.eastDoor },
+  { key: "monument", at: SHOT.eastDoor },
   { key: "doors", at: SHOT.journey },
   { key: "anubis", at: SHOT.hallEntry },
   { key: "about", at: SHOT.about },
@@ -14,12 +14,12 @@ const ITEMS = [
 const keys = (items: readonly { key: string }[]) => items.map((i) => i.key);
 
 test("orders by the first stop that needs it", () => {
-  expect(keys(orderBehind(ITEMS, 0))).toEqual(["about", "doors", "beams", "anubis", "rounds", "pillars", "broken"]);
+  expect(keys(orderBehind(ITEMS, 0))).toEqual(["about", "doors", "beams", "anubis", "rounds", "pillars", "monument"]);
 });
 
 test("a jump ahead pulls that stop's parts to the front", () => {
   // At the prize chamber: the pillars first, then what's near, nearest first; what lies ahead after.
-  expect(keys(orderBehind(ITEMS, SHOT.chamber))).toEqual(["pillars", "anubis", "rounds", "doors", "beams", "about", "broken"]);
+  expect(keys(orderBehind(ITEMS, SHOT.chamber))).toEqual(["pillars", "anubis", "rounds", "doors", "beams", "about", "monument"]);
 });
 
 test("stable for equal at", () => {
@@ -47,13 +47,13 @@ test("the queue runs one job at a time, re-sorting on progress before each", asy
   q.add(job("doors", SHOT.journey));
   q.add(job("about", SHOT.about, () => (progress = SHOT.chamber)));
   q.add(job("pillars", SHOT.chamber));
-  q.add(job("broken", SHOT.eastDoor));
+  q.add(job("monument", SHOT.eastDoor));
   // Nothing runs before the queue starts.
   await Promise.resolve();
   expect(ran).toEqual([]);
   await q.start();
   // About first (nearest the hero); the visitor then jumps to the chamber while it builds.
-  expect(ran).toEqual(["about", "pillars", "doors", "broken"]);
+  expect(ran).toEqual(["about", "pillars", "doors", "monument"]);
 });
 
 test("a cancelled queue runs nothing more", async () => {

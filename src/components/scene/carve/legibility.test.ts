@@ -26,7 +26,7 @@ test("projectedPx", () => {
   expect(projectedPx(0.1, 10, 60, 1000)).toBeCloseTo((0.1 / (2 * 10 * Math.tan(Math.PI / 6))) * 1000, 6);
 });
 
-test("thirteen carved surfaces, each with its reading pose", () => {
+test("sixteen carved surfaces, each with its reading pose", () => {
   expect(SURFACES.map((s) => s.id)).toEqual([
     "about",
     "chapter",
@@ -36,18 +36,18 @@ test("thirteen carved surfaces, each with its reading pose", () => {
     "pillar-1",
     "pillar-2",
     "pillar-3",
-    ...[0, 1, 2, 3].map((i) => `partner-${i}`),
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => `partner-${i}`),
   ]);
 });
 
 /**
  * A landscape phone is too short for long copy on any stela: 326 px under the
- * header hold about 13 lines of 15 px text. There the page shows those
- * blocks' HTML copy instead (see CarvedFace). The four partner tablets are
- * framed together beside the chapter's copy, too far off to read in 390 px,
- * so they fall back there too; the doors and pillars must still read on stone.
+ * header hold about 13 lines of 15 px text. Those faces may carve smaller
+ * than the rule there; their text stays on the stone all the same (the page
+ * never lifts it off by size; see CarvedFace). The doors and pillars must
+ * still read on stone, and so must every block of the partners' monument.
  */
-const SHORT_FALLBACK = new Set(["about", "chapter", "round-0", "round-1", "partner-0", "partner-1", "partner-2", "partner-3"]);
+const SHORT_FALLBACK = new Set(["about", "chapter", "round-0", "round-1"]);
 
 test("every carved surface is legible at its reading shot on every test viewport", () => {
   const failures: string[] = [];
@@ -68,7 +68,7 @@ test("every carved surface is legible at its reading shot on every test viewport
         failures.push(
           `${tag}: x-height ${px.toFixed(1)} px (body ${layout.bodySize.toFixed(3)} m, ${distance.toFixed(1)} m away, facing ${facing.toFixed(2)})`,
         );
-      // Hand-composed shots (the partner tablets) keep the whole face below the header.
+      // Hand-composed shots (any without a frame) keep the whole face below the header.
       if (!s.frame && projectedPx(face.h, distance, pose.fov, h) * facing > h - HEADER_PX)
         failures.push(`${tag}: face taller than the frame`);
     }

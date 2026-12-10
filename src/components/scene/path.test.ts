@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { SURFACES } from "./carve/surfaces";
 import { fitReadingShot } from "./fit";
 import * as THREE from "three";
-import { DOOR_SHOTS, HERO_LOGO_CENTRE, LOGO_ASPECT, MAST_X, PARTNER_FACE, PYLON, SHOT, SHOTS } from "./layout";
+import { DOOR_SHOTS, HERO_LOGO_CENTRE, LOGO_ASPECT, MAST_X, MONUMENT, MONUMENT_TIERS, PARTNER_TIERS, partnerBlock, PYLON, PYRAMIDION, SHOT, SHOTS } from "./layout";
 import { ESTIMATE } from "./carve/legibility";
 import { pathFor, pathPose, setFitMeasure } from "./path";
 
@@ -118,41 +118,63 @@ test("on every screen the hero's temple stands centred below the logo, masts and
   }
 });
 
-test("on a phone the partner tablets fill the band between the chapter's heading and its copy", () => {
-  // The band is the carved list's room on a phone (Partners.tsx: 42svh, centred with its heading and copy).
-  // The tablets fill it as far as the legibility floor needs (7 px x-height at 360x740), edge to edge on 390.
+/** The monument's outline in the world: each block's front corners and the capstone's tip. */
+function monumentPoints() {
+  const pts: THREE.Vector3[] = [];
+  PARTNER_TIERS.forEach((_, i) => {
+    const b = partnerBlock(i);
+    for (const sx of [-1, 1]) for (const y of [b.tier.bottom, b.tier.bottom + b.tier.height]) pts.push(new THREE.Vector3(b.x + (sx * b.tier.blockW) / 2, y, b.tier.front));
+  });
+  const top = MONUMENT_TIERS[1];
+  pts.push(new THREE.Vector3(MONUMENT.x, top.bottom + top.height + PYRAMIDION.plinth + PYRAMIDION.height, (top.front + MONUMENT.back) / 2));
+  return pts;
+}
+
+/** Where the whole monument falls in the view at the partners' shot, in 0..1 of the width and height. */
+function monumentOnScreen(vp: { w: number; h: number }) {
+  const pose = pathPose(SHOT.partners, vp);
+  const cam = new THREE.PerspectiveCamera(pose.fov, vp.w / vp.h, 0.1, 1000);
+  cam.position.set(...pose.p);
+  cam.lookAt(...pose.t);
+  cam.updateMatrixWorld();
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const p of monumentPoints()) {
+    const v = p.project(cam);
+    xs.push((v.x + 1) / 2);
+    ys.push((1 - v.y) / 2);
+  }
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+test("on a phone the whole monument stands in the band between the chapter's heading and its copy", () => {
+  // The band is the carved list's room on a phone (Partners.tsx), capstone to foot, edge to edge.
   for (const vp of [
     { w: 360, h: 740 },
     { w: 390, h: 844 },
     { w: 430, h: 932 },
   ]) {
-    const pose = pathPose(SHOT.partners, vp);
-    const cam = new THREE.PerspectiveCamera(pose.fov, vp.w / vp.h, 0.1, 1000);
-    cam.position.set(...pose.p);
-    cam.lookAt(...pose.t);
-    cam.updateMatrixWorld();
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (const s of SURFACES.filter((x) => x.id.startsWith("partner-"))) {
-      const e = new THREE.Euler(...s.rotation, "YXZ");
-      const f = PARTNER_FACE.tall;
-      for (const [r, u] of [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ]) {
-        const v = new THREE.Vector3(...s.center)
-          .addScaledVector(new THREE.Vector3(1, 0, 0).applyEuler(e), (r * f.w) / 2)
-          .addScaledVector(new THREE.Vector3(0, 1, 0).applyEuler(e), (u * f.h) / 2)
-          .project(cam);
-        xs.push((v.x + 1) / 2);
-        ys.push((1 - v.y) / 2);
-      }
-    }
-    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0.31);
-    expect(Math.max(...ys)).toBeLessThanOrEqual(0.7);
-    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0.012);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(0.988);
+    const m = monumentOnScreen(vp);
+    expect(m.x0).toBeGreaterThan(0.01);
+    expect(m.x1).toBeLessThan(0.99);
+    // Wide enough to see each tier; the blocks are read at their own stops.
+    expect(m.x1 - m.x0).toBeGreaterThan(0.8);
+    expect(m.y0).toBeGreaterThan(0.28);
+    expect(m.y1).toBeLessThan(0.75);
+  }
+});
+
+test("on a wide screen the whole monument stands right of the copy, under the header", () => {
+  for (const vp of [
+    { w: 1280, h: 720 },
+    { w: 1440, h: 900 },
+    { w: 1920, h: 1080 },
+    { w: 844, h: 390 },
+  ]) {
+    const m = monumentOnScreen(vp);
+    expect(m.x0).toBeGreaterThan(0.45);
+    expect(m.x1).toBeLessThan(0.97);
+    expect(m.y0).toBeGreaterThan(0.15);
+    expect(m.y1).toBeLessThan(0.92);
   }
 });
