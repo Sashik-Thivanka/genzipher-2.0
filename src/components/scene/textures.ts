@@ -911,3 +911,105 @@ export function wingedSunTexture() {
   ctx.stroke();
   return finish(c);
 }
+
+/**
+ * The front of a corridor door's slab (`width` × `height` metres, painted at `pxPerM`): weathered sandstone
+ * with a double incised border, a painted winged sun above the carved panel (whose top is `panelTop` metres
+ * up, the tallest any layout sets it), a frieze of incised reeds below it (under `panelFoot`), streaks where
+ * water ran down it, and grime gathered at its foot. The straps cover the bands at `straps` (centre heights,
+ * `strapH` tall), so nothing is drawn under them.
+ */
+export function doorTexture(opts: { width: number; height: number; pxPerM: number; panelTop: number; panelFoot: number; straps: readonly number[]; strapH: number }) {
+  const { width, height, pxPerM: k } = opts;
+  const W = Math.round(width * k);
+  const H = Math.round(height * k);
+  const { c, ctx } = canvas(W, H);
+  const y = (m: number) => H - m * k;
+  paintField(ctx, W, H, 71, hex("#8d7354"), hex("#e3cda7"), { cells: 5, stain: 0.3, grain: 18 });
+
+  // Streaks where water ran down from the lintel, darker near the top where they start.
+  const rand = rng(72);
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * W;
+    const len = H * (0.15 + rand() * 0.55);
+    const g = ctx.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, `rgba(60,40,22,${0.05 + rand() * 0.08})`);
+    g.addColorStop(1, "rgba(60,40,22,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, 1 + rand() * 3, len);
+  }
+
+  // Incised lines: a dark cut with a lit lower lip, so they read as sunk into the stone.
+  const incise = (draw: (ctx: CanvasRenderingContext2D) => void, w: number) => {
+    ctx.save();
+    ctx.lineWidth = w;
+    ctx.strokeStyle = "rgba(255,240,210,0.35)";
+    ctx.translate(0, w * 0.6);
+    draw(ctx);
+    ctx.restore();
+    ctx.save();
+    ctx.lineWidth = w;
+    ctx.strokeStyle = "rgba(38,24,12,0.75)";
+    draw(ctx);
+    ctx.restore();
+  };
+  for (const inset of [0.1, 0.17]) {
+    const p = inset * k;
+    incise((g) => g.strokeRect(p, p, W - 2 * p, H - 2 * p), Math.max(1.5, k * 0.018));
+  }
+
+  // The winged sun, between the panel and the upper strap: painted, then worn, in a shallow sunken outline.
+  const sun = wingedSunTexture();
+  const img = sun.image as HTMLCanvasElement;
+  const top = opts.straps[1] - opts.strapH / 2;
+  const room = top - opts.panelTop;
+  const sw = Math.min(W * 0.72, (room * 0.7 * k * img.width) / img.height);
+  const sh = (sw * img.height) / img.width;
+  const sx = (W - sw) / 2;
+  const sy = y(opts.panelTop + room / 2) - sh / 2;
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.filter = "brightness(0.15)";
+  ctx.drawImage(img, sx + 2, sy + 2, sw, sh);
+  ctx.filter = "none";
+  ctx.globalAlpha = 0.85;
+  ctx.drawImage(img, sx, sy, sw, sh);
+  ctx.restore();
+  sun.dispose();
+
+  // A frieze of reeds bound at the top, incised between the lower strap and the panel.
+  const fTop = opts.panelFoot - 0.2;
+  const fFoot = opts.straps[0] + opts.strapH / 2 + 0.2;
+  if (fTop - fFoot > 0.25) {
+    const n = Math.round((W - 0.5 * k) / (0.16 * k));
+    const x0 = 0.25 * k;
+    const step = (W - 2 * x0) / n;
+    incise((g) => {
+      g.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + i * step;
+        g.moveTo(x, y(fFoot));
+        g.lineTo(x, y(fTop) + step * 0.6);
+      }
+      g.moveTo(x0, y(fTop));
+      g.lineTo(W - x0, y(fTop));
+      g.moveTo(x0, y(fFoot));
+      g.lineTo(W - x0, y(fFoot));
+      g.stroke();
+      for (let i = 0; i < n; i++) {
+        g.beginPath();
+        g.ellipse(x0 + (i + 0.5) * step, y(fTop) + step * 0.35, step * 0.28, step * 0.22, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }, Math.max(1.2, k * 0.012));
+  }
+
+  // Wear: the paint and the cuts fade where the stone has weathered; grime gathers at the foot.
+  weather(ctx, W, H, 73, 0.3);
+  const grime = ctx.createLinearGradient(0, H, 0, H - 1.2 * k);
+  grime.addColorStop(0, "rgba(40,25,12,0.45)");
+  grime.addColorStop(1, "rgba(40,25,12,0)");
+  ctx.fillStyle = grime;
+  ctx.fillRect(0, H - 1.2 * k, W, 1.2 * k);
+  return finish(c);
+}

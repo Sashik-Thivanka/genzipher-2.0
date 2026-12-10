@@ -5,10 +5,20 @@ const css = readFileSync("src/app/globals.css", "utf8");
 
 test("carved copy turns transparent only once its carving is on the stone and legible", () => {
   expect(css).toMatch(/html\[data-scene="ready"\]:not\(\[data-carving="off"\]\) \[data-carved\]\[data-legible="true"\]\s*\{[^}]*opacity:\s*0/);
-  // No rule hides copy whose carving hasn't landed (no data-legible yet).
+  // No rule hides copy whose carving hasn't landed (no data-legible yet), but for a face freed on purpose.
   for (const [, selector] of css.matchAll(/([^{}]*)\{[^}]*opacity:\s*0[;\s]/g)) {
-    if (selector.includes("[data-carved]")) expect(selector).toContain('[data-legible="true"]');
+    if (selector.includes("[data-carved]") && !selector.includes("[data-freed]")) expect(selector).toContain('[data-legible="true"]');
   }
+});
+
+test("a sunk door's copy is hidden, not left behind, until its carving lands again", () => {
+  expect(css).toMatch(
+    /prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*html\[data-scene="ready"\]:not\(\[data-carving="off"\]\) \[data-carved\]\[data-freed\]:not\(\[data-legible\]\)\s*\{[^}]*opacity:\s*0/,
+  );
+  const face = readFileSync("src/components/scene/carve/CarvedFace.tsx", "utf8");
+  // Set only where a painted carving is freed on purpose; a carving landing again clears it.
+  expect(face).toMatch(/setCarved\(null\);\s*markFreed\(surface\.id, true\)/);
+  expect(face).toMatch(/el\.dataset\.legible = String\(legible\);[\s\S]{0,120}delete el\.dataset\.freed/);
 });
 
 test("carved copy that shows is plain text with a dark halo, never a card", () => {

@@ -235,7 +235,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     still ? null : <Dust key="dust" count={quality.particles} dpr={dpr} />,
   ];
   const parts: Record<BehindKey, ReactNode> = {
-    doors: <Doors materials={materials} carve={carve} grains={quality.crumbleGrains} still={still} />,
+    doors: <Doors materials={materials} carve={carve} still={still} />,
     beams: <Beams />,
     anubis: anubis ? <Anubis materials={materials} geo={anubis} /> : null,
     rounds: <RoundStelae materials={materials} carve={carve} />,
@@ -243,7 +243,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
       <Pillars
         materials={materials}
         carve={carve}
-        grains={Math.round(quality.crumbleGrains / 25)}
+        grains={quality.pourGrains}
         still={still}
       />
     ),

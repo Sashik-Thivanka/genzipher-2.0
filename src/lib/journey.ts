@@ -153,6 +153,21 @@ function fitHolds(waypoints: readonly Stop[]): Stop[] {
   return out;
 }
 
+/**
+ * Where the curve holds at progress `p`: the scroll offsets its hold starts and ends at (the first and
+ * last knot at `p`), or null if it only passes through `p` or never reaches it.
+ */
+export function holdSpan(knots: readonly Knot[], p: number): [number, number] | null {
+  let first = -1;
+  let last = -1;
+  knots.forEach((k, i) => {
+    if (k.p !== p) return;
+    if (first < 0) first = i;
+    last = i;
+  });
+  return first >= 0 && last > first ? [knots[first].y, knots[last].y] : null;
+}
+
 /** Progress at a scroll offset: linear between knots, clamped at the ends. */
 export function progressAlong(y: number, knots: Knot[]): number {
   if (!knots.length) return 0;
@@ -220,6 +235,11 @@ export const journey = {
   starts: [0] as number[],
   /** Scroll offset at the middle of each corridor door's hold. */
   doors: [] as number[],
+  /** Where each corridor door's hold starts and ends, in scroll (as fitted into the curve), or null. */
+  doorHolds: [] as ([number, number] | null)[],
+  /** The scroll offset last mapped (updateJourney), and the viewport's height. */
+  scroll: 0,
+  viewport: 1,
 };
 
 const listeners = new Set<Listener>();
@@ -285,6 +305,8 @@ export function measureJourney() {
   }
   journey.starts = chapterStarts(journey.anchors, lastStops);
   journey.doors = doors.map((d) => d.y);
+  journey.doorHolds = doors.map((d) => holdSpan(journey.knots, d.p));
+  journey.viewport = viewport;
   updateJourney(scrollY);
 }
 
@@ -319,6 +341,7 @@ export function setGateShots(progress: number[]) {
 
 /** Map the current scroll offset to camera progress; notifies when the active chapter changes. */
 export function updateJourney(scrollY: number) {
+  journey.scroll = scrollY;
   journey.target = progressAlong(scrollY, journey.knots);
   // The rail and header follow chapters, not the camera's finer waypoints.
   const active = activeAt(scrollY, journey.starts);

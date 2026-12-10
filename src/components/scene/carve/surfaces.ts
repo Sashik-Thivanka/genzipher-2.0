@@ -65,8 +65,8 @@ const stelaFrame = (f: Face): StoneFrame => {
   return { w: 2 * half, h: top - bottom, cy: (top + bottom) / 2 };
 };
 /**
- * A door: the carved face and a margin of slab. It starts to crumble as the camera steps within its
- * standoff (see crumbleAt), so it is read from no nearer than that.
+ * A door: the carved face and a margin of slab. It starts to sink as the camera steps within its
+ * standoff (see openAt), so it is read from no nearer than that.
  */
 const doorFrame = (f: Face): StoneFrame => ({ w: f.w + 0.4, h: f.h + 0.4, cy: 0, nearest: DOOR.standoff });
 /** A pillar: its face up to the top of its trophy, which must stay in frame. */

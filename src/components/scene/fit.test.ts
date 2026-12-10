@@ -7,7 +7,7 @@ import { layoutCarving } from "./carve/layout";
 import { ESTIMATE, TARGET_X_HEIGHT_PX, xHeightPx } from "./carve/legibility";
 import { DOOR_SHOTS, DOOR_Z, layoutClass } from "./layout";
 import { pathPose } from "./path";
-import { crumbleAt } from "./sand/crumble";
+import { openAt } from "./door";
 
 const surface = (id: string) => SURFACES.find((s) => s.id === id)!;
 
@@ -100,7 +100,7 @@ test("a door's slab is whole while it is read, on any screen", () => {
   ];
   for (const [w, h] of sizes)
     DOOR_SHOTS.forEach((shot, i) => {
-      expect(crumbleAt(DOOR_Z[i], pathPose(shot, { w, h }).p[2])).toBe(0);
+      expect(openAt(DOOR_Z[i], pathPose(shot, { w, h }).p[2])).toBe(0);
     });
 });
 

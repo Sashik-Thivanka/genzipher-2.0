@@ -29,8 +29,8 @@ export type Quality = {
   textureSize: number;
   /** Photographed textures' size (see scene/images.ts). */
   imageSize: 2048 | 1024;
-  /** Sand grains per door when its slab crumbles (one draw call each). */
-  crumbleGrains: number;
+  /** Sand grains pouring off each prize pillar as it rises. */
+  pourGrains: number;
   /** Cell size of the sculpted statues, relative to the high tier (larger is coarser). */
   sculpt: number;
 };
@@ -48,7 +48,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     duneSegments: 160,
     textureSize: 1024,
     imageSize: 2048,
-    crumbleGrains: 40_000,
+    pourGrains: 1600,
     sculpt: 1,
   },
   low: {
@@ -64,7 +64,7 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
     duneSegments: 72,
     textureSize: 512,
     imageSize: 1024,
-    crumbleGrains: 10_000,
+    pourGrains: 400,
     sculpt: 2,
   },
 };

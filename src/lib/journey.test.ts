@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { activeAt, buildKnots, chapterStarts, computeAnchors, doorCounter, heightWatch, progressAlong, progressFor, READ_GAP, scrollForProgress } from "./journey";
+import { activeAt, buildKnots, chapterStarts, computeAnchors, doorCounter, heightWatch, holdSpan, progressAlong, progressFor, READ_GAP, scrollForProgress } from "./journey";
 
 const VIEWPORT = 800;
 
@@ -257,4 +257,21 @@ test("the door counter names the door whose hold is nearest, while the corridor 
   expect(doorCounter(599, doors, 800)).toBeNull();
   expect(doorCounter(5401, doors, 800)).toBeNull();
   expect(doorCounter(3000, [], 800)).toBeNull();
+});
+
+test("holdSpan finds where the curve holds at a stop, or null where it only passes through", () => {
+  const knots = buildKnots(
+    [
+      { y: 0, hold: 0, p: 0 },
+      { y: 2000, hold: 0, p: 9 },
+    ],
+    [
+      { y: 600, hold: 300, p: 3, group: "doors" },
+      { y: 1200, hold: 300, p: 4, group: "doors" },
+    ],
+  );
+  expect(holdSpan(knots, 3)).toEqual([450, 750]);
+  expect(holdSpan(knots, 4)).toEqual([1050, 1350]);
+  expect(holdSpan(knots, 0)).toBeNull();
+  expect(holdSpan(knots, 3.5)).toBeNull();
 });

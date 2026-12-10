@@ -151,7 +151,7 @@ const FONTS: Record<string, Measure> = {
 
 /**
  * The camera can come no nearer: the inscription fills the usable frame, or the stone keeps it back
- * (a door's crumble standoff). There a carving too small to read falls back to the page's copy.
+ * (a door's standoff). There a carving may read small; it stays on the stone.
  */
 function nearestPossible(s: (typeof SURFACES)[number], w: number, h: number, depth: number) {
   const face = s.faces[layoutClass(w / h)];

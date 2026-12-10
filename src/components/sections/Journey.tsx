@@ -7,9 +7,10 @@ import { GateProgress } from "./GateProgress";
 
 /**
  * Chapter 4: the corridor of six doors, one per milestone. Each door's slab
- * is carved with its milestone and crumbles to sand as the camera walks
- * through. This list is the slabs' copy: each item is also the camera's
- * waypoint before its door (data-gate) and holds it there while read. Each
+ * is carved with its milestone. This list is the slabs' copy: each item is
+ * also the camera's waypoint before its door (data-gate), which holds it
+ * there for over half a screen of scroll: the first half to read the door whole,
+ * the second to watch it sink into the floor before walking through. Each
  * item takes the same height, whatever its copy's length, so the doors come
  * at an even pace.
  */
@@ -30,7 +31,7 @@ export function Journey() {
           {/* No track of its own down the side: the chapter rail is the page's one progress mark. */}
           <ol data-gates className="relative mt-[60vh]">
             {c.milestones.map((m, i) => (
-              <li key={m.title} data-gate data-hold="0.35" className="group relative min-h-[85vh] last:min-h-0 last:pb-[6vh]">
+              <li key={m.title} data-gate data-hold="0.56" className="group relative min-h-[95vh] last:min-h-0 last:pb-[6vh]">
                 <CarvedCopy id={`door-${i}`}>
                   <p className="label text-secondary group-[.is-next]:text-intent">
                     <time dateTime={m.at}>{m.when}</time>

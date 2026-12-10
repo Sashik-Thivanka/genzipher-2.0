@@ -629,6 +629,10 @@
   html[data-scene="ready"]:not([data-carving="off"]) [data-carved][data-legible="true"] {
     opacity: 0;
   }
+  /* A face freed on purpose (a door sunk into the floor) took its copy with it: nothing in its place, also on the way back. */
+  html[data-scene="ready"]:not([data-carving="off"]) [data-carved][data-freed]:not([data-legible]) {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-carved] {

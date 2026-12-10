@@ -5,8 +5,8 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type * as THREE from "three";
 import { DataTexture, NoColorSpace, SRGBColorSpace } from "three";
 import { useReducedMotion } from "@/lib/gsap";
-import { reportReading } from "@/lib/stage";
 import { BehindContext } from "../Behind";
+import { reportReading } from "@/lib/stage";
 import { carriesCopy, type FaceState, READ_LIGHT, READ_STRENGTH, readingLevel, veilReading } from "../reading";
 import { rig } from "../rig";
 import { staged } from "../staged";
@@ -30,20 +30,17 @@ type Props = {
   carve: CarveTier;
   /** While false the carving is freed and the panel shows bare stone; true again paints it afresh. */
   paint?: boolean;
-  grainCount?: number;
   bumpScale?: number;
   /** Scales the reading light by the camera's z each frame (0 → 1): a door is lit for reading once its lamps are. */
   ignition?: (cameraZ: number) => number;
-  /** Called with each new carving (null when it is taken down), e.g. to seed its sand. */
-  onCarving?: (carving: Carving | null, face: Face) => void;
   /**
    * The stone the face is cut into, built for the current face size: its
-   * material group 0 is the carved panel (UVs over [0,1]²), the rest wear
-   * `material`. Without it the carving is a bare plane.
+   * material group 0 is the carved panel (UVs over [0,1]²); group 1 on wear
+   * `material`, or its entries in turn. Without it the carving is a bare plane.
    */
   stone?: {
     build: (face: Face) => THREE.BufferGeometry;
-    material: THREE.Material;
+    material: THREE.Material | readonly THREE.Material[];
   };
 } & Omit<ThreeElements["group"], "ref">;
 
@@ -84,7 +81,23 @@ function wearBare(material: THREE.MeshLambertMaterial, relief: boolean) {
 function markLegible(id: string, legible: boolean | null) {
   for (const el of document.querySelectorAll<HTMLElement>(`[data-carved="${id}"]`)) {
     if (legible === null) delete el.dataset.legible;
-    else el.dataset.legible = String(legible);
+    else {
+      el.dataset.legible = String(legible);
+      // A carving has landed again: the copy follows it once more.
+      delete el.dataset.freed;
+    }
+  }
+}
+
+/**
+ * Mark the DOM copy of a face whose carving was freed on purpose (a door that has sunk): the
+ * stone that carried it is gone, so the copy stays hidden rather than standing in as a card, also
+ * while walking back until the carving is painted again (see globals.css).
+ */
+function markFreed(id: string, freed: boolean) {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-carved="${id}"]`)) {
+    if (freed) el.dataset.freed = "";
+    else delete el.dataset.freed;
   }
 }
 
@@ -100,10 +113,8 @@ export function CarvedFace({
   base,
   carve,
   paint: wanted = true,
-  grainCount = 0,
   bumpScale = 4,
   ignition,
-  onCarving,
   stone,
   ...group
 }: Props) {
@@ -125,21 +136,20 @@ export function CarvedFace({
   useEffect(() => () => geometry?.dispose(), [geometry]);
   const current = useRef<Carving | null>(null);
   const viewport = useRef({ w: size.width, h: size.height });
-  const onCarvingRef = useRef(onCarving);
   useEffect(() => {
     viewport.current = { w: size.width, h: size.height };
-    onCarvingRef.current = onCarving;
   });
 
   // Lay out and paint for this layout class: a job in the world's build queue, nearest stop first.
   useEffect(() => {
-    // Not wanted (a door that has crumbled): free the textures, bare stone first so none is drawn freed.
+    // Not wanted (a door that has sunk into the floor): free the textures, bare stone first so none is drawn freed.
     if (!wanted) {
       if (current.current) {
         wearBare(material, relief);
         dispose(current.current);
         current.current = null;
         setCarved(null);
+        markFreed(surface.id, true);
       }
       return;
     }
@@ -157,14 +167,13 @@ export function CarvedFace({
       const pose = pathPose(surface.read(), { w, h });
       const budget = maxBytes * faceShare(surface, cls);
       const texelsPerM = carveTexels(facePxPerM(surface, pose, h), dpr, face, budget, bytesPerTexel(relief));
-      const carving = await staged(paintCarving(layout, face, texelsPerM, base, grainCount, relief));
+      const carving = await staged(paintCarving(layout, face, texelsPerM, base, relief));
       // Upload before it shows, within the frame budget, so the swap never stalls a frame.
       const maps = carving.height ? [carving.color, carving.height] : [carving.color];
       if (!alive || !(await uploadTextures(gl, maps, () => !alive))) return dispose(carving);
       if (current.current) dispose(current.current);
       current.current = carving;
       setCarved({ carving, face, layout });
-      onCarvingRef.current?.(carving, face);
     };
     const timer = setTimeout(
       () =>
@@ -181,14 +190,14 @@ export function CarvedFace({
       alive = false;
       clearTimeout(timer);
     };
-  }, [cls, surface, base, grainCount, maxBytes, relief, dpr, wanted, material, gl, queue]);
+  }, [cls, surface, base, maxBytes, relief, dpr, wanted, material, gl, queue]);
 
   useEffect(
     () => () => {
       if (current.current) dispose(current.current);
       current.current = null;
-      onCarvingRef.current?.(null, surface.faces.wide);
       markLegible(surface.id, null);
+      markFreed(surface.id, false);
       material.dispose();
     },
     [material, surface],
@@ -230,7 +239,7 @@ export function CarvedFace({
   return (
     <group position={surface.center} rotation={[rx, ry, rz, "YXZ"]} {...group}>
       {geometry && stone ? (
-        <mesh geometry={geometry} material={[material, stone.material]} />
+        <mesh geometry={geometry} material={[material, ...[stone.material].flat()]} />
       ) : (
         fresh && (
           <mesh position-z={0.004} material={material}>

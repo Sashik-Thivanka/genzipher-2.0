@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { rng } from "@/lib/random";
 import { fonts } from "../textures";
 import { GOLD_LEAF, INK, PIGMENT, STONE } from "./ink";
 import type { CarvedLayout, CarveFont, CarveStyle, Face, Measure, PlacedRun } from "./layout";
@@ -8,15 +7,12 @@ import { X_HEIGHT } from "./legibility";
 /**
  * Paints a laid-out carving: an incised height map (a V-cut: deepest along
  * each stroke's middle, rising to the stone at its edges), a colour map
- * (weathered stone with dark ink left in the letters), and grains sampled
- * from the letters for the sand they crumble into.
+ * (weathered stone with dark ink left in the letters).
  */
 export type Carving = {
   color: THREE.CanvasTexture;
   /** Bump map, one channel: white is the stone's face, darker is deeper. Null where relief is off (low tier). */
   height: THREE.CanvasTexture | null;
-  /** xy pairs in face metres from the top-left corner, each on a letter. */
-  grains: Float32Array;
 };
 
 /** Metres of stone per tile of the photographed texture. */
@@ -103,7 +99,6 @@ export function* paintCarving(
   face: Face,
   texelsPerM: number,
   base: CanvasImageSource | null,
-  grainCount: number,
   relief = true,
 ): Generator<void, Carving, void> {
   const k = Math.min(texelsPerM, MAX_CANVAS / face.w, MAX_CANVAS / face.h);
@@ -183,23 +178,5 @@ export function* paintCarving(
   }
   yield;
 
-  // Grains: random points on the letters, read from a quarter-size copy of the mask.
-  const grains = new Float32Array(grainCount * 2);
-  if (grainCount > 0) {
-    const sw = Math.max(1, Math.round(W / 4));
-    const sh = Math.max(1, Math.round(H / 4));
-    const small = canvas(sw, sh);
-    small.ctx.drawImage(mask.c, 0, 0, sw, sh);
-    const alpha = small.ctx.getImageData(0, 0, sw, sh).data;
-    const on: number[] = [];
-    for (let i = 0; i < sw * sh; i++) if (alpha[i * 4 + 3] > 96) on.push(i);
-    const rand = rng(W * 7919 + H);
-    for (let g = 0; g < grainCount; g++) {
-      const i = on.length ? on[Math.floor(rand() * on.length)] : Math.floor(rand() * sw * sh);
-      grains[g * 2] = (((i % sw) + rand()) / sw) * face.w;
-      grains[g * 2 + 1] = ((Math.floor(i / sw) + rand()) / sh) * face.h;
-    }
-  }
-
-  return { color: texture(color.c, true), height: height && texture(height, false), grains };
+  return { color: texture(color.c, true), height: height && texture(height, false) };
 }
