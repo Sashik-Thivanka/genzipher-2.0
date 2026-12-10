@@ -3,10 +3,10 @@
 The landing page for GenZipher 2.0, the inter-university hackathon of the CSSL GenZ Chapter of UCSC. The page is
 one scroll-driven walk through an Egyptian temple. A live 3D camera starts in the night desert and passes two
 stone tablets on the avenue, which carry the About and CSSL GenZ copy. It stops at the pylon for the call to
-register, then walks a corridor of six sealed doors, one per milestone, and each door crumbles to sand as the
-visitor walks on. It reads the two rounds on stelae beside Anubis and reaches the prize chamber, where three
-pillars carry the prizes. It leaves through the east door at dawn onto broken partner tablets half sunk in the
-sand. The page's text moves and is lit with the camera, and much of it is carved into the stone itself.
+register, then walks a corridor of six sealed doors, one per milestone, and each door sinks into the floor
+before the visitor walks through. It reads the two rounds on stelae beside Anubis and reaches the prize chamber, where three
+pillars carry the prizes. It leaves through the east door at dawn to the partners' monument, a stepped stack of
+carved blocks under a gilded capstone. The page's text moves and is lit with the camera, and much of it is carved into the stone itself.
 
 ## Run
 
@@ -28,15 +28,26 @@ carvings read the same file, so the stone and the page never disagree.
 - **Registration.** `registration.state` is `"soon"`, `"open"` or `"closed"`. On 12 Dec 2026 at 10:00 set it to
   `"open"` and set `registration.url` to the form: every action button then reads "Register Now". On 5 Jan 2027
   at 20:00 set it to `"closed"`.
-- **Countdown.** `countdown.label` and `countdown.target` (ISO, with the `+05:30` Sri Lanka offset). When it runs
-  out, change both to the next row of the content file's countdown table.
-- **Delegate Pack.** On 23 Dec 2026 at 18:00 set `hero.delegatePack.live = true` and its `url`.
+- **The hero** shows only the bronze logo (since 2026-12-10, at the user's request): the content file's hero copy,
+  Delegate Pack link and countdown are not on the page.
 - **Milestones.** `journey.milestones` holds the six milestones in order, each with `at` (ISO start, used to
   pick the next milestone), the `when` line shown and carved verbatim, and its copy. Each milestone is one door
   in the corridor; adding or removing one needs a door in `src/components/scene/layout.ts` as well.
-- **Prizes.** `prizes.items`, one per pillar: placement, title and prize line.
-- **Partners.** Add `{ name, url }` to a category's `partners` as each is revealed. A category with a `reveal`
-  line shows it until then; one with neither shows "To be revealed".
+- **Prizes.** `prizes.items`, one per pillar: placement ("Champions", no place in brackets), title and the cash
+  amount alone (no trophies, plaques or certificates). The chapter has no participants' footnote.
+- **Partners.** `partners.slots`, top down, one per block of the monument: one title partner (tier 1), two in
+  tier 2, four categorical partners along the base (tier 3). Tier names and the base's categories are
+  placeholders. When a sponsor is revealed, set its slot's `sponsor` to `{ name, logo, url? }`, where `logo` is
+  an SVG in `public/partners/`, one colour on transparent: only its shape is used, gilded on tiers 1 and 2 and
+  cut and inked on tier 3. Until then a slot carries `partners.placeholderLogo` and its `reveal` line, or "To be
+  revealed". Seven slots are built into the scene (`PARTNER_TIERS` in `scene/layout.ts`); changing the count
+  means changing the monument.
+- **The monument** (`scene/Monument.tsx`, models in `scene/masonry.ts`): dressed sandstone blocks on a low
+  foundation, their arrises worn round and chipped, each carved face framed by a raised bead; the stone is a
+  painted tile (`monumentStoneTextures`: bedding strata, wind-scoured pits, rain streaks, with a matching bump
+  map) mapped in metres, offset and tinted per block, bleached on top and grimy at the ground. The pyramidion
+  is gold leaf laid in squares (`gildTextures`), burnished and tarnished, on a stone plinth. Wind-blown sand
+  lies in the corners of the steps, kept below the carvings.
 - **Bold and gilt.** `**words**` in a paragraph are set bold on the page and carved in gilt in the stone, a
   bright gold fill inside a dark rim so it reads on the pale stone.
 - **FAQ and contacts.** `faq.items` and `contact.people` (name, role, optional email and phone).
@@ -50,11 +61,11 @@ carvings read the same file, so the stone and the page never disagree.
 | 0 | Home (`top`) | Night desert, the temple ahead | — |
 | 1 | About (`about`) | First avenue tablet, left | The About copy |
 | 2 | CSSL GenZ (`chapter`) | Second avenue tablet, right | The chapter copy |
-| 3 | Register (`call`) | Before the pylon | — (countdown and button on the page) |
+| 3 | Register (`call`) | Before the pylon | — (the button on the page) |
 | 4 | Journey (`journey`) | The corridor of doors | Each milestone on its door |
 | 5 | Format (`format`) | Two stelae flanking Anubis | Initial round and final round |
 | 6 | Prizes (`prizes`) | The prize chamber | One prize per pillar (the amounts also on the page, under the heading) |
-| 7 | Partners (`partners`) | Outside the east door at dawn | One category per broken tablet |
+| 7 | Partners (`partners`) | The monument outside the east door at dawn | One sponsor slot per block; a stop at each, title down to the base, then out over the capstone |
 | 8 | FAQ (`faq`) | Dawn | — |
 | 9 | Contact (`contact`) | Dawn | — |
 
@@ -62,8 +73,9 @@ carvings read the same file, so the stone and the page never disagree.
 
 The header's nav follows the walk: Home, About, Register, Journey, Format, Prizes, Partners, FAQ, Contact. A
 chapter becomes the active one halfway from the previous chapter's last stop to its own (`chapterStarts` in
-`src/lib/journey.ts`), so Journey stays lit through all six doors and Prizes through the three pillars. On phones,
-where the timeline steps aside, a counter at the foot of the screen reads "Door N / 6" down the corridor.
+`src/lib/journey.ts`), so Journey stays lit through all six doors and Prizes through the three pillars. The rail
+is the page's one progress mark: the milestone list has no track of its own. On phones, where the doors fill the
+frame, a counter at the foot of the screen reads "Door N / 6" down the corridor.
 
 A chapter's stop is where its anchor (`data-chapter-anchor`, or the whole section) sits centred in the view below
 the header; an anchor taller than that view starts just under the header instead, so the chapter's heading reads
@@ -84,8 +96,8 @@ reduced motion, without WebGL or the 3D world, and when the carving fonts fail (
   doors are shots of their own on the corridor's axis, so the camera can't drift between them.
 - Carvings are cut in near-black umber ink on light stone. Each carving has a reading light (`scene/reading.ts`): a
   warm white that adds the face's own stone and ink colour, full within 0.15 of its stop and gone by 0.9, so the
-  ink keeps its contrast while both brighten. While the stone carries a chapter's copy, the veil yields to the
-  reading light. Each inscription is framed by an incised border 6 cm inside its face. At every reading stop the
+  ink keeps its contrast while both brighten. While the stone carries a veiled chapter's copy (the Partners
+  monument), the veil yields to the reading light. Each inscription is framed by an incised border 6 cm inside its face. At every reading stop the
   ink measures at least 4.5:1 against the stone, and the stone's luminance is at least 0.25 (on 2026-12-08, at
   eight viewports from 360×740 to 2560×1440: 5.4–10.3:1 and 0.32–0.55).
 - Every run of carved text is painted inside the width the layout measured for it (`writeRuns` in
@@ -94,13 +106,17 @@ reduced motion, without WebGL or the 3D world, and when the carving fonts fail (
   (wide, phone, short landscape) and the copy on it. Geometry components place their stone from it.
 - `carve/legibility.test.ts` projects every face from the camera spot where it is read and fails if the carved
   x-height falls under 7 px at any of the eight review viewports. Only on a landscape phone (844×390) may the
-  faces in its `SHORT_FALLBACK` list fall short. Wherever a carving is too small to read at runtime, `CarvedFace`
-  marks its copy `data-legible="false"` and the HTML copy shows on a dark backdrop over the bare stone.
-- Doors crumble as the visitor walks on (`scene/sand/crumble.ts`). The carving, then the slab, erodes top down
-  along one frayed front, and the stone just ahead of it loosens into paler sand. The slab's shader and the
-  grains share that front (`erodeAt`), so each grain leaves the moment its stone erodes. Grains peel toward the
-  camera, lift, and swirl in a curl-noise flow, then fade as they land, where a heap grows. A door starts going as
-  soon as the camera leaves its reading spot and is gone 1 m short of the doorway. A door's carving glows with
+  faces in its `SHORT_FALLBACK` list fall short. The text stays carved on its stone on every screen, however
+  small: size never lifts it off onto the page. Only ink without 4.5:1 contrast on its stone would (`CarvedFace`
+  marks its copy `data-legible="false"` and the HTML copy shows over the bare stone).
+- Doors are solid slabs that sink into the floor in front of the visitor, at the reading spot (`scene/door.ts`).
+  A door's stop is read with the door shut for its first half; through the second half, the camera still, the
+  slab drops a few centimetres as it is released, then sinks into a slot in the floor, riding in grooves up its
+  jambs (`doorClock` by scroll, `sinkAt` for the motion: a heavy start and a slow settle), and it is down a little
+  way into the walk on. Each slab is strapped in bronze above and below its carved panel, studded, capped in bronze
+  along its top edge, with a stone bead round the panel; its front is painted (`doorTexture`) with a double
+  incised border, a winged sun over the panel, a frieze of reeds under it, water streaks and grime at its foot.
+  As a backstop, a door is also down whenever the camera is within a metre of its doorway (`doorOpen`). A door's carving glows with
   its lamps. Separators (`|`) are dropped where a carved line breaks beside them.
 
 ## Design system
@@ -111,7 +127,7 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 `--gz-text-brand`, `--gz-line-art-strong` and so on), and Tailwind colour names point at them (`text-primary`,
 `text-secondary`, `text-intent`, `bg-accent`, `border-line`).
 
-- **Type.** Cagliostro for display, headings, numbers and the header and footer wordmark; Cabin for body, labels
+- **Type.** Cagliostro for display, headings, numbers and the footer's outline wordmark; Cabin for body, labels
   and the accent word (`.label` is the Overline style, `.label-micro` the Label/Micro style); Geist Mono for code
   only. The carvings use the same two faces.
 - **Warm earth palette.** Umber canvas, cream text, bronze and sand in support.
@@ -120,21 +136,24 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 - **Slate is the cool note.** It survives in the paint on the statues' headcloths, the pennants and the grey night.
 - **The accent word.** One word per headline is set in Cabin Italic, a touch larger: write `*word*` in a title in
   `src/content/site.ts`.
-- **The veil.** Text sits on one fixed gradient veil (`src/components/layout/StageVeil.tsx`) tinted with the
-  scene's light. Each chapter names the side its text is on (`veil="left"`, `right`, `center` or `bottom`), and the
-  stage weights each side by how much of that chapter's page text is on screen; copy carved into the stone
-  doesn't count, since a veil over it would only dim the carving. Chapters over the sunrise's glare (the FAQ and
-  Contact) are marked `deep`, and the veil darkens further while they are on screen. Phones get one even veil.
-  When a chapter's own text shares the view with a carving being read (the Partners heading above its tablets),
-  a side veil comes back in full, since it darkens only the text's side; the centre and bottom veils yield half
-  way; and a phone's even veil, which would cover the stone too, yields while the text makes up what it lost with
-  a deeper halo (`--veil-lost`). On a portrait phone the hero's text starts under a clear band where the opening
-  shot stands the temple. A haze under the header replaces a header bar; it runs 3rem under the header, and 1rem
-  on a screen under 30rem tall. Prize and team cards add their own dark tint. The page's `main` clips its sides,
-  so text scaled as it recedes never widens a phone's page.
-- **Layout.** The hero sets the tagline as an overline above the bronze logo, the offer as one line, and who it is
-  for and who runs it as two labelled facts, straight on the night scene with no veil or glow, and a cue under the
-  temple that scrolling walks you in. On wide screens the logo stops short of the temple. Chapter titles run
+- **The veil, on the last three chapters only.** Partners, FAQ and Contact sit on one fixed gradient veil
+  (`src/components/layout/StageVeil.tsx`) tinted with the scene's light: `veil="left"` on their `Chapter`, and FAQ
+  and Contact are marked `deep`, so it darkens further over the sunrise's glare. Phones get one even veil. The
+  stage weights it by how much of that chapter's page text is on screen; copy carved into the stone doesn't count.
+  When the Partners heading shares the view with its monument being read, the wide screens' left veil comes back in
+  full, and a phone's even veil yields while the text's halo widens to make up for it (`--veil-lost`). Every
+  other chapter has no veil and no card or panel: each line of text carries its own dark halo, a tight edge and a
+  soft spread (`[data-depth]`, `[data-carved]` and `.display` in globals.css). Register (chapter 03) adds a soft
+  radial gradient of the scene's dark behind its copy (`.call-backdrop`), fading out before its box's edge so it
+  reads as shade, not a card, with brighter, medium-weight body text. Contact's people are plain columns under a
+  rule. A haze under the header replaces a header bar; it runs 3rem under the header, and 1rem on a screen under
+  30rem tall. The page's `main` clips its sides, so text scaled as it recedes never widens a phone's page.
+- **Layout.** The hero is the bronze logo alone, large, with the temple centred below it on every screen: the
+  logo is centred 42% of the way down a wide screen and a third of the way down a portrait one
+  (`HERO_LOGO_CENTRE`; the hero shot looks up, a portrait screen less). Under the temple, a scroll cue with no
+  text (a hairline with a grain of gold sand running down it, over a chevron) links to About. All of it sits
+  straight on the night scene with no glow. Its slot
+  (`.hero-logo-slot` in globals.css) is shared with the preloader, whose logo stays on as the hero's. Chapter titles run
   up to 64px (a step smaller on screens under 820px tall). The prizes stand as a podium on wide screens: first
   place in the middle, wider and taller. The footer ends on the wordmark at the page's width, in outline, cut by
   its edge; it rises over the chapter rail.
@@ -145,7 +164,7 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   49 KB on a 3× phone, 71 KB on a 2× desktop. To change it, trim the transparent margin of the new PNG and
   re-encode it at the same widths (AVIF quality 60; WebP quality 82, alpha quality 90).
 - **Components.** The plaque and oval calls to action, the nav link, the timeline item states (done, current,
-  upcoming), the prize card, the countdown unit and the logo all follow the file.
+  upcoming), the prize card and the logo all follow the file.
 
 ## How it's built
 
@@ -160,7 +179,7 @@ ScrollTrigger · Lenis · bun.
 | 3D world | `src/components/scene/` | One fixed canvas behind the page, loaded after first paint |
 | Scroll to camera | `src/lib/journey.ts`, `scene/CameraRig.tsx` | Each chapter composes a camera shot (`CHAPTER_SHOTS`); progress is linear between anchors |
 | Text with the camera | `src/lib/stage.ts` | Depth and light, written as CSS variables every frame |
-| Quality tiers | `src/lib/quality.ts` | `high`, `low`, `off`, picked from device hints |
+| Quality tiers | `src/lib/quality.ts` | `high` or `low`, picked from device hints; `off` only without WebGL |
 
 The camera technique follows [Kage](https://github.com/MengTo/kage): a spline through composed shots, a scroll
 position mapped to section centres, and a frame-time resolution governor. Kage has no reuse licence, so no code
@@ -190,18 +209,19 @@ desktop runs are at full speed. Load times are medians of three runs, timed from
 | Load | Desktop, high tier | Phone, low tier, 4× slower CPU |
 | --- | --- | --- |
 | The opening view's first frame | 2.7 s | 3.7 s |
-| The preloader lets go | 2.8 s | 3.9 s |
 | Everything behind the hero built | 4.7 s | 5.6 s |
+| The preloader lets go (since 2026-12-10: after everything) | 6.2 s | 7.7 s |
 | Longest task under the preloader | 116 ms | 259 ms |
 | Longest task after the reveal | 93–105 ms | 73 ms |
-| The fallback poster shown | never | never |
 | Triangles in the opening view | 539k | 182k |
 
 Before this work, at the same slowdown, the phone's first world frame came 13.6 s after the first byte. The
 preloader's 12 s cap fired first, so the dark-blue poster showed before the temple faded in. That run was in
 Helium, whose bundled uBlock Origin also took CPU during the load, so the two are not a like-for-like comparison.
-Now only the opening view is built under the preloader, which holds until its first frame and crumbles straight
-onto the temple.
+Since 2026-12-10 the preloader covers the whole world's build, not only the opening view, and there is no fallback
+poster. Its row above is a single run that day in page time (from navigation start, not the first byte), on this
+machine with another browser open: the opening frame came at 3.6 s and 5.1 s, everything was built at 5.9 s and
+7.3 s, and the logo's sand blew away at 60 fps on the desktop and 57 fps on the throttled phone.
 
 The longest task under the preloader is the opening view's texture upload. After the reveal the phone stays under
 100 ms. On the desktop the moonbeams' first frame waits about 100 ms in three runs of four on a synchronous GPU
@@ -216,23 +236,29 @@ How it stays light:
   The rest of every texture is painted on a canvas at runtime, as many stages per frame as a time budget allows
   (40 ms under the preloader, 8 ms after). The 3D chunk and the photos are requested as soon as the page's
   scripts run, with the tier guessed from the device's hints.
-- Hero first: under the preloader only the opening view is built (sky, desert and sphinxes, temple, avenue
-  stelae as bare stone, torches, dust); shaders compile in parallel and textures upload within the budget, and
-  the preloader lets go on its first frame. Everything else (the avenue carvings, doors, hall, Anubis, prize
-  chamber, broken tablets) builds after, one item at a time, the stop nearest the visitor first
-  (`src/components/scene/queue.ts`); each part mounts hidden and shows only once its shaders are compiled and its
-  textures uploaded. Until a stop's carving lands, its page copy shows instead.
-- The preloader (`src/components/layout/Preloader.tsx`) is a cartouche spelling GENZIPHER in hieroglyphs. Each
-  sign turns into its letter as a load step finishes (fonts, photos, painted textures, the sphinx, the opening
-  view's first frame). While a
-  step takes long, a sign still turns every 1.2 s (never the last), so the wait never looks stuck. The cartouche
-  crumbles away once all are done, or after 20 s as a safety net, whichever comes first. The world starts
-  loading at once beneath it, and a world ready in time appears without a fade, so the crumble reveals the live
-  scene.
-- Carved copy (the page text a stone carries) stays visible on a dark backdrop until its carving is on the stone
-  and legible (`data-legible="true"`), then fades out; no-JS, reduced motion and the `off` tier read it as before.
-  Each glyph is set by its measured ink (`src/lib/ink.ts`): signs are centred and as tall as the capitals, never
-  wider than their cell. Without JS it never shows.
+- Hero first: the opening view is built first (sky, desert and sphinxes, temple, avenue stelae as bare stone,
+  torches, dust); shaders compile in parallel and textures upload within the budget. After its first frame,
+  everything else (the avenue carvings, doors, hall, Anubis, prize chamber, partners' monument) builds one item at a
+  time, the stop nearest the visitor first (`src/components/scene/queue.ts`); each part mounts hidden and shows
+  only once its shaders are compiled and its textures uploaded. All of it builds under the preloader, which draws
+  the world only one frame in ten meanwhile, so the build has the main thread.
+- The preloader (`src/components/layout/Preloader.tsx`, `sand.ts`) is a plain umber field with the bronze logo
+  exactly where the hero sets it: a dark, empty mould at first, filling with sand as each load step lands (fonts,
+  photos, painted textures, the sphinx, the opening view's first frame, then the rest of the world; weighted in
+  `src/lib/loading.ts`). Gusts of sand blow in from every side of the screen and pack the letters from the word's
+  ends and edges inward, in clumps; while a step takes long the sand still creeps on, so the wait never looks
+  stuck. Once everything is in, the sand tops the logo up and its grain settles into the bronze as the field fades
+  off the live temple: the logo stays, as the hero's. If the page opened scrolled down, away from the hero, the
+  logo blows away to the right as sand instead. Safety nets: after 20 s the opening view's first frame is enough
+  (the rest keeps building behind the page), and after 45 s it lets go whatever is in. With reduced motion the
+  sand appears in place, with no grains in flight. If the sand's canvas fails, the preloader simply fades. Without
+  JS it never shows.
+- No fallback poster: the world always loads. A browser without WebGL keeps a plain night field, and if the GPU
+  drops the context the world rebuilds on a fresh one (up to three times).
+- Carved copy (the page text a stone carries) stays visible as plain text until its carving is on the stone
+  and legible (`data-legible="true"`), then fades out; no-JS, reduced motion and a browser without WebGL read it
+  as before. A door that has sunk frees its carving and marks its copy `data-freed`: the copy stays hidden, not left
+  where the door stood, until walking back paints the carving again.
 - There is no post-processing. Torches share a small pool of point lights (two on the low tier, three on the
   high). A light goes to the lit lamps nearest and ahead of the camera, a gate that has just caught fire first, and
   it stays with its lamp until it has faded out, so light always comes from a lamp. High-tier shadows come from
@@ -241,7 +267,8 @@ How it stays light:
   of the surface under the pointer, or under the centre of the view on touch screens. It casts no shadow and needs
   no extra three.js light.
 - In the corridor, each milestone's door is a camera waypoint where the camera holds while the visitor reads it.
-  Every milestone takes the same 85vh of scroll, whatever its copy's length, so the doors come at an even pace.
+  Every milestone takes the same 95vh of scroll, whatever its copy's length, so the doors come at an even pace;
+  its stop holds the camera for 0.56 of the view's height, half to read the door and half to watch it sink.
   Door N's lamps ignite, with a short flare, halfway along the walk from door N−1 (`gateLit`), as that door
   falls, and the corridor has no other light. When holds would overlap, `fitHolds` shrinks them so the camera
   still travels between doors.
@@ -262,14 +289,26 @@ How it stays light:
   7.6k triangles per sphinx against 30k on the high tier.
 - The seated colossi are modelled from rounded primitives: toed feet, fingers over the knees, a belted pleated
   kilt, broad collar, double crown and a throne with carved panels. The low tier turns them with half the
-  segments (7k triangles each against 25k). The prize trophies stand on stepped bases with a knop on the stem; each
-  pillar ends in a capital band under three stepped courses, gilt on first place's; the desert's fallen blocks are
+  segments (7k triangles each against 25k). Each prize pillar ends in a capital band under three stepped courses,
+  gilt on first place's, and carries an artifact after the great funerary masks (`scene/artifacts.ts`), all in black
+  and gold: the boy king's gold mask for first place (a slender face; nemes in gold and black glass bands, inlaid
+  quartz and obsidian eyes under black glass brows and kohl lines, pierced ears, braided beard, vulture and cobra on
+  the brow), a jackal mask of Anubis for second (black, gilt ear hollows, gold-rimmed calcite eyes, a striped
+  headcloth) and a crocodile mask of Sobek for third (scaled black bronze hide, gold teeth, gold eyes with slit
+  pupils, a strand wig, ram's horns, sun disk and plumes). Each wears a broad collar of black and gold beads with
+  falcon-headed terminals and a row of pendants. They are signed distance sculpts
+  like the statues, in pieces: a body at a 6.8 mm cell, the faces and gold work at 3 mm, each piece meshed with
+  occlusion measured from the field (the others included) and shared vertices. Their materials (`scene/relics.ts`)
+  draw in the artifact's own space what the mesh can't hold: the stripes and strands as glass inlaid in gold, the
+  collar's rows of beads, the braid, hammer marks, fur, scales and gold flecks in the black glass, with a painted chamber for
+  the gold to mirror. About 0.25M triangles each on the high tier, a quarter of that on the low, sculpted after the
+  reveal before the chamber is reached. They sway to and fro, facing the hall; the desert's fallen blocks are
   rounded and weathered. Painted textures dress the statues: weathered,
   bedded statue stone, the striped cloth, and for Anubis dark polished stone. Each obelisk is one stone with a
   cartouche and a column of signs down every face. All carry bump maps on the high tier.
 - The page's text moves on the camera's clock (`src/lib/stage.ts`, run from the same ticker). Each `data-depth`
   block rises out of the haze as it enters and leaves larger and softer as it passes, with a depth-of-field blur
-  on the high tier only. The scene's light (moon, torches, sunrise) tints headings and the veil. All of it
+  on the high tier only. The scene's light (moon, torches, sunrise) tints the text's glow, the veil and the header's haze. All of it
   is CSS variables: React does not re-render while you scroll.
 - Without JS, with reduced motion, in print, on keyboard focus and in very tall renderers (crawlers), every block
   is plainly visible.
@@ -283,8 +322,8 @@ Known issues:
 - The low tier draws more than its 100k-triangle budget outside the temple: 182k at the hero, 121k to 179k at the
   avenue stelae and the pylon, against 63k to 102k inside. Most of the rest is the temple's interior, drawn behind
   the pylon while the camera is still outside. Culling it by zone would close the gap.
-- On a short landscape phone (844×390), the avenue stelae and the two round stelae are too small to read, so
-  their copy shows on the page instead (`SHORT_FALLBACK`).
+- On a short landscape phone (844×390), the avenue stelae and the two round stelae are carved smaller than the
+  7 px x-height rule (`SHORT_FALLBACK`); their text stays on the stone regardless.
 - Review runs in Helium reload the page once, 12 to 26 s in. Helium bundles uBlock Origin, which on a fresh
   profile compiles its filter lists and then reloads the tabs it opened before it was ready; the page itself
   never reloads. The review scripts use Playwright's headless Chromium for this reason.
@@ -294,7 +333,7 @@ Known issues:
 - `?shot=N` opens the page at chapter N's composed shot (fractions such as `?shot=2.5` work).
 - The share image (`src/app/opengraph-image.jpg`, copied to `twitter-image.jpg`) is a 1200×630 frame of the hero.
   Re-capture it if the hero changes. Outside Vercel, set `SITE_URL` so its link is absolute.
-- `?quality=high|low|off` forces a tier.
+- `?quality=high|low` forces a tier. The world always loads; only a browser without WebGL goes without it.
 - `bun scripts/review-walk.ts <url> --size 390x844 --quality low --mobile [--cpu 4] [--no-shots] [--only door]`
   walks every stop (chapters at the page's own anchors, doors, rounds, pillars) in one browser and writes a
   screenshot per stop and `report.json`: the load timeline, the `gz:*` performance marks, long tasks and transfer
