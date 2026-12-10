@@ -67,6 +67,17 @@ export function createBehindQueue(progress: () => number) {
     async idle() {
       while (running) await running;
     },
+    /**
+     * Resolves once the queue has stayed empty for `frames` waits: a part that shows may add its
+     * carvings a frame or two later, and those count too.
+     */
+    async settled(wait: () => Promise<void>, frames = 3) {
+      for (;;) {
+        await this.idle();
+        for (let i = 0; i < frames; i++) await wait();
+        if (!running && !jobs.length) return;
+      }
+    },
     cancel() {
       cancelled = true;
       jobs.length = 0;

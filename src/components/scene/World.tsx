@@ -33,6 +33,7 @@ import { RoundStelae } from "./RoundStelae";
 import { SHOT, SHOTS } from "./layout";
 import { BehindContext, Reveal } from "./Behind";
 import { createBehindQueue } from "./queue";
+import { frame } from "./staged";
 import { rig } from "./rig";
 
 type Props = {
@@ -49,8 +50,9 @@ installAtmosphere();
 /**
  * The live world: one fixed canvas behind the page. Loaded only on the
  * client (see SceneLayer). The opening view (sky, desert, temple, avenue,
- * torches) builds under the preloader; everything else builds after the
- * reveal, nearest the visitor first (see queue.ts).
+ * torches) builds first; everything else builds after its first frame,
+ * nearest the visitor first (see queue.ts), still under the preloader,
+ * which waits for it all (lib/loading).
  */
 export default function World({ tier, still, instant, onReady, onLost }: Props) {
   const quality = QUALITY[tier];
@@ -212,8 +214,12 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     }
     void queue
       .start()
-      .then(() => queue.idle())
-      .then(() => performance.mark("gz:behind-built"));
+      .then(() => queue.settled(frame))
+      .then(() => {
+        performance.mark("gz:behind-built");
+        // The whole world is in: the preloader can let go.
+        markLoaded("world");
+      });
   };
 
   if (!kit || !materials || !carve) return null;

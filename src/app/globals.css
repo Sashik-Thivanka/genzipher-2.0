@@ -382,25 +382,6 @@
     filter: none !important;
   }
 
-  /*
-   * The painted poster follows the journey too (Data Saver, no WebGL, or
-   * before the 3D world loads): torchlit stone inside the temple, then sunrise.
-   */
-  .poster-inside {
-    opacity: var(--inside, 0);
-    background:
-      radial-gradient(ellipse 26% 42% at 10% 52%, rgb(255 146 58 / 0.32), transparent 70%),
-      radial-gradient(ellipse 26% 42% at 90% 52%, rgb(255 146 58 / 0.32), transparent 70%),
-      radial-gradient(ellipse 9% 60% at 46% 30%, rgb(210 202 186 / 0.12), transparent 75%),
-      linear-gradient(180deg, #0c0807 0%, #1b120c 52%, #0b0706 100%);
-  }
-  .poster-dawn {
-    opacity: var(--dawn, 0);
-    background:
-      radial-gradient(circle at 50% 70%, rgb(255 236 186) 0 1.6%, rgb(240 196 134 / 0.55) 2.4%, transparent 24%),
-      linear-gradient(180deg, #1a1716 0%, #4d3c34 38%, #c9935e 62%, #e8bd7c 70%, #2b2017 71%, #120d0b 100%);
-  }
-
   /* Latin in Cagliostro; hieroglyphs fall through to Noto per glyph. */
   .decode {
     font-family: var(--font-cagliostro), var(--font-hieroglyphs), sans-serif;
@@ -452,34 +433,51 @@
  * The preloader (Preloader.tsx). Only with JS (the head script adds .js), so
  * visitors without it go straight to the page; and not at all when the page
  * first parses within a second of the cap (.js-late). If the bundle never takes
- * over, it gives up on its own after the cap; normally React removes it.
+ * over, it gives up on its own at the cap; normally React removes it.
  */
 .preloader {
   display: none;
 }
 .js .preloader {
-  display: flex;
+  display: block;
   /* --preloader-left: what is left of the cap, counted from navigation start (the head script sets it). */
-  animation: preloader-cap 0.4s linear var(--preloader-left, 12s) forwards;
+  animation: preloader-cap 0.4s linear var(--preloader-left, 45s) forwards;
 }
 .js-late .preloader {
   display: none;
 }
-/* Leaving: the umber layer fades off the hero (with reduced motion, the cartouche too). */
-.preloader[data-phase="leaving"] .preloader-veil,
-.preloader[data-phase="leaving"][data-still] [data-cartouche] {
+/* A plain umber field, a little warmer behind the logo (its centre: the slot's top plus half its height). */
+.preloader-veil {
+  background:
+    radial-gradient(
+      ellipse 60% 42% at 50% calc(var(--hero-logo-top) + var(--hero-logo-w) * 0.0842),
+      rgb(78 54 34 / 0.5),
+      transparent 72%
+    ),
+    radial-gradient(ellipse 130% 100% at 50% 50%, var(--gz-bg-canvas) 0%, var(--gz-bg-sunken) 100%);
+}
+/* The empty mould: the logo's own shape, dark and dull, until the sand fills it. */
+.preloader-mould {
+  filter: brightness(0.26) saturate(0.45);
+  opacity: 0.9;
+}
+/*
+ * Leaving: as the sand settles into the bronze (or starts to blow away) the field fades off the
+ * temple, and the logo stays on the canvas, over the hero's own, until the preloader goes.
+ */
+.preloader[data-revealing] .preloader-veil {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+.preloader[data-revealing] .preloader-mould {
+  visibility: hidden;
+}
+/* No sand (no 2D canvas, or the logo never loaded): the whole preloader fades. */
+.preloader[data-phase="leaving"]:not([data-sand]) {
   opacity: 0;
   transition-property: opacity;
-  transition-duration: inherit;
   transition-timing-function: ease-out;
 }
-@keyframes preloader-cap {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
 /*
  * The hero's scroll cue: a hairline with a grain of gold sand running down it, over a chevron.
  * Still with reduced motion: the grain rests partway down.
@@ -536,6 +534,13 @@
   .scroll-cue-line::after {
     animation: none;
     transform: translateY(100%);
+  }
+}
+
+@keyframes preloader-cap {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 

@@ -1,46 +1,68 @@
 import { expect, test } from "bun:test";
-import { LOAD_STEPS, loadedFraction, markLoaded, PRELOADER_CAP_MS, SIGN_STEP_MS, signsShown, subscribeLoading } from "./loading";
+import {
+  FILL_HOLD,
+  fillTarget,
+  LOAD_STEPS,
+  type LoadStep,
+  loadedFraction,
+  markLoaded,
+  PRELOADER_CAP_MS,
+  PRELOADER_SOFT_CAP_MS,
+  shouldLeave,
+  STEP_WEIGHT,
+  subscribeLoading,
+} from "./loading";
 
-test("five load steps, the last the world's first frame, and a twenty-second cap", () => {
-  expect(LOAD_STEPS).toHaveLength(5);
-  expect(new Set(LOAD_STEPS).size).toBe(5);
-  expect(LOAD_STEPS.at(-1)).toBe("frame");
-  // Only a safety net: long enough that a slow phone still goes from the preloader straight to the temple.
-  expect(PRELOADER_CAP_MS).toBe(20000);
+test("six load steps, the opening frame then the rest of the world last, weighted to sum to one", () => {
+  expect(LOAD_STEPS).toHaveLength(6);
+  expect(new Set(LOAD_STEPS).size).toBe(6);
+  expect(LOAD_STEPS.slice(-2)).toEqual(["frame", "world"]);
+  const sum = LOAD_STEPS.reduce((s, step) => s + STEP_WEIGHT[step], 0);
+  expect(sum).toBeCloseTo(1, 10);
+  for (const step of LOAD_STEPS) expect(STEP_WEIGHT[step]).toBeGreaterThan(0);
 });
 
-test("each distinct step counts once, equally", () => {
+test("each distinct step counts once, by its weight", () => {
   let calls = 0;
   const off = subscribeLoading(() => calls++);
   expect(loadedFraction()).toBe(0);
   markLoaded("fonts");
   markLoaded("images");
-  expect(loadedFraction()).toBeCloseTo(0.4, 10);
+  expect(loadedFraction()).toBeCloseTo(STEP_WEIGHT.fonts + STEP_WEIGHT.images, 10);
   markLoaded("fonts");
-  expect(loadedFraction()).toBeCloseTo(0.4, 10);
   // Listeners hear new steps only.
   expect(calls).toBe(2);
   off();
   markLoaded("frame");
   expect(calls).toBe(2);
-  expect(loadedFraction()).toBeCloseTo(0.6, 10);
+  expect(loadedFraction()).toBeCloseTo(STEP_WEIGHT.fonts + STEP_WEIGHT.images + STEP_WEIGHT.frame, 10);
 });
 
-test("signs decode in proportion to what has loaded", () => {
-  expect(signsShown(0, 9)).toBe(0);
-  expect(signsShown(0.5, 9)).toBe(4);
-  expect(signsShown(0.999, 9)).toBe(8);
-  expect(signsShown(1, 9)).toBe(9);
-  expect(signsShown(1.2, 9)).toBe(9);
+test("the fill follows what has loaded, creeps while a step takes long, and is full only when all is in", () => {
+  expect(fillTarget(0, 0)).toBe(0);
+  expect(fillTarget(0.4, 0)).toBeCloseTo(0.4, 10);
+  // Creeping: more with time, but never past the hold line or into a full logo.
+  const a = fillTarget(0.4, 1000);
+  const b = fillTarget(0.4, 8000);
+  expect(a).toBeGreaterThan(0.4);
+  expect(b).toBeGreaterThan(a);
+  expect(fillTarget(0.4, 1e9)).toBeLessThan(1);
+  expect(fillTarget(0.95, 1e9)).toBe(FILL_HOLD);
+  expect(fillTarget(1, 0)).toBe(1);
+  expect(fillTarget(1.2, 0)).toBe(1);
 });
 
-test("signs keep decoding while a step takes long, one per SIGN_STEP_MS", () => {
-  expect(SIGN_STEP_MS).toBe(1200);
-  expect(signsShown(0, 9, 2500)).toBe(2);
-  expect(signsShown(0.2, 9, 0)).toBe(1);
-  // Time alone never shows the last sign: that waits for everything to be in.
-  expect(signsShown(0.8, 9, 60000)).toBe(8);
-  expect(signsShown(1, 9, 0)).toBe(9);
+test("the preloader waits for the whole world, settles for the opening view after the soft cap, and gives up at the cap", () => {
+  const all = new Set<LoadStep>(LOAD_STEPS);
+  const opening = new Set<LoadStep>(["fonts", "images", "textures", "statues", "frame"]);
+  const early = new Set<LoadStep>(["fonts", "images"]);
+  expect(shouldLeave(all, 0)).toBe(true);
+  expect(shouldLeave(opening, PRELOADER_SOFT_CAP_MS - 1)).toBe(false);
+  expect(shouldLeave(opening, PRELOADER_SOFT_CAP_MS)).toBe(true);
+  // No live view yet: keep covering until the hard cap.
+  expect(shouldLeave(early, PRELOADER_SOFT_CAP_MS + 5000)).toBe(false);
+  expect(shouldLeave(early, PRELOADER_CAP_MS)).toBe(true);
+  expect(PRELOADER_CAP_MS).toBeGreaterThan(PRELOADER_SOFT_CAP_MS);
 });
 
 test("work held for the preloader runs once it lets go, and at once after", async () => {

@@ -3,6 +3,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
+import { preloaderShowing } from "@/lib/loading";
 import type { Quality } from "@/lib/quality";
 import { patchAtmosphere } from "./air";
 import { createGovernor, govern } from "./governor";
@@ -28,6 +29,8 @@ type Props = {
  *   renders at 30 fps.
  * - Reduced motion: nothing moves on its own, so render a few times a second
  *   to pick up cuts and resizes.
+ * - Under the preloader, after the first frame: one frame in ten, so the rest
+ *   of the world builds sooner.
  */
 export function FrameDriver({ quality, onFirstFrame }: Props) {
   const advance = useThree((s) => s.advance);
@@ -53,6 +56,9 @@ export function FrameDriver({ quality, onFirstFrame }: Props) {
     const tick = (time: number, deltaMs: number) => {
       ticks++;
       if (!first) {
+        // Under the preloader nobody sees the frames: draw a few (new parts still compile and
+        // cast their shadows) and leave the rest of the frame to building the world.
+        if (preloaderShowing() && ticks % 10 !== 0) return;
         if (rig.still && ticks % 12 !== 0) return;
         if (!rig.still && !rig.moving && quality.tier === "low" && ticks % 2 === 1) return;
       }

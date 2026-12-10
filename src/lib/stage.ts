@@ -344,7 +344,6 @@ export function updateStage(scrollY: number, cameraProgress: number) {
   setRootVar("--veil-deep", fixed3(v.deep));
 
   const light = lightAt(cameraProgress);
-  setRootVar("--inside", fixed3(light.inside));
   setRootVar("--dawn", fixed3(light.dawn));
   setRootVar("--scene-glow", light.glow.join(" "));
   setRootVar("--glow-a", light.glowAlpha.toFixed(2));

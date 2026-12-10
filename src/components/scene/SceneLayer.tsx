@@ -5,11 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
 import { type LoadStep, markLoaded, preloaderShowing } from "@/lib/loading";
 import { anchorFor, journey, measureJourney, shotForChapter, subscribeActive } from "@/lib/journey";
-import { detectTier, guessImageSize, sceneSkipped, type Tier } from "@/lib/quality";
+import { detectTier, guessImageSize, type Tier } from "@/lib/quality";
 import { scrollToTarget } from "@/components/providers/SmoothScroll";
 import { startImageFetch } from "./prefetch";
 import { rig } from "./rig";
-import { ScenePoster } from "./ScenePoster";
 
 // three.js is the heaviest part of the page: load it only on the client.
 const World = dynamic(() => import("./World"), { ssr: false });
@@ -17,25 +16,30 @@ const World = dynamic(() => import("./World"), { ssr: false });
 // Start the 3D chunk and the photos as soon as this module runs, at first paint, instead of after
 // hydration and the tier check: they are the longest waits under the preloader. The tier is
 // guessed from the device's hints; a wrong guess only means the right size downloads later.
-if (typeof window !== "undefined" && !sceneSkipped()) {
+if (typeof window !== "undefined") {
   import("./World").catch(() => {});
   startImageFetch(guessImageSize());
 }
 
-/** Without a live world there is nothing more to wait for: the preloader lets go once the fonts are in. */
-const SCENE_STEPS: readonly LoadStep[] = ["images", "textures", "statues", "frame"];
+/** Without WebGL there is no world to wait for: the preloader lets go once the fonts are in. */
+const SCENE_STEPS: readonly LoadStep[] = ["images", "textures", "statues", "frame", "world"];
 const skipScene = () => SCENE_STEPS.forEach(markLoaded);
+/** A lost GPU context rebuilds the world this many times before the page keeps its plain backdrop. */
+const REBUILDS = 3;
 
 /**
- * The fixed backdrop: the painted poster first, then the live world fading
- * in over it once its first frame is drawn. Owns the quality decision, the
- * WebGL fallback and, with reduced motion, the fade-through-dark cuts.
+ * The fixed backdrop: the live world, drawn under the preloader and shown as
+ * it leaves. Owns the quality decision, rebuilding the world if the GPU drops
+ * it and, with reduced motion, the fade-through-dark cuts. Behind it all is
+ * a plain night field, seen only without WebGL or while a lost world rebuilds.
  */
 export function SceneLayer() {
   const still = useReducedMotion();
   const [tier, setTier] = useState<Tier | null>(null);
   const [ready, setReady] = useState(false);
-  // Under the preloader the world appears at once (the preloader's crumble is the reveal); after it, it fades in.
+  // Bumped to rebuild the world after the GPU drops its context.
+  const [build, setBuild] = useState(0);
+  // Under the preloader the world appears at once (the preloader's sand is the reveal); after it, it fades in.
   const [cut, setCut] = useState(false);
   // ?shot=N jumps straight to chapter N's composed shot (for review screenshots).
   const [shot] = useState(() =>
@@ -78,15 +82,10 @@ export function SceneLayer() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night">
-      {/* The poster follows the journey's light too: torchlit stone inside, then sunrise. */}
-      <div className={`absolute inset-0 ${cut ? "" : "transition-opacity duration-[1400ms]"} ${ready ? "opacity-0" : "opacity-100"}`}>
-        <ScenePoster />
-        <div className="poster-inside absolute inset-0" />
-        <div className="poster-dawn absolute inset-0" />
-      </div>
       {live ? (
         <div className={`absolute inset-0 ${cut ? "" : "transition-opacity duration-[1400ms]"} ${ready ? "opacity-100" : "opacity-0"}`}>
           <World
+            key={build}
             tier={tier}
             still={still}
             instant={shot !== null}
@@ -100,10 +99,11 @@ export function SceneLayer() {
             }}
             onLost={() => {
               setReady(false);
-              setTier("off");
-              document.documentElement.dataset.tier = "off";
+              setCut(false);
               document.documentElement.dataset.scene = "lost";
-              skipScene();
+              // Build it again on a fresh context (the GPU process may need a moment to come back).
+              if (build < REBUILDS) window.setTimeout(() => setBuild((b) => b + 1), 600);
+              else skipScene();
             }}
           />
         </div>

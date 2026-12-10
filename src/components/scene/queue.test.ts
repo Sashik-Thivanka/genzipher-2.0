@@ -92,3 +92,21 @@ test("a queue cancelled and resumed (an effect run again, as Strict Mode may) ru
   await q.idle();
   expect(ran).toEqual(["a", "b"]);
 });
+
+test("settled waits out jobs that a finished job's part adds a frame later", async () => {
+  const ran: string[] = [];
+  const q = createBehindQueue(() => 0);
+  let waits = 0;
+  // A part that shows adds its carving a couple of frames after its own job ends.
+  const wait = async () => {
+    waits++;
+    if (waits === 2)
+      q.add({ key: "carving", at: 0, run: () => new Promise((r) => setTimeout(() => r(void ran.push("carving")), 5)) });
+  };
+  q.add({ key: "doors", at: 0, run: async () => void ran.push("doors") });
+  void q.start();
+  await q.settled(wait);
+  expect(ran).toEqual(["doors", "carving"]);
+  // Still running at the third wait, so it waits the job out, then three quiet waits more.
+  expect(waits).toBe(6);
+});

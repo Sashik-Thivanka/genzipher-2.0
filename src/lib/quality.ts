@@ -2,9 +2,10 @@
  * Render quality tiers. The scene is built for an average phone first: no
  * post-processing, a few real lights and procedural geometry. "high" adds
  * resolution, antialiasing, carved-relief bump maps, moon and sun shadows and
- * more particles. "off" skips WebGL entirely and keeps the painted poster.
+ * more particles. The world always loads: "off" only means the browser has
+ * no WebGL at all, and the page shows its plain night backdrop.
  *
- * Override for testing with ?quality=high|low|off.
+ * Override for testing with ?quality=high|low.
  */
 
 export type Tier = "high" | "low" | "off";
@@ -70,7 +71,6 @@ export const QUALITY: Record<Quality["tier"], Quality> = {
 
 type NavigatorHints = Navigator & {
   deviceMemory?: number;
-  connection?: { saveData?: boolean };
 };
 
 function webglRenderer(): string | null {
@@ -90,10 +90,7 @@ function webglRenderer(): string | null {
 /** Pick a tier from the device's hints. Client only. */
 export function detectTier(): Tier {
   const forced = new URLSearchParams(window.location.search).get("quality");
-  if (forced === "high" || forced === "low" || forced === "off") return forced;
-
-  const nav = navigator as NavigatorHints;
-  if (nav.connection?.saveData) return "off";
+  if (forced === "high" || forced === "low") return forced;
 
   const renderer = webglRenderer();
   if (renderer === null) return "off";
@@ -118,17 +115,11 @@ export function deviceHints(): DeviceHints {
 
 /**
  * The tier the hints alone point to. Cheap and three-free, so the photos can start downloading at
- * first paint; detectTier adds the forced, save-data and WebGL checks.
+ * first paint; detectTier adds the forced and WebGL checks.
  */
 export function hintTier(h: DeviceHints): "high" | "low" {
   if (h.cores <= 4 || h.memory <= 4 || (h.coarse && h.smallScreen)) return "low";
   return "high";
-}
-
-/** Whether the page will skip the live world without needing WebGL to tell: forced off, or save-data. */
-export function sceneSkipped(): boolean {
-  const forced = new URLSearchParams(window.location.search).get("quality");
-  return forced === "off" || !!(navigator as NavigatorHints).connection?.saveData;
 }
 
 /** The photo size the page will most likely ask for: the forced tier's, else the hints'. */
