@@ -15,20 +15,21 @@ import { rig } from "./rig";
 import { pillarRise } from "./rise";
 import { createPourMaterial, pourGeometry } from "./sand/pour";
 import { withTempleShading } from "./shaders";
-import { TROPHY_HEIGHT, type TrophyKind, trophyGeometry } from "./trophy";
+import { ARTIFACT_HEIGHT, ARTIFACT_KIND, ARTIFACT_SCALE, type ArtifactParts } from "./artifacts";
+import { relicMaterials } from "./relics";
 
-const KIND: Record<1 | 2 | 3, TrophyKind> = { 1: "gold", 2: "electrum", 3: "copper" };
-const METAL: Record<TrophyKind, { color: string; specular: string; emissive: string }> = {
-  gold: { color: "#d9a945", specular: "#fff0c0", emissive: "#3a2506" },
-  electrum: { color: "#d2c7a8", specular: "#ffffff", emissive: "#2a261c" },
-  copper: { color: "#c27a45", specular: "#ffd2a8", emissive: "#2c1307" },
-};
-/** The cap and the trophy's plinth on top of each shaft. */
+/** The cap and the artifact's plinth on top of each shaft. */
 const CAP = PILLAR_TOP.cap;
 const PLINTH = PILLAR_TOP.plinth;
-/** How far below the floor a buried pillar sinks: shaft, cap, plinth and trophy all out of sight. */
-const bury = (height: number) => height + CAP + PLINTH + TROPHY_HEIGHT + 0.1;
+/** How far below the floor a buried pillar sinks: shaft, cap, plinth and artifact all out of sight. */
+const bury = (height: number) => height + CAP + PLINTH + ARTIFACT_HEIGHT + 0.1;
 const HOVER_TURN = THREE.MathUtils.degToRad(15);
+/**
+ * Each artifact turns slowly to and fro about its heading, never showing the hall its back: the king
+ * faces the hall; Anubis and Sobek, either side, turn in toward him, so their muzzles show in profile.
+ */
+const SWAY = THREE.MathUtils.degToRad(20);
+const HEADING: Record<1 | 2 | 3, number> = { 1: 0, 2: THREE.MathUtils.degToRad(32), 3: THREE.MathUtils.degToRad(-32) };
 
 /** The capital band's height, and how far it and each course above it stand out from the shaft. */
 const BAND = 0.08;
@@ -36,7 +37,7 @@ const BAND_OUT = 0.025;
 const COURSES_OUT = [0.05, 0.09, 0.12];
 
 /**
- * A shaft's cap, from the shaft's top (y 0) up to the trophy's plinth (y CAP): a capital band proud of
+ * A shaft's cap, from the shaft's top (y 0) up to the artifact's plinth (y CAP): a capital band proud of
  * the shaft (group 1: gold on first place's pillar, painted on the others), then three stone courses
  * stepping out to the abacus (group 0).
  */
@@ -55,7 +56,7 @@ export function capGeometry(radius: number): THREE.BufferGeometry {
 function shaftGeometry(face: Face, radius: number, height: number, faceY: number) {
   const r = radius;
   const body = new THREE.BoxGeometry(2 * r, height, 2 * r).translate(0, height / 2 - faceY, -r);
-  const plinth = new THREE.BoxGeometry(0.8, PLINTH, 0.8).translate(0, height - faceY + CAP + PLINTH / 2, -r);
+  const plinth = new THREE.BoxGeometry(1.02, PLINTH, 1.02).translate(0, height - faceY + CAP + PLINTH / 2, -r);
   const stone = mergeGeometries([body, plinth].map((g) => g.toNonIndexed()), false)!;
   const panel = new THREE.PlaneGeometry(face.w, face.h).toNonIndexed().translate(0, 0, 0.003);
   const merged = mergeGeometries([panel, stone], true)!;
@@ -97,29 +98,36 @@ function crackTexture(seed: number) {
   return tex;
 }
 
-type Props = { materials: Materials; carve: CarveTier; grains: number; still: boolean };
+type Props = {
+  materials: Materials;
+  carve: CarveTier;
+  grains: number;
+  still: boolean;
+  /** The sculpted artifacts (artifacts.ts), one per place; World owns and disposes them. */
+  artifacts: Record<1 | 2 | 3, ArtifactParts>;
+};
 
 /**
  * Chapter 6: the prize chamber. Three square pillars rise from its floor as
  * the camera enters, third place first, first place last and tallest in the
  * middle; sand pours off their tops and the floor cracks round their feet.
- * Each carries its prize carved on the face toward the hall and a trophy
- * turning slowly on top, which turns toward a hovering pointer.
+ * Each carries its prize carved on the face toward the hall and on top an
+ * artifact after the great funerary masks (artifacts.ts): the boy king's
+ * gold mask for first place, Anubis for second, Sobek for third. Each turns
+ * slowly to and fro, and toward a hovering pointer.
  */
-export function Pillars({ materials: m, carve, grains, still }: Props) {
+export function Pillars({ materials: m, carve, grains, still, artifacts }: Props) {
   const height = useThree((s) => s.size.height);
   const dpr = useThree((s) => s.viewport.dpr);
   const pillars = useMemo(
     () =>
       PILLARS.map((p) => {
-        const kind = KIND[p.place];
-        const metal = METAL[kind];
         const crack = crackTexture(17 + p.place * 5);
         return {
           p,
           surface: SURFACES.find((s) => s.id === `pillar-${p.place}`)!,
-          trophy: trophyGeometry(kind),
-          metal: new THREE.MeshPhongMaterial({ color: metal.color, specular: metal.specular, emissive: metal.emissive, shininess: 90 }),
+          parts: artifacts[p.place],
+          relic: relicMaterials(ARTIFACT_KIND[p.place]),
           cap: capGeometry(p.radius),
           stone: { build: (face: Face) => shaftGeometry(face, p.radius, p.height, p.faceY), material: m.tabletStone },
           crack,
@@ -129,17 +137,17 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
           ),
           pour: createPourMaterial("#c9ab7c"),
           pourGeo: pourGeometry(p.radius, grains, 71 + p.place),
-          spin: p.place * 2.1,
+          // Each starts at its own point in the sway.
+          phase: p.place * 2.1,
           hover: 0,
         };
       }),
-    [m.tabletStone, grains],
+    [m.tabletStone, grains, artifacts],
   );
   useEffect(
     () => () => {
       for (const x of pillars) {
-        x.trophy.dispose();
-        x.metal.dispose();
+        x.relic.forEach((r) => r.dispose());
         x.cap.dispose();
         x.crack.dispose();
         x.crackMat.dispose();
@@ -151,10 +159,18 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
   );
 
   const band = useMemo(() => withTempleShading(new THREE.MeshLambertMaterial({ color: "#8a4a2c" }), { contact: false }), []);
-  useEffect(() => () => band.dispose(), [band]);
+  // First place's capital band is gilt.
+  const gilt = useMemo(() => new THREE.MeshPhongMaterial({ color: "#c9982c", specular: "#ffe7a8", shininess: 70, emissive: "#3b2405" }), []);
+  useEffect(
+    () => () => {
+      band.dispose();
+      gilt.dispose();
+    },
+    [band, gilt],
+  );
 
   const lifts = useRef<(THREE.Group | null)[]>([]);
-  const trophies = useRef<(THREE.Mesh | null)[]>([]);
+  const relics = useRef<(THREE.Group | null)[]>([]);
   const pointer = usePointerNdc();
   const ray = useMemo(() => new THREE.Raycaster(), []);
   const sphere = useMemo(() => new THREE.Sphere(), []);
@@ -179,20 +195,20 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
       x.pour.uniforms.uTime.value = rig.time;
       x.pour.uniforms.uSize.value = size;
 
-      const t = trophies.current[i];
+      const t = relics.current[i];
       if (!t) return;
-      // Hovered: turn up to 15° toward the pointer, then drift back to the slow turn.
+      // Hovered: turn up to 15° toward the pointer, then drift back to the slow sway.
       let want = 0;
       if (pointer.current && rise > 0.99) {
-        sphere.set(t.getWorldPosition(ndc), TROPHY_HEIGHT * 0.6);
+        sphere.set(t.getWorldPosition(ndc).setY(ndc.y + ARTIFACT_HEIGHT * 0.5), ARTIFACT_HEIGHT * 0.55);
         if (ray.ray.intersectsSphere(sphere)) {
           const centre = ndc.project(camera).x;
           want = THREE.MathUtils.clamp((pointer.current.x - centre) * 8, -1, 1) * HOVER_TURN;
         }
       }
       x.hover += (want - x.hover) * Math.min(1, delta * 6);
-      if (!still && !(want !== 0)) x.spin += delta * 0.25;
-      t.rotation.y = x.spin + x.hover;
+      if (!still && !(want !== 0)) x.phase += delta * 0.32;
+      t.rotation.y = HEADING[x.p.place] + (still ? 0 : Math.sin(x.phase) * SWAY) + x.hover;
     });
   });
 
@@ -207,16 +223,16 @@ export function Pillars({ materials: m, carve, grains, still }: Props) {
           >
             <CarvedFace surface={x.surface} createMaterial={m.createCarved} base={m.tabletPhoto.map.image as ImageBitmap} carve={carve} stone={x.stone} />
             {/* Gold stays the honour colour: first place's capital band is gilt, the others' painted. */}
-            <mesh geometry={x.cap} material={[m.tabletStone, x.p.place === 1 ? x.metal : band]} position={[x.p.x, x.p.height, x.p.z]} castShadow receiveShadow />
-            <mesh
+            <mesh geometry={x.cap} material={[m.tabletStone, x.p.place === 1 ? gilt : band]} position={[x.p.x, x.p.height, x.p.z]} castShadow receiveShadow />
+            <group
               ref={(t) => {
-                trophies.current[i] = t;
+                relics.current[i] = t;
               }}
-              geometry={x.trophy}
-              material={x.metal}
               position={[x.p.x, x.p.height + CAP + PLINTH, x.p.z]}
-              castShadow
-            />
+              scale={ARTIFACT_SCALE}
+            >
+              {x.parts.map((g, s) => (g ? <mesh key={s} geometry={g} material={x.relic[s]} castShadow receiveShadow /> : null))}
+            </group>
           </group>
           <mesh material={x.crackMat} position={[x.p.x, 0.02, x.p.z]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[x.p.radius * 5, x.p.radius * 5]} />

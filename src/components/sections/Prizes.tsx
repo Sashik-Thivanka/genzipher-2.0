@@ -9,8 +9,8 @@ const TIER = { gold: "var(--gz-tier-gold)", electrum: "var(--gz-tier-silver)", c
 const RANK = { 1: "1st", 2: "2nd", 3: "3rd" } as const;
 
 /**
- * Chapter 6: the prize chamber. Three pillars rise from the floor, a trophy
- * on each, the prize carved down its shaft. This is the pillars' copy.
+ * Chapter 6: the prize chamber. Three pillars rise from the floor, an
+ * artifact on each, the prize carved down its shaft. This is the pillars' copy.
  */
 export function Prizes() {
   const c = site.prizes;

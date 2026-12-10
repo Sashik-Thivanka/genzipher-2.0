@@ -8,29 +8,8 @@ import { PILLAR_TOP } from "./layout";
 import { colossusGeometry } from "./geometry";
 import { capGeometry } from "./Pillars";
 import { COLOSSUS_LOW } from "./Temple";
-import { trophyGeometry, trophyProfile } from "./trophy";
 
 const triangles = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3;
-
-test("each trophy is turned finer, within its 6k-triangle ceiling", () => {
-  for (const kind of ["gold", "electrum", "copper"] as const) {
-    const n = triangles(trophyGeometry(kind));
-    expect(n).toBeGreaterThan(4000);
-    expect(n).toBeLessThanOrEqual(6000);
-  }
-});
-
-test("a trophy stands on a stepped base and its stem carries a knop", () => {
-  const p = trophyProfile();
-  // Up from the foot: the base narrows in at least two steps before the stem.
-  const stemR = Math.min(...p.filter((v) => v.y > 0.12 && v.y < 0.3).map((v) => v.x));
-  const base = p.filter((v) => v.y <= 0.12);
-  const widths = [...new Set(base.map((v) => v.x.toFixed(3)))].map(Number).filter((r) => r > stemR * 1.5);
-  expect(widths.length).toBeGreaterThanOrEqual(3);
-  // A knop: a swelling on the stem at least half again its narrowest radius.
-  const stem = p.filter((v) => v.y > 0.12 && v.y < 0.34);
-  expect(Math.max(...stem.map((v) => v.x))).toBeGreaterThan(stemR * 1.5);
-});
 
 test("a pillar's cap is three stepped courses over a capital band, within 600 triangles", () => {
   const r = 0.95;
@@ -41,7 +20,7 @@ test("a pillar's cap is three stepped courses over a capital band, within 600 tr
   expect(groups).toContain(1);
   g.computeBoundingBox();
   const box = g.boundingBox!;
-  // As tall as the cap the trophy stands on, and as wide as the old slab.
+  // As tall as the cap the artifact stands on, and as wide as the old slab.
   expect(box.min.y).toBeCloseTo(0, 6);
   expect(box.max.y).toBeCloseTo(PILLAR_TOP.cap, 6);
   expect(box.max.x).toBeCloseTo(r + 0.12, 6);

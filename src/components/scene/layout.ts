@@ -163,10 +163,10 @@ export const SHOTS: readonly Shot[] = [
   { p: [0, 5.2, -117.5], t: [0, 4.6, -134.5], fov: 52, back: 2 }, // anubis: the jackal on his shrine, between the rounds
   { p: [3.75, 3.2, -115.18], t: [8.2, 3.2, -119.5], fov: 50, back: -2.2, fit: "round-1" }, // round 2: square to the right stela
   { p: [3.4, 4.6, -146], t: [0, 4, -166], fov: 54, back: 1 }, // past Anubis's right flank to the chamber door
-  { p: [0, 3.6, -153.5], t: [0, 4.4, -165], fov: 52, back: 3 }, // prizes: the three pillars
-  { p: [0, 4.4, -160.2], t: [0, 4.4, -165], fov: 52, back: 1, fit: "pillar-1" }, // pillar 1: square to its shaft
-  { p: [-4.4, 3.6, -159.6], t: [-4.4, 3.6, -164.4], fov: 52, back: 1, fit: "pillar-2" }, // pillar 2
-  { p: [4.4, 2.8, -159.6], t: [4.4, 2.8, -164.4], fov: 52, back: 1, fit: "pillar-3" }, // pillar 3
+  { p: [0, 2.9, -153.5], t: [0, 3.3, -165], fov: 52, back: 3 }, // prizes: the three pillars
+  { p: [0, 3.0, -160.2], t: [0, 3.0, -165], fov: 52, back: 1, fit: "pillar-1" }, // pillar 1: square to its shaft
+  { p: [-4.4, 2.45, -159.6], t: [-4.4, 2.45, -164.4], fov: 52, back: 1, fit: "pillar-2" }, // pillar 2
+  { p: [4.4, 1.95, -159.6], t: [4.4, 1.95, -164.4], fov: 52, back: 1, fit: "pillar-3" }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
   // partners: the whole monument right of the copy (between its heading and text on phones)
@@ -249,9 +249,9 @@ export const FORMAT_STELAE: readonly { id: "round1" | "round2"; x: number; z: nu
  * centre to face, carved on the face toward the hall, its centre `faceY` up.
  */
 export const PILLARS: readonly { place: 1 | 2 | 3; x: number; z: number; height: number; radius: number; faceY: number }[] = [
-  { place: 1, x: 0, z: -165, height: 6.4, radius: 0.95, faceY: 4.4 },
-  { place: 2, x: -4.4, z: -164.4, height: 5.4, radius: 0.9, faceY: 3.6 },
-  { place: 3, x: 4.4, z: -164.4, height: 4.6, radius: 0.9, faceY: 2.8 },
+  { place: 1, x: 0, z: -165, height: 4.9, radius: 0.95, faceY: 3.0 },
+  { place: 2, x: -4.4, z: -164.4, height: 4.3, radius: 0.9, faceY: 2.45 },
+  { place: 3, x: 4.4, z: -164.4, height: 3.7, radius: 0.9, faceY: 1.95 },
 ];
 /** On top of each shaft: a cap, then the trophy's plinth (see Pillars.tsx). */
 export const PILLAR_TOP = { cap: 0.26, plinth: 0.12 } as const;

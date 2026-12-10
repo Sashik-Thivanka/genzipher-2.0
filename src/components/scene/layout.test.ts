@@ -91,7 +91,7 @@ const solids: Solid[] = [
   { name: "Anubis", x: ANUBIS.x, z: ANUBIS.z, halfX: ANUBIS.halfX, halfZ: ANUBIS.halfZ, height: ANUBIS.height },
   // A stela: its slab (the wider face and its rim, by its depth), turned toward the road or the hall's axis.
   ...[...AVENUE_TABLETS, ...FORMAT_STELAE].map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: STELA_FACE.wide.w / 2 + STELA_RIM, halfZ: STELA.depth / 2, height: 6, rotY: t.rotY })),
-  // A pillar, its trophy included.
+  // A pillar, its artifact included.
   ...PILLARS.map((p) => ({ name: `pillar ${p.place}`, x: p.x, z: p.z, halfX: p.radius, halfZ: p.radius, height: p.height + 1.4 })),
   // The monument: each course from its front to the back, up to its top; the capstone above the title block.
   ...([3, 2, 1] as const).map((t) => {

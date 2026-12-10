@@ -8,7 +8,7 @@ import { layoutClass, type Vec3 } from "./layout";
  * Reading shots, fitted to their carving for each viewport. The camera stands square to the face,
  * as far back as keeps the whole stone in frame while its text is at least TARGET_X_HEIGHT_PX tall;
  * otherwise nearer, until the text reaches that size or the inscription fills the usable frame,
- * whichever comes first. A stone that must stay whole (a pillar with its trophy) stays whole while
+ * whichever comes first. A stone that must stay whole (a pillar with its artifact) stays whole while
  * its text is at least MIN_X_HEIGHT_PX; a stone with a `nearest` distance is never read from closer.
  * The camera is shifted along the face's own axes so what it frames sits at the centre of the usable
  * frame: below the header, left of the chapter rail.
@@ -45,7 +45,7 @@ export function fitReadingShot(surface: CarvedSurface, vp: Viewport, fov: number
   const dStone = fits(frame.w, frame.h);
   const body = layoutCarving(surface.blocks(), face, measure, surface.opts).bodySize;
   const dTarget = (body * X_HEIGHT * vp.h) / (k * TARGET_X_HEIGHT_PX);
-  // Where the text is just legible: a stone that must stay whole (a pillar and its trophy) gives way
+  // Where the text is just legible: a stone that must stay whole (a pillar and its artifact) gives way
   // only past this, on screens too short for both (a landscape phone).
   // (A tenth of a pixel spare: the camera's shift off the face's axis reads a little smaller.)
   const dLegible = (body * X_HEIGHT * vp.h) / (k * (MIN_X_HEIGHT_PX + 0.1));

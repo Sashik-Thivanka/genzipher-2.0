@@ -154,6 +154,80 @@ export class Sculpt {
   torus(c: V3, R: number, r: number, o: PrimOpts = {}) {
     return this.push(TORUS, c, o, { a: R, b: r }, [-R - r, -r, -R - r], [R + r, r, R + r]);
   }
+
+  /** Move everything sculpted so far by d. */
+  translate(d: V3) {
+    for (const p of this.prims) {
+      p.cx += d[0];
+      p.cy += d[1];
+      p.cz += d[2];
+      for (let i = 0; i < 3; i++) {
+        p.lo[i] += d[i];
+        p.hi[i] += d[i];
+      }
+    }
+    return this;
+  }
+
+  private nearBuf = new Int32Array(64);
+
+  /**
+   * The field at (x, y, z) from only the primitives that could bring it within `reach` (their bounds,
+   * grown by their blend and the reach, hold the point); `reach` or more when none can. Cheap enough to
+   * probe another sculpt from every vertex of this one (see SculptOpts.occluders).
+   */
+  near(x: number, y: number, z: number, reach: number) {
+    if (this.nearBuf.length < this.prims.length) this.nearBuf = new Int32Array(this.prims.length);
+    let n = 0;
+    let solid = false;
+    for (let i = 0; i < this.prims.length; i++) {
+      const p = this.prims[i];
+      const m = p.k + reach;
+      if (x < p.lo[0] - m || x > p.hi[0] + m || y < p.lo[1] - m || y > p.hi[1] + m || z < p.lo[2] - m || z > p.hi[2] + m) continue;
+      this.nearBuf[n++] = i;
+      if (!p.cut) solid = true;
+    }
+    return solid ? field(this.prims, this.nearBuf.subarray(0, n), x, y, z) : reach;
+  }
+
+  /** The field of everything sculpted so far, at p (negative inside). */
+  distance(p: V3) {
+    return field(this.prims, Int32Array.from(this.prims.keys()), p[0], p[1], p[2]);
+  }
+
+  /**
+   * Where a ray from `from` along the unit vector `dir` first meets what is sculpted so far, or null
+   * within `max` metres: for setting a feature on a surface whose blends are hard to work out by hand.
+   */
+  hit(from: V3, dir: V3, max = 2): [number, number, number] | null {
+    const list = Int32Array.from(this.prims.keys());
+    let t = 0;
+    for (let n = 0; n < 400 && t < max; n++) {
+      const x = from[0] + dir[0] * t;
+      const y = from[1] + dir[1] * t;
+      const z = from[2] + dir[2] * t;
+      const d = field(this.prims, list, x, y, z);
+      if (d < 2e-4) return [x, y, z];
+      // Blends and squashed shapes make the field a little more than the true distance: step short.
+      t += Math.max(d * 0.6, 1e-4);
+    }
+    return null;
+  }
+
+  /** The surface normal of what is sculpted so far, at p. */
+  normal(p: V3): [number, number, number] {
+    const list = Int32Array.from(this.prims.keys());
+    const e = 1e-3;
+    const g = [0, 1, 2].map((i) => {
+      const a = [p[0], p[1], p[2]];
+      const b = [p[0], p[1], p[2]];
+      a[i] += e;
+      b[i] -= e;
+      return field(this.prims, list, a[0], a[1], a[2]) - field(this.prims, list, b[0], b[1], b[2]);
+    });
+    const l = Math.hypot(g[0], g[1], g[2]) || 1;
+    return [g[0] / l, g[1] / l, g[2] / l];
+  }
 }
 
 const FAR = 1e6;
@@ -251,12 +325,24 @@ for (let c = 0; c < 8; c++) for (const bit of [1, 2, 4]) if (!(c & bit)) EDGES.p
 const SLICE_MS = 6;
 
 /**
+ * Options for sculptSteps. `ao`: also measure how enclosed the surface is at each vertex (an `ao`
+ * attribute, 1 open … 0 deep in a crevice), sampling the field `ao` metres out along the normal.
+ */
+export type SculptOpts = {
+  ao?: number;
+  /** Other sculpts that shade this one's occlusion (separate pieces of one object, meshed at their own cells). */
+  occluders?: readonly Sculpt[];
+  /** Share vertices between a material's faces (an index buffer, smooth normals, no UVs): about a third of the memory. */
+  indexed?: boolean;
+};
+
+/**
  * Mesh a sculpt at cell size h, yielding every few milliseconds (run it one
  * step per frame). Returns one geometry per material index (null where a
  * material has no faces), each non-indexed with position, normal and world
- * UVs at `tiles[mat]` metres per texture tile.
+ * UVs at `tiles[mat]` metres per texture tile (and `ao`, if asked for).
  */
-export function* sculptSteps(s: Sculpt, h: number, tiles: readonly number[]): Generator<void, (THREE.BufferGeometry | null)[], void> {
+export function* sculptSteps(s: Sculpt, h: number, tiles: readonly number[], opts: SculptOpts = {}): Generator<void, (THREE.BufferGeometry | null)[], void> {
   let last = performance.now();
   const tired = () => performance.now() - last > SLICE_MS;
   const prims = s.prims;
@@ -437,6 +523,32 @@ export function* sculptSteps(s: Sculpt, h: number, tiles: readonly number[]): Ge
     N[v * 3 + 2] = gv[2] / l;
   }
 
+  // Occlusion: march out along the normal; where the field grows slower than the distance walked, other
+  // surfaces close in (Quilez's SDF ambient occlusion, four steps, each weighted half the one before).
+  const A = new Float32Array(V).fill(1);
+  if (opts.ao) {
+    const reach = opts.ao;
+    for (let v = 0; v < V; v++) {
+      if ((v & 255) === 0 && tired()) {
+        yield;
+        last = performance.now();
+      }
+      let occ = 0;
+      let w = 1;
+      for (let k = 1; k <= 4; k++) {
+        const d = (reach * k) / 4;
+        const x = P[v * 3] + N[v * 3] * d;
+        const y = P[v * 3 + 1] + N[v * 3 + 1] * d;
+        const z = P[v * 3 + 2] + N[v * 3 + 2] * d;
+        let f = field(prims, blockAt(x, y, z), x, y, z);
+        for (const o of opts.occluders ?? []) f = Math.min(f, o.near(x, y, z, reach));
+        occ += w * Math.max(0, d - f);
+        w *= 0.5;
+      }
+      A[v] = Math.min(1, Math.max(0, 1 - (occ / reach) * 1.6));
+    }
+  }
+
   // One geometry per material, non-indexed, UVs projected per face (as worldUV does per vertex).
   const out: (THREE.BufferGeometry | null)[] = tiles.map(() => null);
   const byMat: number[][] = tiles.map(() => []);
@@ -454,10 +566,15 @@ export function* sculptSteps(s: Sculpt, h: number, tiles: readonly number[]): Ge
       yield;
       last = performance.now();
     }
+    if (opts.indexed) {
+      out[m] = indexedPart(faces, T, P, N, opts.ao ? A : null);
+      continue;
+    }
     const tile = tiles[m];
     const pos = new Float32Array(faces.length * 9);
     const nor = new Float32Array(faces.length * 9);
     const uv = new Float32Array(faces.length * 6);
+    const ao = opts.ao ? new Float32Array(faces.length * 3) : null;
     faces.forEach((t, f) => {
       let fx = 0;
       let fy = 0;
@@ -483,6 +600,7 @@ export function* sculptSteps(s: Sculpt, h: number, tiles: readonly number[]): Ge
         nor[o] = N[v * 3];
         nor[o + 1] = N[v * 3 + 1];
         nor[o + 2] = N[v * 3 + 2];
+        if (ao) ao[f * 3 + c] = A[v];
         const u = f * 6 + c * 2;
         if (ay >= ax && ay >= az) {
           uv[u] = x / tile;
@@ -500,15 +618,47 @@ export function* sculptSteps(s: Sculpt, h: number, tiles: readonly number[]): Ge
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
     geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    if (ao) geo.setAttribute("ao", new THREE.BufferAttribute(ao, 1));
     geo.computeBoundingSphere();
     out[m] = geo;
   }
   return out;
 }
 
+/** One material's faces as an indexed geometry: each surface vertex once, with its normal (and occlusion). */
+function indexedPart(faces: number[], T: number[], P: number[], N: Float32Array, A: Float32Array | null) {
+  const remap = new Map<number, number>();
+  const index = faces.length * 3 > 65535 ? new Uint32Array(faces.length * 3) : new Uint16Array(faces.length * 3);
+  faces.forEach((t, f) => {
+    for (let c = 0; c < 3; c++) {
+      const v = T[t + c];
+      let i = remap.get(v);
+      if (i === undefined) remap.set(v, (i = remap.size));
+      index[f * 3 + c] = i;
+    }
+  });
+  const pos = new Float32Array(remap.size * 3);
+  const nor = new Float32Array(remap.size * 3);
+  const ao = A ? new Float32Array(remap.size) : null;
+  for (const [v, i] of remap) {
+    for (let k = 0; k < 3; k++) {
+      pos[i * 3 + k] = P[v * 3 + k];
+      nor[i * 3 + k] = N[v * 3 + k];
+    }
+    if (ao && A) ao[i] = A[v];
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  if (ao) geo.setAttribute("ao", new THREE.BufferAttribute(ao, 1));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 /** Mesh a sculpt in one go (tests, tools); the scene runs sculptSteps a frame at a time. */
-export function sculptMesh(s: Sculpt, h: number, tiles: readonly number[]) {
-  const steps = sculptSteps(s, h, tiles);
+export function sculptMesh(s: Sculpt, h: number, tiles: readonly number[], opts: SculptOpts = {}) {
+  const steps = sculptSteps(s, h, tiles, opts);
   let step = steps.next();
   while (!step.done) step = steps.next();
   return step.value;

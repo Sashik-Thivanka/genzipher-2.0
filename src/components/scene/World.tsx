@@ -21,6 +21,7 @@ import { FrameDriver } from "./FrameDriver";
 import { createMaterials, disposeMaterials, type Materials } from "./materials";
 import { buildAnubis, buildSphinx, disposeGeometries, type Statues } from "./statues";
 import { Pillars } from "./Pillars";
+import { type ArtifactParts, buildArtifacts, disposeArtifacts } from "./artifacts";
 import { Sky } from "./Sky";
 import { RADIAL_HIGH, Temple } from "./Temple";
 import { Tablets } from "./Tablets";
@@ -195,6 +196,8 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
   const [behind, setBehind] = useState<BehindKey[]>([]);
   const [anubis, setAnubis] = useState<Statues["anubis"] | null>(null);
   useEffect(() => () => void (anubis && disposeGeometries(anubis)), [anubis]);
+  const [artifacts, setArtifacts] = useState<Record<1 | 2 | 3, ArtifactParts> | null>(null);
+  useEffect(() => () => void (artifacts && disposeArtifacts(artifacts)), [artifacts]);
   const shown = useRef(new Map<BehindKey, () => void>());
   const onFirstFrame = () => {
     performance.mark("gz:opening-frame");
@@ -205,6 +208,7 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
         ...part,
         run: async () => {
           if (part.key === "anubis") setAnubis(await buildAnubis(quality.sculpt));
+          if (part.key === "pillars") setArtifacts(await buildArtifacts(quality.sculpt));
           await new Promise<void>((resolve) => {
             shown.current.set(part.key, resolve);
             setBehind((keys) => [...keys, part.key]);
@@ -239,14 +243,15 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
     beams: <Beams />,
     anubis: anubis ? <Anubis materials={materials} geo={anubis} /> : null,
     rounds: <RoundStelae materials={materials} carve={carve} />,
-    pillars: (
+    pillars: artifacts ? (
       <Pillars
+        artifacts={artifacts}
         materials={materials}
         carve={carve}
         grains={quality.pourGrains}
         still={still}
       />
-    ),
+    ) : null,
     monument: <Monument materials={materials} carve={carve} />,
   };
   return (

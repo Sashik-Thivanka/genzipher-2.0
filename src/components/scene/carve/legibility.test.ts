@@ -120,12 +120,12 @@ test("every inscription is whole and centred at its reading shot", () => {
       const cy = HEADER_PX + uh / 2;
       if (Math.min(Math.abs(mid.y - cy), Math.abs(stone.y - cy)) > 0.02 * uh)
         failures.push(`${tag}: ${(mid.y - cy).toFixed(0)} px off centre vertically`);
-      // A pillar's trophy stays in frame, unless the screen is too short for it and legible text both.
+      // A pillar's artifact stays in frame, unless the screen is too short for it and legible text both.
       if (frame.whole) {
         const top = onScreen(s, w, h, 0, frame.cy + frame.h / 2);
         const body = layoutCarving(s.blocks(), face, mono, s.opts).bodySize;
         const px = xHeightPx(s, body, pathPose(s.read(), { w, h }), h).px;
-        if (top.y < HEADER_PX - 0.5 && px > MIN_X_HEIGHT_PX + 0.15) failures.push(`${tag}: trophy out of frame`);
+        if (top.y < HEADER_PX - 0.5 && px > MIN_X_HEIGHT_PX + 0.15) failures.push(`${tag}: artifact out of frame`);
       }
     }
   }
