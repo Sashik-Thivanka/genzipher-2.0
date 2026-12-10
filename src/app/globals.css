@@ -196,10 +196,15 @@
     letter-spacing: -0.02em;
     line-height: 1.15;
     text-wrap: balance;
-    /* A tight dark underlay keeps the glyphs' edges over bright stone and sky; the scene's glow sits over it. */
+    /*
+     * No veil darkens the scene, so headings carry their own dark: a tight edge and a deeper halo keep
+     * the glyphs over bright stone and sky; the scene's glow sits over it.
+     */
     text-shadow:
-      0 1px 3px rgb(14 9 6 / 0.45),
-      0 0 0.6em rgb(var(--scene-glow) / var(--glow-a));
+      0 1px 3px rgb(14 9 6 / 0.5),
+      0 0 0.25em rgb(14 9 6 / 0.7),
+      0 0 0.7em rgb(14 9 6 / 0.6),
+      0 0 1.4em rgb(14 9 6 / 0.45);
   }
   /* The one accent word in a headline: Cabin Italic, a touch larger, in the text colour. */
   .accent {
@@ -234,7 +239,9 @@
    * like a lens, not a band per section: lib/stage weights each kind by how
    * much of its section is on screen and tints it with the scene's light.
    * Phones get an even veil (text spans the width); wide screens darken only
-   * the side the text sits on and leave the scene open on the other.
+   * the side the text sits on and leave the scene open on the other. Only the
+   * last three chapters (Partners, FAQ, Contact) ask for one (`veil` on
+   * Chapter); the rest sit straight on the scene with their text's halo.
    */
   .veil {
     position: fixed;
@@ -328,10 +335,13 @@
    */
   /* Opacity falls faster than blur rises (squared), so a fading block never lingers as a smear. */
   [data-depth] {
-    /* Copy floats over the live scene, which turns bright at the pillars and at dawn: a soft dark halo keeps it legible (inherited; headings set their own). */
+    /* Copy floats over the live scene with no veil, bright at the pillars and at dawn: its own dark halo keeps it legible (inherited; headings set their own). */
     text-shadow:
-      0 1px 2px rgb(14 9 6 / 0.55),
-      0 0 1.1em rgb(14 9 6 / 0.4);
+      0 0 1px rgb(14 9 6 / 0.9),
+      0 1px 2px rgb(14 9 6 / 0.85),
+      0 0 0.35em rgb(14 9 6 / 0.75),
+      0 0 1em rgb(14 9 6 / 0.6),
+      0 0 2em rgb(14 9 6 / 0.4);
     opacity: calc(var(--d-in, 1) * var(--d-in, 1) * (1 - var(--d-out, 0)) * (1 - var(--d-out, 0)));
     transform: translate3d(0, calc((1 - var(--d-in, 1)) * 2rem - var(--d-out, 0) * 1.75rem), 0)
       scale(calc(0.96 + var(--d-in, 1) * 0.04 + var(--d-out, 0) * 0.045));
@@ -349,23 +359,24 @@
     transform: none !important;
   }
   /*
-   * A phone's even veil yields to a carving being read, since it would cover the stone too; the text on
-   * screen with it (the Partners heading over the dawn sky) makes up what it lost (lib/stage
-   * --veil-lost) with a deeper halo of its own, which leaves the stone lit.
+   * A phone's even veil yields to a carving being read (the Partners tablets), since it would cover the stone
+   * too; the text on screen with it makes up what it lost (lib/stage --veil-lost) with a wider halo still.
    */
   @media (max-width: 63.99rem) {
-    .display {
-      text-shadow:
-        0 1px 3px rgb(14 9 6 / 0.45),
-        0 0 0.25em rgb(14 9 6 / calc(0.75 * var(--veil-lost, 0))),
-        0 0 0.7em rgb(14 9 6 / calc(0.7 * var(--veil-lost, 0))),
-        0 0 1.4em rgb(14 9 6 / calc(0.5 * var(--veil-lost, 0))),
-        0 0 0.6em rgb(var(--scene-glow) / calc(var(--glow-a) * (1 - var(--veil-lost, 0))));
-    }
     [data-depth] {
       text-shadow:
-        0 1px 2px rgb(14 9 6 / 0.55),
-        0 0 1.1em rgb(14 9 6 / calc(0.4 + 0.3 * var(--veil-lost, 0)));
+        0 0 1px rgb(14 9 6 / 0.9),
+        0 1px 2px rgb(14 9 6 / 0.85),
+        0 0 0.35em rgb(14 9 6 / 0.75),
+        0 0 1em rgb(14 9 6 / 0.6),
+        0 0 2em rgb(14 9 6 / calc(0.4 + 0.3 * var(--veil-lost, 0)));
+    }
+    .display {
+      text-shadow:
+        0 1px 3px rgb(14 9 6 / 0.5),
+        0 0 0.25em rgb(14 9 6 / 0.7),
+        0 0 0.7em rgb(14 9 6 / 0.6),
+        0 0 1.4em rgb(14 9 6 / calc(0.45 + 0.3 * var(--veil-lost, 0)));
     }
   }
   /* Keyboard focus always brings a block fully into view. */
@@ -480,6 +491,30 @@
   }
 }
 
+/*
+ * Register's copy sits over the gate's carvings and torches: a soft gradient of the scene's dark behind it,
+ * so it reads as shade, not a card. The box reaches further below the text than above it, which lowers its
+ * centre onto the paragraph; the gradient is centred in the box and gone by 66% of the way to a corner, which
+ * is inside every edge (an edge's midpoint lies at 71%), so it never ends in a line.
+ */
+.call-backdrop {
+  position: absolute;
+  inset: -12% 6% -28%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgb(var(--veil-rgb) / 0.68) 0%,
+    rgb(var(--veil-rgb) / 0.52) 34%,
+    rgb(var(--veil-rgb) / 0.2) 52%,
+    transparent 66%
+  );
+}
+@media (max-width: 63.99rem) {
+  .call-backdrop {
+    inset: -8% -1.5rem -24%;
+  }
+}
+
 /* Static film grain for the scene backdrop (an SVG noise tile, rasterised once). */
 .grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -495,6 +530,7 @@
   }
   .veil,
   .haze-top,
+  .call-backdrop,
   [data-scroll-cue] {
     display: none;
   }
@@ -516,30 +552,29 @@
   transition: opacity 240ms linear !important;
 }
 
-:root {
-  --carved-backdrop: rgb(12 9 8 / 0.78);
-}
-
 /*
  * Carved copy: text the 3D world carves into stone (tablets, doors, pillars).
  * Once its carving is on the stone and legible (data-legible="true", set by
  * CarvedFace) the stone carries it and this copy turns transparent, keeping its place in the layout (the scroll length and the
  * camera's waypoints are measured from it) and in the accessibility tree.
  * With reduced motion, a lost or absent world, or carvings off (fonts failed)
- * it reads on the veil like any other text.
+ * it reads like any other page text. Whenever it shows it is plain text with
+ * the page's dark halo: never a card or panel over the scene.
  */
+[data-carved] {
+  text-shadow:
+    0 0 1px rgb(14 9 6 / 0.9),
+    0 1px 2px rgb(14 9 6 / 0.85),
+    0 0 0.35em rgb(14 9 6 / 0.75),
+    0 0 1em rgb(14 9 6 / 0.6),
+    0 0 2em rgb(14 9 6 / 0.4);
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-carved] {
     transition: opacity 0.6s var(--ease-glide);
   }
   html[data-scene="ready"]:not([data-carving="off"]) [data-carved][data-legible="true"] {
     opacity: 0;
-  }
-  /* Until its carving lands (it builds after the reveal, nearest stop first) the copy reads on a backdrop over the bare stone. */
-  html[data-scene="ready"] [data-carved]:not([data-legible="true"]) {
-    background: var(--carved-backdrop);
-    box-shadow: 0 0 0 1rem var(--carved-backdrop);
-    border-radius: 0.5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -550,23 +585,14 @@
 html[data-carving="off"] [data-carved] {
   opacity: 1;
 }
-/* Below lg the doors fill the frame: the timeline's line and dots would cross their carving, so they step aside while it shows. */
-@media (width < 64rem) {
-  html[data-scene="ready"]:not([data-carving="off"]) [data-gate-mark] {
-    opacity: 0;
-  }
-}
 
 /*
- * A carving too small to read at this viewport (see CarvedFace): show its copy, on a dark backdrop over
- * the bare stone. The backdrop reaches past the copy as a spread shadow, never as padding: the copy's
- * box stays as measured, or every camera stop after it would be out of step with the page.
+ * A carving whose ink lacks contrast on its stone (see CarvedFace; never for its size, which always stays
+ * carved): show its copy over the bare stone, as plain text with its halo. Nothing here may change the copy's box: every camera stop after it is
+ * measured from it.
  */
 html[data-scene="ready"] [data-carved][data-legible="false"] {
   opacity: 1;
-  background: var(--carved-backdrop);
-  box-shadow: 0 0 0 1rem var(--carved-backdrop);
-  border-radius: 0.5rem;
 }
 /* A door's carving is centred on its slab, so the copy standing in for it is too. */
 html[data-scene="ready"] [data-gate] [data-carved][data-legible="false"] {

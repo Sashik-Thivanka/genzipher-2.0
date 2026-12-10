@@ -13,6 +13,8 @@
  *   the veil and stone surfaces through `--scene-glow` and `--veil-rgb`.
  * - Veil: one fixed veil darkens the side of the view the text sits on. Each
  *   `data-veil` section adds its kind, weighted by how much of it is on screen.
+ *   Only the last three chapters (Partners, FAQ, Contact) ask for one; the
+ *   rest sit straight on the scene, their text carrying its own dark halo.
  *
  * Reduced motion keeps the light and the veil but turns depth off: every
  * block stays put and fully visible.

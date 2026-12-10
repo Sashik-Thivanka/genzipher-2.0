@@ -16,7 +16,7 @@ import { GateProgress } from "./GateProgress";
 export function Journey() {
   const c = site.journey;
   return (
-    <Chapter id="journey" index={4} veil="left" className="py-[18vh]">
+    <Chapter id="journey" index={4} className="py-[18vh]">
       <div className="shell relative grid grid-cols-12 gap-x-6">
         <div className="col-span-12 lg:col-span-7 xl:col-span-6">
           {/* The chapter's shot frames its heading at the corridor's mouth; the doors are waypoints after it. */}
@@ -27,17 +27,10 @@ export function Journey() {
             <SectionHeading id="journey" index={4} title={c.heading} lead={c.subtext} className="mt-4" />
           </div>
 
+          {/* No track of its own down the side: the chapter rail is the page's one progress mark. */}
           <ol data-gates className="relative mt-[60vh]">
-            <span aria-hidden data-gate-mark className="absolute top-3 bottom-[8vh] left-[7px] w-[2px] bg-line">
-              <span data-gate-fill className="absolute inset-0 origin-top bg-strong" />
-            </span>
             {c.milestones.map((m, i) => (
-              <li key={m.title} data-gate data-hold="0.35" className="group relative min-h-[85vh] pl-10 last:min-h-0 last:pb-[6vh] sm:pl-12">
-                <span
-                  aria-hidden
-                  data-gate-mark
-                  className="absolute top-[0.625rem] left-0 size-4 rounded-full border-[1.5px] border-strong bg-canvas transition-[background-color,border-color,box-shadow] duration-500 group-[.is-next]:border-brand group-[.is-next]:bg-brand group-[.is-next]:shadow-[0_0_0_6px_rgb(205_163_111/0.35)]"
-                />
+              <li key={m.title} data-gate data-hold="0.35" className="group relative min-h-[85vh] last:min-h-0 last:pb-[6vh]">
                 <CarvedCopy id={`door-${i}`}>
                   <p className="label text-secondary group-[.is-next]:text-intent">
                     <time dateTime={m.at}>{m.when}</time>

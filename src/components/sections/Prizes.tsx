@@ -15,12 +15,11 @@ const RANK = { 1: "1st", 2: "2nd", 3: "3rd" } as const;
 export function Prizes() {
   const c = site.prizes;
   return (
-    <Chapter id="prizes" index={6} veil="center" hold={1} className="flex min-h-[150svh] flex-col py-[12vh]">
+    <Chapter id="prizes" index={6} hold={1} className="flex min-h-[150svh] flex-col py-[12vh]">
       {/* The anchor (centred when the camera arrives) is the heading with room above it, so the heading sits low, under the pillars' carvings. */}
       <div className="shell relative">
-        {/* Its own bottom veil: the heading and the amounts rest low, over the lit floor and the central pillar's foot. */}
         {/* Centred however tall: its top half is room for the pillars, its text below (lib/journey). */}
-        <div data-chapter-anchor="center" data-veil="bottom" className="pt-[50vh]">
+        <div data-chapter-anchor="center" className="pt-[50vh]">
           {/* The lead sits over the pale central pillar: primary text, like the heading, holds there. */}
           <SectionHeading id="prizes" index={6} title={c.heading} lead={<span className="text-primary">{c.subheading}</span>} align="center" />
           {/*

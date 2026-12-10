@@ -34,8 +34,8 @@ export function setScrollLocked(locked: boolean) {
  * (see lib/stage). The 3D scene renders from the same ticker, so scroll,
  * camera and text never drift apart.
  *
- * Reduced motion: no smooth scrolling and no depth; progress, light and the
- * veil still track native scroll.
+ * Reduced motion: no smooth scrolling and no depth; progress and light still
+ * track native scroll.
  */
 export function SmoothScroll() {
   useEffect(() => {

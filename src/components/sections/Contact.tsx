@@ -16,7 +16,7 @@ export function Contact() {
           {c.people.map((p, i) => {
             const [local, domain] = "email" in p && p.email ? p.email.split("@") : [];
             return (
-              <li key={p.name} data-depth data-depth-lag={i} className="flex flex-col rounded-lg border border-line bg-[rgb(var(--veil-rgb)/0.72)] p-6">
+              <li key={p.name} data-depth data-depth-lag={i} className="flex flex-col border-t border-line pt-6">
                 {/* The first name in a cartouche, like a royal name on a temple wall. */}
                 <span className="inline-flex h-12 items-center self-start rounded-full border border-line-bright px-4">
                   <span aria-hidden className="font-glyph text-[1.35rem] leading-none tracking-[0.08em] text-primary">

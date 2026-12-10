@@ -11,8 +11,13 @@ test("carved copy turns transparent only once its carving is on the stone and le
   }
 });
 
-test("copy whose carving hasn't landed reads on the backdrop", () => {
-  expect(css).toMatch(/prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*html\[data-scene="ready"\] \[data-carved\]:not\(\[data-legible="true"\]\)\s*\{[^}]*background/);
+test("carved copy that shows is plain text with a dark halo, never a card", () => {
+  expect(css).toMatch(/\n\[data-carved\] \{\s*text-shadow:/);
+  for (const [, selector, body] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (!selector.includes("[data-carved]")) continue;
+    expect({ selector: selector.trim(), card: /background|box-shadow|border-radius|backdrop-filter/.test(body) }).toEqual({ selector: selector.trim(), card: false });
+  }
+  expect(css).not.toContain("--carved-backdrop");
 });
 
 test("reduced motion and a lost world show the copy", () => {
@@ -24,7 +29,13 @@ test("copy shows when carvings are off (fonts failed)", () => {
   expect(css).toMatch(/html\[data-carving="off"\][^{]*\[data-carved\][^{]*\{[^}]*opacity:\s*1/);
 });
 
-test("copy shows where the stone is too small to read at this viewport", () => {
+test("screen size never lifts carved text off its stone: only ink without contrast does", () => {
+  const face = readFileSync("src/components/scene/carve/CarvedFace.tsx", "utf8");
+  expect(face).toMatch(/const legible = useMemo\(\(\) => carvedContrast\(photoMean\) >= 4\.5, \[photoMean\]\);/);
+  expect(face).not.toMatch(/MIN_X_HEIGHT_PX|xHeightPx/);
+});
+
+test("copy shows where the stone cannot carry it (ink without contrast)", () => {
   expect(css).toMatch(/html\[data-scene="ready"\][^{]*\[data-carved\]\[data-legible="false"\][^{]*\{[^}]*opacity:\s*1/);
   // It must come after the rule that hides carved copy, so it wins.
   expect(css.indexOf('[data-legible="false"]')).toBeGreaterThan(css.indexOf('html[data-scene="ready"]:not([data-carving="off"]) [data-carved]'));

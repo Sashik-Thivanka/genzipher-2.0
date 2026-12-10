@@ -6,8 +6,11 @@ type Props = {
   id: ChapterId;
   /** Page order (the chapter index). */
   index: number;
-  /** Which side of the view the fixed veil darkens while this chapter is on screen. */
-  veil: VeilKind;
+  /**
+   * Which side of the view the fixed veil darkens while this chapter is on screen. Only the last three
+   * chapters have one; without it the text sits straight on the scene with its own halo.
+   */
+  veil?: VeilKind;
   children: ReactNode;
   className?: string;
   /** Viewport heights of scroll the camera holds still on this chapter's shot (for reading a carving). */

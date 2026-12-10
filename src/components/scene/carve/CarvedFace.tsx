@@ -15,7 +15,7 @@ import { layoutClass } from "../layout";
 import { pathPose } from "../path";
 import { loadTextureFonts } from "../textures";
 import { type CarvedLayout, type Face, layoutCarving } from "./layout";
-import { carvedContrast, facePxPerM, MIN_X_HEIGHT_PX, xHeightPx } from "./legibility";
+import { carvedContrast, facePxPerM } from "./legibility";
 import { type Carving, fontMeasure, paintCarving } from "./paint";
 import type { CarvedSurface } from "./surfaces";
 import { bytesPerTexel, type CarveTier, carveTexels, faceShare } from "./texels";
@@ -80,7 +80,7 @@ function wearBare(material: THREE.MeshLambertMaterial, relief: boolean) {
   material.needsUpdate = true;
 }
 
-/** Mark the DOM copy readable (shown over the veil) when the stone cannot be read at this viewport. */
+/** Mark the DOM copy readable (shown on the page) when the stone cannot be read at this viewport. */
 function markLegible(id: string, legible: boolean | null) {
   for (const el of document.querySelectorAll<HTMLElement>(`[data-carved="${id}"]`)) {
     if (legible === null) delete el.dataset.legible;
@@ -194,14 +194,11 @@ export function CarvedFace({
     [material, surface],
   );
 
-  // Is the stone readable at this viewport: big enough, and dark enough on its stone? If not, the page
-  // shows the copy, and the panel goes bare.
-  const legible = useMemo(() => {
-    if (!carved) return true;
-    const pose = pathPose(surface.read(), { w: size.width, h: size.height });
-    return xHeightPx(surface, carved.layout.bodySize, pose, size.height).px >= MIN_X_HEIGHT_PX && carvedContrast(photoMean) >= 4.5;
-  }, [carved, surface, size.width, size.height, photoMean]);
-  // With reduced motion the page's copy reads on the veil (see globals.css), so the stone stays bare beneath it.
+  // Is the ink dark enough on its stone? If not, the page shows the copy, and the panel goes bare. Size
+  // never decides it: on any screen the text stays carved on its stone (the reading shots are fitted so it
+  // reads; see fit.ts), never lifted off it onto the page.
+  const legible = useMemo(() => carvedContrast(photoMean) >= 4.5, [photoMean]);
+  // With reduced motion the page's copy shows (see globals.css), so the stone stays bare beneath it.
   const still = useReducedMotion();
   // A carving painted for another class waits under bare stone until its repaint lands.
   const state: FaceState = { painted: carved !== null, current: carved?.face === face, legible, still };
@@ -219,7 +216,7 @@ export function CarvedFace({
     material.needsUpdate = true;
   }, [carved, fresh, material, bumpScale, relief]);
   // The reading light: full at this face's stop, whatever else lights the scene (see reading.ts), and
-  // the page's veil yields to it (lib/stage). Both only while the stone carries the copy: a bare panel
+  // a chapter's veil yields to it (lib/stage). Both only while the stone carries the copy: a bare panel
   // under the page's copy stays plain stone, and the veil keeps that copy readable.
   const read = material.userData.gzRead as { value: THREE.Color } | undefined;
   useFrame(({ camera }) => {

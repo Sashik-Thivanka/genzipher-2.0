@@ -6,7 +6,7 @@ import { gsap } from "@/lib/gsap";
 import { doorCounter, journey } from "@/lib/journey";
 
 /**
- * Below lg the doors fill the frame and the timeline steps aside, so a counter at the foot of the
+ * Below lg the doors fill the frame and the chapter rail is hidden, so a counter at the foot of the
  * screen says which door of six the camera stands before, while the corridor is on screen. It wears
  * the depth system's halo; not data-depth itself, which fades a block by its place on the page, and
  * a fixed counter has none. Hidden with reduced motion, where the camera cuts between chapters.

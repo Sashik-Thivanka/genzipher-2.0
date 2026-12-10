@@ -10,7 +10,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 export function Format() {
   const c = site.format;
   return (
-    <Chapter id="format" index={5} veil="bottom" className="py-[18vh]">
+    <Chapter id="format" index={5} className="py-[18vh]">
       <div className="shell relative">
         <div data-chapter-anchor>
           <SectionHeading id="format" index={5} title={c.heading} />
