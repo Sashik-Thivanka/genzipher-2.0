@@ -4,18 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { chapters, site } from "@/content/site";
 import { useActiveChapter } from "@/lib/useActiveChapter";
 import { scrollToTarget, setScrollLocked } from "@/components/providers/SmoothScroll";
+import { LogoPicture } from "@/components/brand/LogoPicture";
 import { ActionButton } from "@/components/ui/ActionButton";
-import { Wordmark } from "./Wordmark";
 
 /** The content team's menu, minus Home (the logo is the way home). */
 const NAV = site.nav.filter((n) => n.href !== "#top");
 /** The chapter a menu link points to. */
 const idOf = (href: string) => href.slice(1);
 
+/** The header logo's width on the page (its height is 18, 22 and 26 px; see the link below). */
+const HEADER_LOGO_SIZES = "(min-width: 64rem) 155px, (min-width: 40rem) 131px, 107px";
+
 /**
  * The header floats in the scene: no panel, the haze below it (.haze-top)
- * thins the text that rises underneath. On phones the call to action joins
- * it once the hero's own button has scrolled away.
+ * thins the text that rises underneath. Its logo is the hero's bronze logo,
+ * small: it fades in once the hero (where the same logo stands large) has
+ * scrolled away, and shows at once while the menu is open or the link has
+ * the keyboard's focus. On phones the call to action joins it then too.
  */
 export function SiteHeader() {
   const active = useActiveChapter();
@@ -56,8 +61,14 @@ export function SiteHeader() {
   return (
     <header data-site-header className={`fixed inset-x-0 top-0 z-40 transition-[background-color] duration-300 ${open ? "bg-canvas" : ""}`}>
       <div className="shell flex h-(--header-h) items-center justify-between gap-6">
-        <a href="#top" className="shrink-0" aria-label={`${site.event.name}, back to top`}>
-          <Wordmark compact={pastHero && !open} />
+        <a
+          href="#top"
+          aria-label={`${site.event.name}, back to top`}
+          className={`block aspect-[1895/319] h-[18px] shrink-0 transition-opacity duration-300 focus-visible:opacity-100 sm:h-[22px] lg:h-[26px] ${
+            pastHero || open ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <LogoPicture alt="" sizes={HEADER_LOGO_SIZES} priority={false} />
         </a>
 
         <nav aria-label="Sections" className="hidden lg:block">
