@@ -48,8 +48,14 @@ export const viewport: Viewport = {
  * Runs before first paint: mark that JS runs, so the preloader shows (only
  * then, and only for what is left of its cap: PRELOADER_CAP_MS from
  * navigation start). No-JS visitors go straight to the page.
+ *
+ * First it drops whitespace-only text from <head>. Hosts inject markup there:
+ * Netlify adds a comment plus a newline on *.netlify.app. React tolerates the
+ * comment, but the stray text node fails hydration (#418), and the client
+ * re-render that follows resets <html>, taking the .js class (and with it the
+ * preloader) away.
  */
-const jsOptIn = `var d=document.documentElement,l=${PRELOADER_CAP_MS}-performance.now();d.classList.add('js');if(l<1000)d.classList.add('js-late');d.style.setProperty('--preloader-left',Math.max(0,l)+'ms')`;
+const jsOptIn = `for(var n=document.head.firstChild,x;n;n=x){x=n.nextSibling;if(n.nodeType===3&&!n.data.trim())n.remove()}var d=document.documentElement,l=${PRELOADER_CAP_MS}-performance.now();d.classList.add('js');if(l<1000)d.classList.add('js-late');d.style.setProperty('--preloader-left',Math.max(0,l)+'ms')`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
