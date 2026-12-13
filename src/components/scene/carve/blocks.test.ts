@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { site } from "@/content/site";
+import { tieAll } from "@/lib/typeset";
 import { aboutBlocks, chapterBlocks, milestoneBlocks, pillarBlocks, roundBlocks } from "./blocks";
 import { GOLD_LEAF, INK, PIGMENT } from "./ink";
 import type { CarveBlock } from "./layout";
@@ -23,7 +24,7 @@ test("milestones carry title, date line and copy verbatim, workshop names in bol
 test("about and chapter keep the copy and its bold phrases", () => {
   const about = aboutBlocks();
   expect(about[0].runs[0]).toEqual({ text: site.about.heading, style: "heading" });
-  expect(about.flatMap((b) => b.runs).filter((r) => r.style === "bold").map((r) => r.text)).toEqual(["GenZipher 2.0", "CSSL GenZ Chapter of UCSC"]);
+  expect(about.flatMap((b) => b.runs).filter((r) => r.style === "bold").map((r) => r.text)).toEqual(tieAll(["GenZipher 2.0", "CSSL GenZ Chapter of UCSC"]));
   expect(text(chapterBlocks())).toContain(site.chapter.paragraphs[1]);
 });
 

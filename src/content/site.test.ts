@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { tie, tieAll } from "@/lib/typeset";
 import { chapters, site } from "./site";
 
 test("current state reads Coming Soon", () => {
@@ -7,7 +8,8 @@ test("current state reads Coming Soon", () => {
 });
 
 test("the hero is the logo alone", () => {
-  expect(site.hero).toEqual({ title: "GENZIPHER 2.0", scrollCue: "Scroll to begin the journey" });
+  // The content is tied (lib/typeset): its literal types are the copy as written, not as set.
+  expect(site.hero as Record<string, string>).toEqual({ title: tie("GENZIPHER 2.0"), scrollCue: "Scroll to begin the journey" });
   expect("countdown" in site).toBe(false);
 });
 
@@ -25,11 +27,13 @@ test("six milestones in date order", () => {
 });
 
 test("prizes are final: a placement without its place in brackets, a title, and the cash amount alone", () => {
-  expect(site.prizes.items.map((p) => [p.placement, p.title, p.prize])).toEqual([
-    ["Champions", "THE CROWN OF RA", "Rs. 50,000"],
-    ["1st Runners-Up", "THE EYE OF HORUS", "Rs. 30,000"],
-    ["2nd Runners-Up", "THE SCROLL OF THOTH", "Rs. 20,000"],
-  ]);
+  expect(site.prizes.items.map((p) => [p.placement, p.title, p.prize])).toEqual(
+    tieAll([
+      ["Champions", "THE CROWN OF RA", "Rs. 50,000"],
+      ["1st Runners-Up", "THE EYE OF HORUS", "Rs. 30,000"],
+      ["2nd Runners-Up", "THE SCROLL OF THOTH", "Rs. 20,000"],
+    ]),
+  );
   // No trophies, plaques or certificates on the pillars, and no participants' footnote.
   expect(JSON.stringify(site.prizes)).not.toMatch(/\(|\+|Trophy|Plaques|Certificate|footnote/);
 });
@@ -49,5 +53,5 @@ test("nav and chapters agree", () => {
 });
 
 test("every prize line is its amount alone, for the pillars and the chapter's amounts line", () => {
-  for (const p of site.prizes.items) expect(p.prize).toMatch(/^Rs\. [\d,]+$/);
+  for (const p of site.prizes.items) expect(p.prize).toMatch(/^Rs\.\u00a0[\d,]+$/);
 });

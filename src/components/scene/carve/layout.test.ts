@@ -35,6 +35,32 @@ describe("layoutCarving", () => {
     expect([...lines.values()].map((s) => s.replace(/\s+/g, " ").trim())).toEqual(["JAN 30 | 8:00 AM", "(24 HOURS) | ON-SITE"]);
   });
 
+  test("a heading that wraps balances its lines, as the page's headings do, rather than leave a word alone", () => {
+    const blocks: CarveBlock[] = [{ runs: [{ text: "Round 1: Selection Round", style: "heading" }] }, ...prose];
+    const l = layoutCarving(blocks, { w: 2, h: 30, pad: 0.1 }, mono, { maxBody: 0.18, minBody: 0.18, headingScale: 1 });
+    const heading = l.runs.filter((r) => r.style === "heading").map((r) => r.text);
+    expect(heading).toEqual(["Round 1:", "Selection Round"]);
+    // Running text still fills its lines.
+    const body = l.runs.filter((r) => r.style === "body");
+    expect(body[0].text.split(" ").length).toBe(Math.floor((1.8 / 0.09 + 1) / 5));
+  });
+
+  test("a no-break space keeps its words on one line, and a | tied to the word before still drops at a break", () => {
+    const text = Array.from({ length: 12 }, () => "JANUARY\u00a016,\u00a02027\u00a0| 8\u00a0HOURS").join(" ");
+    for (const maxBody of [0.08, 0.1, 0.12]) {
+      const l = layoutCarving([{ runs: [{ text, style: "label" }] }], face, mono, { maxBody, minBody: maxBody });
+      const lines = new Map<number, string>();
+      for (const r of l.runs) lines.set(r.y, `${lines.get(r.y) ?? ""} ${r.text}`);
+      expect(lines.size).toBeGreaterThan(2);
+      for (const line of lines.values()) {
+        const words = line.replace(/\s+/g, " ").trim();
+        expect(words.startsWith("|") || words.endsWith("|")).toBe(false);
+        // Whole ties only: no line starts mid-date or mid-duration.
+        expect(words).toMatch(/^(JANUARY 16, 2027|8 HOURS)/);
+      }
+    }
+  });
+
   test("a | separator never hangs at the end of a line or opens the next", () => {
     const text = Array.from({ length: 30 }, (_, i) => ["DEC 19, 2026", "7:00 PM", "ONLINE"][i % 3]).join(" | ");
     for (const maxBody of [0.08, 0.1, 0.12, 0.14]) {

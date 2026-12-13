@@ -125,8 +125,21 @@
     overflow-x: clip;
   }
 
-  p {
+  /*
+   * Line breaks: headings and labels balance their lines; running text avoids a last word alone.
+   * The copy itself ties what must not split (lib/typeset).
+   */
+  p,
+  li,
+  dd,
+  summary {
     text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
   }
 
   ::selection {
@@ -169,6 +182,7 @@
     line-height: 1rem;
     letter-spacing: 0.16em;
     text-transform: uppercase;
+    text-wrap: balance;
   }
 
   /*

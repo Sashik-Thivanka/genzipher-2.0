@@ -12,6 +12,8 @@
  * - Partners: replace a `null` in `partners.sponsors` with `{ name, logo, url }` as each is revealed.
  */
 
+import { tieAll } from "@/lib/typeset";
+
 export type RegistrationState = "soon" | "open" | "closed";
 
 export type Milestone = {
@@ -63,7 +65,11 @@ export const chapters = [
 
 export type ChapterId = (typeof chapters)[number]["id"];
 
-export const site = {
+/**
+ * Write the copy with ordinary spaces: on its way out it is tied (lib/typeset), so dates, times,
+ * "Top 10" and the like never split across a line, on the page or on the stone.
+ */
+export const site = tieAll({
   /** Names and the share description (page metadata, header and footer). */
   event: {
     name: "GenZipher 2.0",
@@ -328,5 +334,4 @@ export const site = {
     ],
     copyright: "© 2026–2027 CSSL GenZ Chapter of UCSC. All Rights Reserved.",
   },
-} as const;
-
+} as const);

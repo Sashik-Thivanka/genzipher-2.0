@@ -62,9 +62,11 @@ function words(block: CarveBlock, body: number, headingScale: number, measure: M
     const tracking = st.tracking * size;
     const width = (t: string) => measure(t, st.font, size) + tracking * t.length;
     let lead = (st.lead ?? 0) * size;
-    for (const part of run.text.split(/(\s+)/)) {
+    // A no-break space (lib/typeset) joins its words into one; one before a separator ("2027 | 8 HOURS")
+    // only keeps it off the next line in the page's copy: here a separator drops where a line breaks.
+    for (const part of run.text.replace(/\u00a0\|/g, " |").split(/([^\S\u00a0]+)/)) {
       if (!part) continue;
-      if (/^\s+$/.test(part)) {
+      if (/^[^\S\u00a0]+$/.test(part)) {
         spaced = true;
         if (part.includes("\n")) broken = true;
         continue;
@@ -101,25 +103,53 @@ function trimSeparators(line: Line): Line {
   return line;
 }
 
+/** Fill lines up to `width`, breaking where a word would pass it or where the copy breaks the line. */
+function wrap(ws: readonly Word[], width: number, align: Line["align"], gap: number): Line[] {
+  const lines: Line[] = [];
+  let line: Line = { words: [], width: 0, size: 0, align, gap };
+  for (const w of ws) {
+    const add = line.words.length ? w.space + w.width : w.width;
+    if (line.words.length && (w.breakBefore || line.width + add > width)) {
+      lines.push(trimSeparators(line));
+      line = { words: [], width: 0, size: 0, align, gap: 0 };
+    }
+    line.width += line.words.length ? w.space + w.width : w.width;
+    line.size = Math.max(line.size, ...w.segments.map((s) => s.size));
+    line.words.push(w);
+  }
+  if (line.words.length) lines.push(trimSeparators(line));
+  return lines;
+}
+
+/** Headings and labels balance their lines when they wrap (the page's `text-wrap: balance`); running text fills them. */
+const balances = (block: CarveBlock) => block.runs.every((r) => r.style === "heading" || r.style === "label");
+
+/**
+ * A balanced wrap: the narrowest width that still takes no more lines than filling them does, so a
+ * wrapped heading's lines come out near even rather than leaving a word alone on the last.
+ */
+function balance(ws: readonly Word[], avail: number, align: Line["align"], gap: number): Line[] {
+  const filled = wrap(ws, avail, align, gap);
+  if (filled.length < 2) return filled;
+  let lo = Math.max(...ws.map((w) => w.width));
+  let hi = avail;
+  for (let k = 0; k < 16 && hi - lo > 1e-4 * avail; k++) {
+    const mid = (lo + hi) / 2;
+    if (wrap(ws, mid, align, gap).length <= filled.length) hi = mid;
+    else lo = mid;
+  }
+  return wrap(ws, hi, align, gap);
+}
+
 function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number, leading: number, logoShare = 0): CarvedLayout {
   const avail = face.w - 2 * face.pad;
   const lines: Line[] = [];
   let fits = true;
   blocks.forEach((block, bi) => {
     const gap = bi === 0 ? 0 : (block.gapBefore ?? PARAGRAPH_GAP) * leading * body;
-    let line: Line = { words: [], width: 0, size: 0, align: block.align ?? "left", gap };
-    for (const w of words(block, body, headingScale, measure)) {
-      if (w.width > avail) fits = false;
-      const add = line.words.length ? w.space + w.width : w.width;
-      if (line.words.length && (w.breakBefore || line.width + add > avail)) {
-        lines.push(trimSeparators(line));
-        line = { words: [], width: 0, size: 0, align: line.align, gap: 0 };
-      }
-      line.width += line.words.length ? w.space + w.width : w.width;
-      line.size = Math.max(line.size, ...w.segments.map((s) => s.size));
-      line.words.push(w);
-    }
-    if (line.words.length) lines.push(trimSeparators(line));
+    const ws = words(block, body, headingScale, measure);
+    if (ws.some((w) => w.width > avail)) fits = false;
+    lines.push(...(balances(block) ? balance : wrap)(ws, avail, block.align ?? "left", gap));
   });
 
   const textHeight = lines.reduce((h, l) => h + l.gap + l.size * leading, 0);
