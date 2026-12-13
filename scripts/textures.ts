@@ -18,7 +18,7 @@ const SOURCES: Record<ImageSetName, { asset: string; why: string }> = {
   sand: { asset: "dense_sand", why: "dry, fine, pale desert sand" },
   sandstone: { asset: "sandstone_blocks_04", why: "weathered pale sandstone under the temple's painted courses and reliefs" },
   granite: { asset: "tiger_rock", why: "dark speckled stone for the seated colossi" },
-  tablet: { asset: "worn_rock_natural_01", why: "smooth weathered face for the carved stelae, doors, pillars and partner tablets" },
+  tablet: { asset: "worn_rock_natural_01", why: "smooth weathered face for the carved stelae, doors and pillars" },
 };
 
 /** Poly Haven map names and source formats for ours (heights are 16-bit PNG). */

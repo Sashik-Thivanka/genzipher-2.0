@@ -30,12 +30,6 @@ export type FaceState = { painted: boolean; current: boolean; legible: boolean; 
 export const carriesCopy = (f: FaceState) => f.painted && f.current && f.legible && !f.still;
 
 /**
- * The reading level a face reports to the page (lib/stage), so the veil yields while the stone is read;
- * null while the page shows the copy itself, which the veil must keep readable.
- */
-export const veilReading = (level: number, f: FaceState) => (carriesCopy(f) ? level : null);
-
-/**
  * Patch a material to take the reading light: `gzRead` (its colour times its level) adds the
  * surface's diffuse colour to what leaves it. Chains with earlier patches (withTempleShading).
  */

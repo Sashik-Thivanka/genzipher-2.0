@@ -158,7 +158,7 @@ export async function createMaterials(q: Quality, images: ImageSets) {
     obelisk,
     ceiling: withTempleShading(new THREE.MeshLambertMaterial({ map: stars }), FLAT),
     floor: withTempleShading(new THREE.MeshLambertMaterial({ map: floor, color: "#e2cfb0" }), { contact: false, detail: detail("sandstone", 3, 0.6) }),
-    /** Plain dressed stone for the bodies of stelae, door slabs, pillars and partner tablets. */
+    /** Plain dressed stone for the bodies of stelae, door slabs and pillars. */
     tabletStone: withTempleShading(new THREE.MeshLambertMaterial({ color: "#dcc6a2" }), { contact: true, detail: detail("tablet", 2.2, 0.75) }),
     /** A fresh material for one carved panel: it gets that panel's carving maps (see CarvedFace). */
     // No contact shading: a carving's foot would read darker than its head. The reading light's
@@ -168,7 +168,7 @@ export async function createMaterials(q: Quality, images: ImageSets) {
       mat.userData.gzRead = uniform;
       return mat;
     },
-    /** Weathered stone for carved faces (stelae, door slabs, pillars, partner tablets). */
+    /** Weathered stone for carved faces (stelae, door slabs, pillars). */
     tabletPhoto: { map: images.tablet.color, height: images.tablet.height, mean: mean.tablet },
     tabletDetail: detail("tablet", 2.2, 0.7),
     sandPhoto: { map: images.sand.color, height: images.sand.height, mean: mean.sand },

@@ -48,8 +48,6 @@ export type CarvedSurface = {
   frame?: Record<LayoutClass, StoneFrame>;
   blocks: () => CarveBlock[];
   opts?: CarveOptions;
-  /** A logo set above the copy (opts.logo keeps its room): an image URL, gilded or carved like the letters. */
-  logo?: { src: string; gold: boolean };
 };
 
 /** `nearest`: the closest the camera may stand to the face, in metres. */

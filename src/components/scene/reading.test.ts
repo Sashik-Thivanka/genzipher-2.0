@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
-import { readingLevel, veilReading, withReadingLight } from "./reading";
+import { carriesCopy, readingLevel, withReadingLight } from "./reading";
 import { withTempleShading } from "./shaders";
 
 test("a carving is lit for reading at its stop, and goes dark between stops", () => {
@@ -32,14 +32,14 @@ test("the reading light adds the surface's own colour, after the temple shading"
   expect(mat.customProgramCacheKey()).toBe("gzTemple:0:0:read");
 });
 
-test("only a face whose stone carries its copy asks the page's veil to yield", () => {
+test("only a face whose stone carries its copy is lit for reading", () => {
   const carried = { painted: true, current: true, legible: true, still: false };
-  expect(veilReading(0.8, carried)).toBe(0.8);
-  // Copy on the page (too small or too faint on this screen): the veil keeps it readable.
-  expect(veilReading(0.8, { ...carried, legible: false })).toBeNull();
+  expect(carriesCopy(carried)).toBe(true);
+  // Copy on the page (too small or too faint on this screen).
+  expect(carriesCopy({ ...carried, legible: false })).toBe(false);
   // Not painted yet, or painted for another screen shape: the page still shows the copy.
-  expect(veilReading(0.8, { ...carried, painted: false })).toBeNull();
-  expect(veilReading(0.8, { ...carried, current: false })).toBeNull();
-  // Reduced motion reads the copy on the veil.
-  expect(veilReading(0.8, { ...carried, still: true })).toBeNull();
+  expect(carriesCopy({ ...carried, painted: false })).toBe(false);
+  expect(carriesCopy({ ...carried, current: false })).toBe(false);
+  // Reduced motion reads the copy on the page.
+  expect(carriesCopy({ ...carried, still: true })).toBe(false);
 });

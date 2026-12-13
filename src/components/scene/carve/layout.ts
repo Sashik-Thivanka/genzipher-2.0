@@ -19,15 +19,11 @@ export type Measure = (text: string, font: CarveFont, size: number) => number;
 /** `tracking`: extra space after every character, in metres. `lead`: room before the text for a mark, in metres. */
 /** `width`: the run's text as laid out, from x + lead to its end; the painter keeps it inside that. */
 export type PlacedRun = { text: string; style: CarveStyle; x: number; y: number; size: number; font: CarveFont; tracking: number; width: number; lead?: number };
-/** `logo`: where a face's logo is set, in face metres (its top-left corner and size); the logo fits inside it. */
-export type CarvedLayout = { runs: PlacedRun[]; bodySize: number; fits: boolean; logo?: { x: number; y: number; w: number; h: number } };
+export type CarvedLayout = { runs: PlacedRun[]; bodySize: number; fits: boolean };
 /**
  * `lineHeight`: in body sizes (default LINE_HEIGHT); a dense face may set it tighter, never below 1.3.
- * `logo`: the share of the face's inner height kept above the copy for a logo (a sponsor's mark).
  */
-export type CarveOptions = { minBody?: number; maxBody?: number; headingScale?: number; lineHeight?: number; logo?: number };
-/** Between a logo and the copy under it, in body lines. */
-const LOGO_GAP = 0.7;
+export type CarveOptions = { minBody?: number; maxBody?: number; headingScale?: number; lineHeight?: number };
 
 /**
  * Font, size relative to body, and tracking (per em) for each style. `lead`: ems of room before a
@@ -141,7 +137,7 @@ function balance(ws: readonly Word[], avail: number, align: Line["align"], gap: 
   return wrap(ws, hi, align, gap);
 }
 
-function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number, leading: number, logoShare = 0): CarvedLayout {
+function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body: number, headingScale: number, leading: number): CarvedLayout {
   const avail = face.w - 2 * face.pad;
   const lines: Line[] = [];
   let fits = true;
@@ -152,18 +148,12 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
     lines.push(...(balances(block) ? balance : wrap)(ws, avail, block.align ?? "left", gap));
   });
 
-  const textHeight = lines.reduce((h, l) => h + l.gap + l.size * leading, 0);
-  // A logo sits above the copy, the two centred together on the face.
+  const height = lines.reduce((h, l) => h + l.gap + l.size * leading, 0);
   const inner = face.h - 2 * face.pad;
-  const logoH = logoShare * inner;
-  const logoGap = logoH > 0 ? LOGO_GAP * leading * body : 0;
-  const height = logoH + logoGap + textHeight;
   if (height > inner + 1e-9) fits = false;
 
-  // Centre the whole vertically in whatever room is left.
+  // Centre the copy vertically in whatever room is left.
   let top = face.pad + Math.max(0, (inner - height) / 2);
-  const logo = logoH > 0 ? { x: face.pad, y: top, w: avail, h: logoH } : undefined;
-  top += logoH + logoGap;
   const runs: PlacedRun[] = [];
   for (const line of lines) {
     top += line.gap;
@@ -186,12 +176,12 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
     });
     top += line.size * leading;
   }
-  return { runs, bodySize: body, fits, ...(logo ? { logo } : {}) };
+  return { runs, bodySize: body, fits };
 }
 
 export function layoutCarving(blocks: readonly CarveBlock[], face: Face, measure: Measure, opts: CarveOptions = {}): CarvedLayout {
-  const { minBody = 0.05, maxBody = 0.16, headingScale = STYLE.heading.scale, lineHeight = LINE_HEIGHT, logo = 0 } = opts;
-  const at = (b: number) => place(blocks, face, measure, b, headingScale, Math.max(1.3, lineHeight), logo);
+  const { minBody = 0.05, maxBody = 0.16, headingScale = STYLE.heading.scale, lineHeight = LINE_HEIGHT } = opts;
+  const at = (b: number) => place(blocks, face, measure, b, headingScale, Math.max(1.3, lineHeight));
   const largest = at(maxBody);
   if (largest.fits) return largest;
   let best = at(minBody);

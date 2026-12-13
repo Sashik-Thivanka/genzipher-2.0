@@ -6,8 +6,7 @@ import type * as THREE from "three";
 import { DataTexture, NoColorSpace, SRGBColorSpace } from "three";
 import { useReducedMotion } from "@/lib/gsap";
 import { BehindContext } from "../Behind";
-import { reportReading } from "@/lib/stage";
-import { carriesCopy, type FaceState, READ_LIGHT, READ_STRENGTH, readingLevel, veilReading } from "../reading";
+import { carriesCopy, type FaceState, READ_LIGHT, READ_STRENGTH, readingLevel } from "../reading";
 import { rig } from "../rig";
 import { staged } from "../staged";
 import { uploadTextures } from "../upload";
@@ -17,7 +16,6 @@ import { loadTextureFonts } from "../textures";
 import { type CarvedLayout, type Face, layoutCarving } from "./layout";
 import { carvedContrast, facePxPerM } from "./legibility";
 import { type Carving, fontMeasure, paintCarving } from "./paint";
-import { loadLogo } from "./logo";
 import type { CarvedSurface } from "./surfaces";
 import { bytesPerTexel, type CarveTier, carveTexels, faceShare } from "./texels";
 
@@ -168,11 +166,7 @@ export function CarvedFace({
       const pose = pathPose(surface.read(), { w, h });
       const budget = maxBytes * faceShare(surface, cls);
       const texelsPerM = carveTexels(facePxPerM(surface, pose, h), dpr, face, budget, bytesPerTexel(relief));
-      // A sponsor's logo, where the face has one (the partners' monument): left off if it fails to load.
-      const image = surface.logo ? await loadLogo(surface.logo.src) : null;
-      if (!alive) return;
-      const logo = image && surface.logo ? { image, gold: surface.logo.gold } : null;
-      const carving = await staged(paintCarving(layout, face, texelsPerM, base, relief, logo));
+      const carving = await staged(paintCarving(layout, face, texelsPerM, base, relief));
       // Upload before it shows, within the frame budget, so the swap never stalls a frame.
       const maps = carving.height ? [carving.color, carving.height] : [carving.color];
       if (!alive || !(await uploadTextures(gl, maps, () => !alive))) return dispose(carving);
@@ -229,16 +223,13 @@ export function CarvedFace({
     material.color.set("#ffffff");
     material.needsUpdate = true;
   }, [carved, fresh, material, bumpScale, relief]);
-  // The reading light: full at this face's stop, whatever else lights the scene (see reading.ts), and
-  // a chapter's veil yields to it (lib/stage). Both only while the stone carries the copy: a bare panel
-  // under the page's copy stays plain stone, and the veil keeps that copy readable.
+  // The reading light: full at this face's stop, whatever else lights the scene (see reading.ts), only
+  // while the stone carries the copy: a bare panel under the page's copy stays plain stone.
   const read = material.userData.gzRead as { value: THREE.Color } | undefined;
   useFrame(({ camera }) => {
-    const level = veilReading(readingLevel(rig.progress, surface.read(), ignition ? ignition(camera.position.z) : 1), state);
-    read?.value.copy(READ_LIGHT).multiplyScalar(READ_STRENGTH * (level ?? 0));
-    reportReading(surface.id, level);
+    const level = carriesCopy(state) ? readingLevel(rig.progress, surface.read(), ignition ? ignition(camera.position.z) : 1) : 0;
+    read?.value.copy(READ_LIGHT).multiplyScalar(READ_STRENGTH * level);
   });
-  useEffect(() => () => reportReading(surface.id, null), [surface.id]);
 
   const [rx, ry, rz] = surface.rotation;
   return (

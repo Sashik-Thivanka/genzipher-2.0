@@ -47,8 +47,6 @@ export function markLoaded(step: LoadStep): void {
   for (const fn of listeners) fn();
 }
 
-export const isLoaded = (step: LoadStep): boolean => done.has(step);
-
 /** 0 → 1: the summed weight of the steps that are in. */
 export function loadedFraction(): number {
   let f = 0;

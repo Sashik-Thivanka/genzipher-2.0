@@ -10,11 +10,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export { gsap, ScrollTrigger, useGSAP };
 
-/** The site's one entrance curve (matches --ease-glide in CSS). */
-export const EASE = "expo.out";
-
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 export function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia(REDUCED_QUERY).matches;

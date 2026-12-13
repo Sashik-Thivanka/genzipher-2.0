@@ -64,67 +64,18 @@ export function coverage(top: number, height: number, scrollY: number, vh: numbe
 /** A veil reaches full strength once its section fills a little under half the view. */
 export const veilWeight = (cover: number) => ease(clamp01(cover / 0.45));
 /**
- * The veil's strength for its cover, yielding to a carving being read (`reading`, 0-1): at a reading
- * stop the stone is lit for reading and carries the copy, and a veil over it would only dim it.
+ * Every veil's strength for the cover of each kind (veilCover). The phones' `even` veil stands in for
+ * the side and centre veils (phones stack text across the full width); the bottom veil keeps its own.
  */
-export const veilAt = (cover: number, reading: number, pageText = false) =>
-  veilWeight(cover) * (1 - clamp01(pageText ? Math.min(reading, TEXT_YIELD) : reading));
-/**
- * How far a veil yields to the reading light while its chapter's own page text is on screen: the
- * text needs the veil too (the Partners heading over the dawn sky, above the tablets being read).
- */
-export const TEXT_YIELD = 0.5;
-
-/** The veils on the left and right of a wide screen: each darkens only its text's side. */
-const SIDE_VEILS = new Set<VeilKind>(["left", "right"]);
-/**
- * Every veil's strength for the cover of each kind (veilCover), the reading level and the kinds with
- * page text showing (pageTextOn).
- * - A side veil keeps off the carving the camera frames: it comes back in full while its text shows.
- * - The centre and bottom veils lie over the carving too: they yield half way while their text shows.
- * - The phones' even veil (it stands in for the side veils: phones stack text across the full width)
- *   covers the carving outright: it yields in full, and `lost` is how much veil the text on screen lost
- *   by it, which its halo makes up (globals.css, --veil-lost).
- */
-export function veils(sums: Record<VeilKind | "deep", number>, read: number, text: ReadonlySet<VeilKind | "deep">) {
-  const out = { left: 0, right: 0, center: 0, bottom: 0, even: 0, lost: 0, deep: veilAt(sums.deep, read, text.has("deep")) };
-  let full = 0;
+export function veils(sums: Record<VeilKind | "deep", number>) {
+  const out = { left: 0, right: 0, center: 0, bottom: 0, even: 0, deep: veilWeight(sums.deep) };
   for (const kind of VEIL_KINDS) {
-    out[kind] = SIDE_VEILS.has(kind) && text.has(kind) ? veilWeight(sums[kind]) : veilAt(sums[kind], read, text.has(kind));
-    if (kind === "bottom") continue;
-    out.even = Math.max(out.even, veilAt(sums[kind], read));
-    if (text.has(kind)) full = Math.max(full, veilWeight(sums[kind]));
+    out[kind] = veilWeight(sums[kind]);
+    if (kind !== "bottom") out.even = Math.max(out.even, out[kind]);
   }
-  out.lost = Math.max(0, full - out.even);
   return out;
 }
 
-/** A block of page text: its place on the page, its chapter's veil kind and depth, and its opacity now. */
-export type TextBlock = { top: number; height: number; kind: VeilKind | undefined; deep: boolean; opacity: number };
-/** The veil kinds (and "deep") with page text showing: on screen, and not faded out by depth. */
-export function pageTextOn(text: readonly TextBlock[], scrollY: number, vh: number) {
-  const on = new Set<VeilKind | "deep">();
-  for (const t of text) {
-    if (!t.kind || t.opacity < 0.25 || coverage(t.top, t.height, scrollY, vh) <= 0) continue;
-    on.add(t.kind);
-    if (t.deep) on.add("deep");
-  }
-  return on;
-}
-
-/** Each carved face's reading level (0-1), reported every frame by the scene (CarvedFace). */
-const reading = new Map<string, number>();
-/** Report a carved face's reading level; null when it is gone, or its copy shows on the page. */
-export function reportReading(id: string, level: number | null) {
-  if (level === null) reading.delete(id);
-  else reading.set(id, level);
-}
-/** How much the view is given to reading a carving right now: the strongest level reported. */
-export function readingNow() {
-  let m = 0;
-  for (const v of reading.values()) m = Math.max(m, v);
-  return m;
-}
 
 type RGB = readonly [number, number, number];
 const mix = (a: RGB, b: RGB, t: number): RGB => [
@@ -169,9 +120,6 @@ type Block = {
   inV: string;
   outV: string;
   moving: boolean;
-  /** The veil of the chapter it sits in, if any (see pageTextOn). */
-  kind: VeilKind | undefined;
-  deep: boolean;
 };
 
 const num = (v: string | undefined, fallback: number) => {
@@ -181,33 +129,14 @@ const num = (v: string | undefined, fallback: number) => {
 
 /** `deep`: the chapter sits over a bright sky (the sunrise), and its veil darkens further (`--veil-deep`). */
 type Zone = { top: number; height: number; kind: VeilKind; deep?: boolean };
-type Span = { top: number; height: number };
 /**
- * Something the stone may carry: carved copy, or a reading stop (a door, a round's stela, the room
- * before a pillar) with the `legible` states of the carved copy in it and whether it has text of its own.
- */
-export type CarvedBlock = Span & { legible: readonly (string | undefined)[]; pageText: boolean };
-
-/**
- * The blocks that need no veil: no text of their own, and none of their carved copy too small to read
- * here (that copy shows on the veil). Copy not painted yet reads on its own backdrop.
- */
-export function veilHoles(blocks: readonly CarvedBlock[]): Span[] {
-  return blocks.filter((b) => !b.pageText && b.legible.every((l) => l !== "false"));
-}
-
-/**
- * How much of the view each veil kind's text covers: every `data-veil`
- * chapter on screen, less its copy that is carved into the stone right now
- * (that copy is the stone itself, and a veil over it only dims it). `deep` is
+ * How much of the view each veil kind's text covers: every `data-veil` chapter on screen. `deep` is
  * the share covered by chapters over a bright sky (`data-veil-deep`).
  */
-export function veilCover(zones: Zone[], carved: Span[], scrollY: number, vh: number): Record<VeilKind | "deep", number> {
+export function veilCover(zones: Zone[], scrollY: number, vh: number): Record<VeilKind | "deep", number> {
   const sums: Record<VeilKind | "deep", number> = { left: 0, right: 0, center: 0, bottom: 0, deep: 0 };
   for (const z of zones) {
-    let hole = 0;
-    for (const c of carved) if (c.top >= z.top && c.top < z.top + z.height) hole += coverage(c.top, c.height, scrollY, vh);
-    const share = Math.max(0, coverage(z.top, z.height, scrollY, vh) - hole);
+    const share = coverage(z.top, z.height, scrollY, vh);
     sums[z.kind] += share;
     if (z.deep) sums.deep += share;
   }
@@ -216,7 +145,6 @@ export function veilCover(zones: Zone[], carved: Span[], scrollY: number, vh: nu
 
 let blocks: Block[] = [];
 let zonesOnPage: Zone[] = [];
-let carvedOnPage: (Span & { carved: HTMLElement[]; pageText: boolean })[] = [];
 let depthOn = false;
 let lastCamera = 0;
 const written = new Map<string, string>();
@@ -256,8 +184,6 @@ export function measureStage() {
           inV: "",
           outV: "",
           moving: false,
-          kind: el.closest<HTMLElement>("[data-veil]")?.dataset.veil as VeilKind | undefined,
-          deep: !!el.closest("[data-veil-deep]"),
         };
       })
     : [];
@@ -265,16 +191,6 @@ export function measureStage() {
   zonesOnPage = Array.from(document.querySelectorAll<HTMLElement>("[data-veil]")).map((el) => {
     const r = el.getBoundingClientRect();
     return { top: r.top + y, height: r.height, kind: (el.dataset.veil as VeilKind) ?? "center", deep: el.hasAttribute("data-veil-deep") };
-  });
-  // A reading stop counts as a whole (a door's copy fills a third of its stop, the camera all of it);
-  // carved copy outside any stop counts on its own.
-  const stops = Array.from(document.querySelectorAll<HTMLElement>("[data-gate], [data-waypoint]"));
-  const loose = Array.from(document.querySelectorAll<HTMLElement>("[data-carved]")).filter((el) => !el.closest("[data-gate], [data-waypoint]"));
-  carvedOnPage = [...stops, ...loose].map((el) => {
-    const r = el.getBoundingClientRect();
-    const carved = el.matches("[data-carved]") ? [el] : Array.from(el.querySelectorAll<HTMLElement>("[data-carved]"));
-    const carvedText = carved.reduce((n, c) => n + (c.textContent?.trim().length ?? 0), 0);
-    return { top: r.top + y, height: r.height, carved, pageText: (el.textContent?.trim().length ?? 0) > carvedText };
   });
   updateStage(y, lastCamera);
 }
@@ -295,12 +211,6 @@ export function restingExit(exit: number, bottomOnPage: number, vh: number) {
 }
 
 const fixed3 = (v: number) => v.toFixed(3);
-/** A depth block's opacity as globals.css draws it from --d-in and --d-out. */
-const opacityOf = (b: Block) => {
-  const i = Number(b.inV || 1);
-  const o = Number(b.outV || 0);
-  return i * i * (1 - o) * (1 - o);
-};
 
 /** Apply depth, veil and light for a scroll offset and camera progress. */
 export function updateStage(scrollY: number, cameraProgress: number) {
@@ -330,17 +240,9 @@ export function updateStage(scrollY: number, cameraProgress: number) {
     }
   }
 
-  // Carved copy is live while the world shows it (see globals.css): motion allowed, scene ready, carvings on, legible here.
-  const html = document.documentElement;
-  const carving = depthOn && html.dataset.scene === "ready" && html.dataset.carving !== "off";
-  const holes = carving ? veilHoles(carvedOnPage.map((b) => ({ ...b, legible: b.carved.map((c) => c.dataset.legible) }))) : [];
-  const sums = veilCover(zonesOnPage, holes, scrollY, vh);
-  const read = carving ? readingNow() : 0;
-  const text = read > 0 ? pageTextOn(blocks.map((b) => ({ ...b, opacity: opacityOf(b) })), scrollY, vh) : new Set<VeilKind | "deep">();
-  const v = veils(sums, read, text);
+  const v = veils(veilCover(zonesOnPage, scrollY, vh));
   for (const kind of VEIL_KINDS) setRootVar(`--veil-${kind}`, fixed3(v[kind]));
   setRootVar("--veil-even", fixed3(v.even));
-  setRootVar("--veil-lost", fixed3(v.lost));
   setRootVar("--veil-deep", fixed3(v.deep));
 
   const light = lightAt(cameraProgress);

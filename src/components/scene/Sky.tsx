@@ -14,8 +14,6 @@ export const SKY = {
   dawnHorizon: new THREE.Color("#d9a56c"),
 };
 
-/** Where the sun sits at full dawn; it climbs to here from below the horizon. */
-export const SUN_DIR = new THREE.Vector3(-0.04, 0.32, -1).normalize();
 /** The sun's direction for a given dawn (0 → 1): it rises out of the horizon between the pyramids. */
 export function sunDirAt(dawn: number, out = new THREE.Vector3()) {
   // Between the two great pyramids, right of the finale's centred heading.
