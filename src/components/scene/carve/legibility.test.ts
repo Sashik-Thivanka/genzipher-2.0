@@ -36,7 +36,6 @@ test("sixteen carved surfaces, each with its reading pose", () => {
     "pillar-1",
     "pillar-2",
     "pillar-3",
-    ...[0, 1, 2, 3, 4, 5, 6].map((i) => `partner-${i}`),
   ]);
 });
 
@@ -45,7 +44,7 @@ test("sixteen carved surfaces, each with its reading pose", () => {
  * header hold about 13 lines of 15 px text. Those faces may carve smaller
  * than the rule there; their text stays on the stone all the same (the page
  * never lifts it off by size; see CarvedFace). The doors and pillars must
- * still read on stone, and so must every block of the partners' monument.
+ * still read on stone.
  */
 const SHORT_FALLBACK = new Set(["about", "chapter", "round-0", "round-1"]);
 

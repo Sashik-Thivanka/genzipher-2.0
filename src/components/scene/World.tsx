@@ -11,7 +11,6 @@ import { installAtmosphere } from "./air";
 import { disposeImageSets, type ImageSets, loadImageSets } from "./images";
 import { Anubis } from "./Anubis";
 import { Beams } from "./Beams";
-import { Monument } from "./Monument";
 import { CameraRig } from "./CameraRig";
 import { CARVE_BYTES, type CarveTier } from "./carve/texels";
 import { Desert } from "./Desert";
@@ -109,7 +108,6 @@ const BEHIND = [
   { key: "anubis", at: SHOT.hallEntry },
   { key: "rounds", at: SHOT.hallEntry },
   { key: "pillars", at: SHOT.chamber },
-  { key: "monument", at: SHOT.eastDoor },
 ] as const;
 type BehindKey = (typeof BEHIND)[number]["key"];
 
@@ -252,7 +250,6 @@ function Contents({ quality, still, instant, onReady }: Omit<Props, "tier" | "on
         still={still}
       />
     ) : null,
-    monument: <Monument materials={materials} carve={carve} />,
   };
   return (
     <BehindContext.Provider value={queue}>

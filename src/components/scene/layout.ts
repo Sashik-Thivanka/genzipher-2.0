@@ -2,8 +2,8 @@
  * The world's layout and the camera's shots, shared by geometry and rig.
  * Units are metres. The journey runs down -Z: desert and the avenue with its
  * two stelae → pylon → corridor of six doors → Hall of Ma'at (Anubis and the
- * two round stelae) → prize chamber → east door → dawn
- * terrace with the partners' monument, facing the pyramids.
+ * two round stelae) → prize chamber → east door → the dawn
+ * terrace, facing the pyramids.
  */
 
 export type Vec3 = readonly [number, number, number];
@@ -25,8 +25,6 @@ export type Shot = {
    * subject; on a phone the text spans the width, so the subject is centred.
    */
   tTall?: Vec3;
-  /** Camera position on tall screens, where a wide shot stands off to one side of its subject. */
-  pTall?: Vec3;
   /**
    * A reading shot: the id of the carved surface it reads. Its pose is fitted to that carving for
    * each viewport (see fit.ts); `p`, `t` and `fov` above are only its wide-screen fallback.
@@ -73,21 +71,10 @@ export const SHOT = {
   aloft: 22,
   eastDoor: 23,
   partners: 24,
-  // The monument's faces, by slot (site.partners.slots), top down: the title block, the pair, then the
-  // base course left to right.
-  partner0: 25,
-  partner1: 26,
-  partner2: 27,
-  partner3: 28,
-  partner4: 29,
-  partner5: 30,
-  partner6: 31,
-  overlook: 32,
-  faq: 33,
-  contact: 34,
+  overlook: 25,
+  faq: 26,
+  contact: 27,
 } as const;
-/** The monument's reading shots, top down (the page's waypoints, see Partners.tsx). */
-export const PARTNER_SHOTS = [0, 1, 2, 3, 4, 5, 6] as const;
 /** Each corridor door's reading shot, in walking order. */
 export const DOOR_SHOTS: readonly number[] = [SHOT.door1, SHOT.door2, SHOT.door3, SHOT.door4, SHOT.door5, SHOT.door6];
 
@@ -105,43 +92,6 @@ export const DOOR_SHOTS: readonly number[] = [SHOT.door1, SHOT.door2, SHOT.door3
 export const HERO_LOGO_CENTRE = { wide: 0.38, tall: 1 / 3 } as const;
 /** The logo's height over its width (the trimmed lockup's proportions, 597 / 2334, its sponsor line included). */
 export const LOGO_ASPECT = 597 / 2334;
-
-/**
- * The partners' monument on the dawn terrace: three courses of dressed blocks stepping back toward the
- * pyramids, one block per sponsor slot (site.partners.slots), under a gilded pyramidion. Tier 3, the
- * categorical partners, is the base course; tier 2 the pair above it; tier 1, the title partner, the top
- * block. Each course runs from its `front` back to the monument's `back`; each block's front carries its
- * slot's carving (logo, label, name), its face centred on the block.
- */
-/** `ground`: the top of the causeway out of the east door (Temple's floors), which the monument stands on. */
-export const MONUMENT = { x: 0, ground: 0.01, back: -190.6, joint: 0.05 } as const;
-export type MonumentTier = { front: number; bottom: number; height: number; blockW: number; face: Record<LayoutClass, Face> };
-const tierFace = (w: number, h: number, pad: number): Record<LayoutClass, Face> => ({ wide: { w, h, pad }, tall: { w, h, pad } });
-/**
- * The foundation the courses stand on: a low slab `height` tall, standing `out` beyond the base course
- * at its front and sides.
- */
-export const FOUNDATION = { height: 0.22, out: 0.45 } as const;
-const BASE = MONUMENT.ground + FOUNDATION.height;
-export const MONUMENT_TIERS: Record<1 | 2 | 3, MonumentTier> = {
-  3: { front: -186, bottom: BASE, height: 1.5, blockW: 1.85, face: tierFace(1.62, 1.28, 0.1) },
-  2: { front: -187, bottom: BASE + 1.5, height: 1.75, blockW: 2.6, face: tierFace(2.3, 1.48, 0.11) },
-  1: { front: -188, bottom: BASE + 3.25, height: 2.1, blockW: 3.0, face: tierFace(2.68, 1.8, 0.13) },
-};
-/** The gilded capstone on the title block: on a stone plinth `plinth` tall, a square base `base` wide, `height` tall. */
-export const PYRAMIDION = { base: 2.6, height: 2.0, plinth: 0.14 } as const;
-/** The monument's slots by tier, top down, as site.partners.slots lists them: 1 + 2 + 4. */
-export const PARTNER_TIERS: readonly (1 | 2 | 3)[] = [1, 2, 2, 3, 3, 3, 3];
-/** Slot `i`'s block: its tier, the centre of its front on x, and its face's centre height. */
-export function partnerBlock(i: number) {
-  const tierOf = PARTNER_TIERS[i];
-  const tier = MONUMENT_TIERS[tierOf];
-  const row = PARTNER_TIERS.map((t, j) => [t, j] as const).filter(([t]) => t === tierOf).map(([, j]) => j);
-  const k = row.indexOf(i);
-  const span = row.length * tier.blockW + (row.length - 1) * MONUMENT.joint;
-  const x = MONUMENT.x - span / 2 + tier.blockW / 2 + k * (tier.blockW + MONUMENT.joint);
-  return { index: i, tier, tierOf, x, faceY: tier.bottom + tier.height / 2 };
-}
 
 export const SHOTS: readonly Shot[] = [
   // hero: looking up, the temple centred below the logo (HERO_LOGO_CENTRE); a tall screen looks up
@@ -169,15 +119,9 @@ export const SHOTS: readonly Shot[] = [
   { p: [4.4, 1.95, -159.6], t: [4.4, 1.95, -164.4], fov: 52, back: 1, fit: "pillar-3" }, // pillar 3
   { p: [0, 10.2, -164.5], t: [0, 6, -190], fov: 52, back: 0 }, // aloft: over the trophies
   { p: [0, 4.2, -174], t: [0, 6.5, -220], fov: 52, back: 1 }, // the east door
-  // partners: the whole monument right of the copy (between its heading and text on phones)
-  { p: [-3.6, 4.1, -175.6], t: [-3.6, 3.5, -188], fov: 52, back: 1, pTall: [0, 3.5, -174], tTall: [0, 3.35, -188] },
-  // The monument's faces, square to each and fitted per viewport: the base course, the pair, the title.
-  ...PARTNER_SHOTS.map((i): Shot => {
-    const b = partnerBlock(i);
-    const face = b.tier.front;
-    return { p: [b.x, b.faceY, face + 4], t: [b.x, b.faceY, face], fov: 52, back: 0, fit: `partner-${i}` };
-  }),
-  { p: [0, 8.8, -177], t: [0, 6.2, -232], fov: 52, back: 0 }, // overlook: back and up from the base course, over the capstone to the pyramids
+  // partners: out over the terrace to the pyramids at dawn, the logos over the open sand on the left
+  { p: [0, 4.6, -176], t: [0, 7, -232], fov: 52, back: 1 },
+  { p: [0, 8.8, -177], t: [0, 6.2, -232], fov: 52, back: 0 }, // overlook: back and up over the terrace to the pyramids
   { p: [0, 11, -197], t: [0, 15, -420], fov: 52, back: 2 }, // faq: on over the dunes
   { p: [0, 15, -198], t: [0, 34, -520], fov: 50, back: 2 }, // contact: sunrise over the pyramids
 ];

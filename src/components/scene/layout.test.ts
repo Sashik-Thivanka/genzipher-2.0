@@ -16,13 +16,6 @@ import {
   HALL,
   layoutClass,
   OBELISKS,
-  FOUNDATION,
-  MONUMENT,
-  MONUMENT_TIERS,
-  PARTNER_SHOTS,
-  PARTNER_TIERS,
-  partnerBlock,
-  PYRAMIDION,
   PILLARS,
   RIVER,
   SHOT,
@@ -93,35 +86,6 @@ const solids: Solid[] = [
   ...[...AVENUE_TABLETS, ...FORMAT_STELAE].map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: STELA_FACE.wide.w / 2 + STELA_RIM, halfZ: STELA.depth / 2, height: 6, rotY: t.rotY })),
   // A pillar, its artifact included.
   ...PILLARS.map((p) => ({ name: `pillar ${p.place}`, x: p.x, z: p.z, halfX: p.radius, halfZ: p.radius, height: p.height + 1.4 })),
-  // The monument: each course from its front to the back, up to its top; the capstone above the title block.
-  ...([3, 2, 1] as const).map((t) => {
-    const c = MONUMENT_TIERS[t];
-    const n = PARTNER_TIERS.filter((x) => x === t).length;
-    return {
-      name: `monument tier ${t}`,
-      x: MONUMENT.x,
-      z: (c.front + MONUMENT.back) / 2,
-      halfX: (n * c.blockW + (n - 1) * MONUMENT.joint) / 2,
-      halfZ: (c.front - MONUMENT.back) / 2,
-      height: c.bottom + c.height,
-    };
-  }),
-  {
-    name: "foundation",
-    x: MONUMENT.x,
-    z: (MONUMENT_TIERS[3].front + FOUNDATION.out + MONUMENT.back - FOUNDATION.out) / 2,
-    halfX: (4 * MONUMENT_TIERS[3].blockW + 3 * MONUMENT.joint) / 2 + FOUNDATION.out,
-    halfZ: (MONUMENT_TIERS[3].front - MONUMENT.back) / 2 + FOUNDATION.out,
-    height: MONUMENT.ground + FOUNDATION.height,
-  },
-  {
-    name: "capstone",
-    x: MONUMENT.x,
-    z: (MONUMENT_TIERS[1].front + MONUMENT.back) / 2,
-    halfX: PYRAMIDION.base / 2,
-    halfZ: PYRAMIDION.base / 2,
-    height: MONUMENT_TIERS[1].bottom + MONUMENT_TIERS[1].height + PYRAMIDION.plinth + PYRAMIDION.height,
-  },
   // A sphinx runs 2.6 m behind its mark to 2.9 m in front of it (its head toward the road), 0.7 m either side.
   ...SPHINX_Z.flatMap((z) => [-1, 1].map((s) => ({ name: `sphinx ${z}`, x: s * (SPHINX_X - 0.15), z, halfX: 2.8, halfZ: 0.8, height: 3 }))),
 ];
@@ -159,40 +123,6 @@ test("the east door, terrace and obelisks sit past the chamber", () => {
   expect(EAST_DOOR.z).toBe(CHAMBER.zEnd);
   for (const [, z] of OBELISKS.slice(2)) expect(z).toBeLessThan(EAST_DOOR.z);
   expect(RIVER.z + RIVER.halfW).toBeLessThan(EAST_DOOR.z - 20);
-  expect(MONUMENT_TIERS[3].front).toBeLessThan(EAST_DOOR.z - 8);
-  expect(MONUMENT.back).toBeGreaterThan(OBELISKS[2][1]);
-});
-
-test("the monument steps back and up: one title block over two over four, each course narrower than the one below", () => {
-  expect(PARTNER_TIERS.filter((t) => t === 1)).toHaveLength(1);
-  expect(PARTNER_TIERS.filter((t) => t === 2)).toHaveLength(2);
-  expect(PARTNER_TIERS.filter((t) => t === 3)).toHaveLength(4);
-  const span = (tier: 1 | 2 | 3) => {
-    const xs = PARTNER_TIERS.map((_, i) => partnerBlock(i)).filter((b) => b.tierOf === tier);
-    return Math.max(...xs.map((b) => b.x + b.tier.blockW / 2)) - Math.min(...xs.map((b) => b.x - b.tier.blockW / 2));
-  };
-  expect(span(3)).toBeGreaterThan(span(2));
-  expect(span(2)).toBeGreaterThan(span(1));
-  expect(span(1)).toBeGreaterThanOrEqual(PYRAMIDION.base);
-  for (const [lower, upper] of [
-    [3, 2],
-    [2, 1],
-  ] as const) {
-    // Each course sits on the one below and is set back from its front.
-    expect(MONUMENT_TIERS[upper].bottom).toBeCloseTo(MONUMENT_TIERS[lower].bottom + MONUMENT_TIERS[lower].height, 9);
-    expect(MONUMENT_TIERS[upper].front).toBeLessThan(MONUMENT_TIERS[lower].front);
-  }
-  // Every face fits its block, and the reading stops go top down: the title, the pair, the base course.
-  for (const t of [1, 2, 3] as const) {
-    expect(MONUMENT_TIERS[t].face.wide.w).toBeLessThan(MONUMENT_TIERS[t].blockW);
-    expect(MONUMENT_TIERS[t].face.wide.h).toBeLessThan(MONUMENT_TIERS[t].height);
-  }
-  expect(PARTNER_SHOTS.map((i) => PARTNER_TIERS[i])).toEqual([1, 2, 2, 3, 3, 3, 3]);
-  // In page order the stops follow one another down the monument.
-  const ys = PARTNER_SHOTS.map((i) => partnerBlock(i).faceY);
-  for (let k = 1; k < ys.length; k++) expect(ys[k]).toBeLessThanOrEqual(ys[k - 1]);
-  // The base course stands on its foundation, the foundation on the causeway.
-  expect(MONUMENT_TIERS[3].bottom).toBeCloseTo(MONUMENT.ground + FOUNDATION.height, 9);
 });
 
 test("the prize pillars stand in the chamber, first place centred and tallest", () => {

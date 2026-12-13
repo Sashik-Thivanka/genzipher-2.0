@@ -4,7 +4,6 @@ import { createBehindQueue, orderBehind } from "./queue";
 
 const ITEMS = [
   { key: "pillars", at: SHOT.chamber },
-  { key: "monument", at: SHOT.eastDoor },
   { key: "doors", at: SHOT.journey },
   { key: "anubis", at: SHOT.hallEntry },
   { key: "about", at: SHOT.about },
@@ -14,12 +13,12 @@ const ITEMS = [
 const keys = (items: readonly { key: string }[]) => items.map((i) => i.key);
 
 test("orders by the first stop that needs it", () => {
-  expect(keys(orderBehind(ITEMS, 0))).toEqual(["about", "doors", "beams", "anubis", "rounds", "pillars", "monument"]);
+  expect(keys(orderBehind(ITEMS, 0))).toEqual(["about", "doors", "beams", "anubis", "rounds", "pillars"]);
 });
 
 test("a jump ahead pulls that stop's parts to the front", () => {
   // At the prize chamber: the pillars first, then what's near, nearest first; what lies ahead after.
-  expect(keys(orderBehind(ITEMS, SHOT.chamber))).toEqual(["pillars", "anubis", "rounds", "doors", "beams", "about", "monument"]);
+  expect(keys(orderBehind(ITEMS, SHOT.chamber))).toEqual(["pillars", "anubis", "rounds", "doors", "beams", "about"]);
 });
 
 test("stable for equal at", () => {

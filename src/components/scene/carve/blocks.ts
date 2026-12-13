@@ -64,22 +64,3 @@ export function pillarBlocks(place: 1 | 2 | 3): CarveBlock[] {
     { runs: [{ text: p.prize, style: "body" }], align: "center", gapBefore: 0.4 },
   ];
 }
-
-/** What a partner slot names: its sponsor once revealed, else its "Revealing …" line, else "To be revealed". */
-export const partnerName = (i: number) => {
-  const s = site.partners.slots[i];
-  return s.sponsor?.name ?? s.reveal ?? site.partners.pending;
-};
-
-/**
- * A block of the partners' monument, under its logo: the slot's label, then who fills it. The title and
- * the pair below it set the name as a heading; the base course, smaller stones, in body text.
- */
-export function partnerBlocks(i: number): CarveBlock[] {
-  const s = site.partners.slots[i];
-  const name: CarveRun = { text: partnerName(i), style: s.tier === 3 ? "body" : "heading" };
-  return [
-    { runs: [{ text: s.label, style: "label" }], align: "center" },
-    { runs: [name], align: "center", gapBefore: 0.25 },
-  ];
-}

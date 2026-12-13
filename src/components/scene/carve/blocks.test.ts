@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { site } from "@/content/site";
-import { aboutBlocks, chapterBlocks, milestoneBlocks, partnerBlocks, pillarBlocks, roundBlocks } from "./blocks";
+import { aboutBlocks, chapterBlocks, milestoneBlocks, pillarBlocks, roundBlocks } from "./blocks";
 import { GOLD_LEAF, INK, PIGMENT } from "./ink";
 import type { CarveBlock } from "./layout";
 
@@ -40,17 +40,6 @@ test("pillars carry placement, title and prize", () => {
     const t = text(pillarBlocks(p.place));
     for (const part of [p.placement, p.title, p.prize]) expect(t).toContain(part);
   }
-});
-
-test("each monument block carries its slot's label and who fills it: the sponsor, its reveal line, or pending", () => {
-  site.partners.slots.forEach((s, i) => {
-    const t = text(partnerBlocks(i));
-    expect(t).toContain(s.label);
-    expect(t).toContain(s.sponsor?.name ?? s.reveal ?? site.partners.pending);
-  });
-  // The title partner and the pair set the name as a heading; the base course in body text.
-  expect(partnerBlocks(0)[1].runs[0].style).toBe("heading");
-  expect(partnerBlocks(6)[1].runs[0].style).toBe("body");
 });
 
 test("every door's carving is centred: date line, title and copy", () => {

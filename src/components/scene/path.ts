@@ -23,15 +23,15 @@ const lerp3 = (a: Vec3, b: Vec3, f: number): Vec3 => [a[0] + (b[0] - a[0]) * f, 
 
 /**
  * A shot as it stands on this viewport. A reading shot is fitted to its carving. Any other
- * is composed for a wide frame; on a tall one it centres its subject (and may stand elsewhere:
- * pTall), steps back along its view axis and widens the lens.
+ * is composed for a wide frame; on a tall one it centres its subject, steps back along its view
+ * axis and widens the lens.
  */
 function resolve(s: Shot, vp: Viewport): Pose {
   const nf = aspectFix(vp.w / vp.h);
   const fov = s.fov * (1 + nf * TALL_WIDEN);
   const surface = s.fit ? SURFACES.find((x) => x.id === s.fit) : undefined;
   if (surface) return fitReadingShot(surface, vp, fov, fitMeasure);
-  const p = lerp3(s.p, s.pTall ?? s.p, nf);
+  const p = s.p;
   const t = lerp3(s.t, s.tTall ?? s.t, nf);
   const d = sub(t, p).normalize();
   return { p: [p[0] - d.x * nf * s.back, p[1] - d.y * nf * s.back, p[2] - d.z * nf * s.back], t, fov };
