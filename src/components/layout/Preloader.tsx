@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/gsap";
 import { fillTarget, lastStepTime, loadedFraction, markLoaded, markPreloaderGone, subscribeLoading, timeToLeave } from "@/lib/loading";
-import { LogoPicture } from "@/components/brand/LogoPicture";
+import { LOGO_NAME_SHARE, LogoPicture } from "@/components/brand/LogoPicture";
 import { createSandLogo, type SandLogo } from "./sand";
 
 const FADE_MS = 400;
@@ -62,6 +62,7 @@ export function Preloader() {
           still,
           flying: coarse ? 300 : 600,
           grains: coarse ? 4500 : 9000,
+          nameShare: LOGO_NAME_SHARE,
         });
         sand.current.setTarget(fillTarget(loadedFraction(), performance.now() - lastStepTime()));
         root.current?.setAttribute("data-sand", "");

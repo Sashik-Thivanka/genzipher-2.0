@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { HERO_LOGO_CENTRE, LOGO_ASPECT } from "@/components/scene/layout";
-import { bandEdges, bandOf, fillRank, frontX, orderByRank, releaseAt } from "./sand";
+import { bandEdges, bandOf, fillRank, frontX, lockupRank, orderByRank, releaseAt } from "./sand";
 
 test("the logo fills from the word's ends and edges inward, clumped by the noise", () => {
   // Same noise and grain: the ends and the edges come before the middle.
@@ -11,6 +11,22 @@ test("the logo fills from the word's ends and edges inward, clumped by the noise
   expect(fillRank(0.5, 0.5, 0, 0.5)).toBeLessThan(fillRank(0.3, 0.5, 1, 0.5));
   for (const [x, y, n, g] of [[0, 0, 0, 0], [0.5, 0.5, 1, 1], [1, 1, 0.3, 0.7]]) {
     const r = fillRank(x, y, n, g);
+    expect(r).toBeGreaterThanOrEqual(0);
+    expect(r).toBeLessThanOrEqual(1);
+  }
+});
+
+test("a lockup fills its name first, from the name's own ends inward, and the line under it last", () => {
+  const share = 392 / 597;
+  // The sponsor line sits in the box's corner, far from its centre, yet comes after all of the name.
+  const lastOfName = lockupRank(0.5, share / 2, 1, 1, share);
+  const firstOfLine = lockupRank(0.95, 0.99, 0, 0, share);
+  expect(firstOfLine).toBeGreaterThan(lastOfName);
+  // Within the name the ends still come first, measured on the name's box, not the lockup's.
+  expect(lockupRank(0, share / 2, 0.5, 0.5, share)).toBeLessThan(lockupRank(0.5, share / 2, 0.5, 0.5, share));
+  expect(lockupRank(0.5, share / 2, 0.5, 0.5, share)).toBeCloseTo(lockupRank(0.5, 0.5, 0.5, 0.5, 1), 6);
+  for (const [x, y, n, g] of [[0, 0, 0, 0], [0.5, 0.5, 1, 1], [1, 1, 1, 1]]) {
+    const r = lockupRank(x, y, n, g, share);
     expect(r).toBeGreaterThanOrEqual(0);
     expect(r).toBeLessThanOrEqual(1);
   }
@@ -90,7 +106,7 @@ test("the hero is the logo and a scroll cue: no countdown, no copy", () => {
 test("the logo is centred where the hero shot expects: lower on a wide screen, a third down a portrait one", () => {
   const css = readFileSync("src/app/globals.css", "utf8");
   expect(HERO_LOGO_CENTRE.tall).toBeCloseTo(1 / 3, 10);
-  expect(css).toMatch(new RegExp(`--hero-logo-top: calc\\(100svh \\* ${HERO_LOGO_CENTRE.wide} - var\\(--hero-logo-w\\) \\* 0\\.0842\\)`));
-  expect(css).toMatch(/@media \(orientation: portrait\) \{\s*:root \{[^}]*--hero-logo-top: calc\(100svh \/ 3 - var\(--hero-logo-w\) \* 0\.0842\)/);
-  expect(LOGO_ASPECT / 2).toBeCloseTo(0.0842, 4);
+  expect(css).toMatch(new RegExp(`--hero-logo-top: calc\\(100svh \\* ${HERO_LOGO_CENTRE.wide} - var\\(--hero-logo-w\\) \\* 0\\.1279\\)`));
+  expect(css).toMatch(/@media \(orientation: portrait\) \{\s*:root \{[^}]*--hero-logo-top: calc\(100svh \/ 3 - var\(--hero-logo-w\) \* 0\.1279\)/);
+  expect(LOGO_ASPECT / 2).toBeCloseTo(0.1279, 4);
 });

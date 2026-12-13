@@ -102,9 +102,9 @@ export const DOOR_SHOTS: readonly number[] = [SHOT.door1, SHOT.door2, SHOT.door3
  * wide screen, a third of the way down on a portrait one. Either way the hero shot stands the
  * temple, masts and all, centred below it.
  */
-export const HERO_LOGO_CENTRE = { wide: 0.42, tall: 1 / 3 } as const;
-/** The logo's height over its width (the trimmed PNG's proportions, 319 / 1895). */
-export const LOGO_ASPECT = 319 / 1895;
+export const HERO_LOGO_CENTRE = { wide: 0.38, tall: 1 / 3 } as const;
+/** The logo's height over its width (the trimmed lockup's proportions, 597 / 2334, its sponsor line included). */
+export const LOGO_ASPECT = 597 / 2334;
 
 /**
  * The partners' monument on the dawn terrace: three courses of dressed blocks stepping back toward the

@@ -75,9 +75,9 @@ test("setFitMeasure re-fits the reading shots to the fonts' measure, and leaves 
 
 test("on every screen the hero's temple stands centred below the logo, masts and all", () => {
   const HEADER = 72; // --header-h: 4.5rem
-  // globals.css: on a portrait screen the logo is min(90vw, 64rem) wide, else min(72vw, 64rem).
+  // globals.css: on a portrait screen the logo is min(90vw, 64rem) wide, else min(72vw, 64rem, 130svh).
   const portrait = (vp: { w: number; h: number }) => vp.h > vp.w;
-  const logoW = (vp: { w: number; h: number }) => Math.min((portrait(vp) ? 0.9 : 0.72) * vp.w, 1024);
+  const logoW = (vp: { w: number; h: number }) => (portrait(vp) ? Math.min(0.9 * vp.w, 1024) : Math.min(0.72 * vp.w, 1024, 1.3 * vp.h));
   for (const vp of [
     { w: 1440, h: 900 },
     { w: 1280, h: 800 },

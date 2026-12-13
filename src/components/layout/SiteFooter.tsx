@@ -17,8 +17,8 @@ export function SiteFooter() {
     <footer className="relative z-[35] overflow-hidden border-t border-line bg-canvas">
       <div className="shell grid gap-12 pt-20 pb-16 md:grid-cols-12 md:gap-6">
         <div className="flex flex-col gap-5 md:col-span-5">
-          <span className="block aspect-[1895/319] h-[26px] self-start sm:h-[32px]">
-            <LogoPicture alt={site.event.name} sizes={FOOTER_LOGO_SIZES} priority={false} />
+          <span className="block aspect-[2334/392] h-[26px] self-start sm:h-[32px]">
+            <LogoPicture alt={site.event.name} kind="name" sizes={FOOTER_LOGO_SIZES} priority={false} />
           </span>
           <p className="max-w-[26rem] text-sm leading-[22px] text-secondary">{site.event.tagline}</p>
         </div>

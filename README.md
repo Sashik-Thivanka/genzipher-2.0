@@ -149,8 +149,9 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   rule. A haze under the header replaces a header bar; it runs 3rem under the header, and 1rem on a screen under
   30rem tall. The page's `main` clips its sides, so text scaled as it recedes never widens a phone's page.
 - **Layout.** The hero is the bronze logo alone, large, with the temple centred below it on every screen: the
-  logo is centred 42% of the way down a wide screen and a third of the way down a portrait one
-  (`HERO_LOGO_CENTRE`; the hero shot looks up, a portrait screen less). Under the temple, a scroll cue with no
+  logo is centred 38% of the way down a wide screen and a third of the way down a portrait one
+  (`HERO_LOGO_CENTRE`; the hero shot looks up, a portrait screen less), and on a wide screen it is no wider than
+  130svh, so a phone on its side keeps it under the header. Under the temple, a scroll cue with no
   text (a hairline with a grain of gold sand running down it, over a chevron) links to About. All of it sits
   straight on the night scene with no glow. Its slot
   (`.hero-logo-slot` in globals.css) is shared with the preloader, whose logo stays on as the hero's. Chapter titles run
@@ -159,10 +160,15 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   its edge; it rises over the chapter rail.
 - **Line art.** Chapters open with the fraction counter (this chapter / all chapters). SVG assets downloaded from the file (the mark and
   the trophies) are in `public/brand/`.
-- **The logo.** The hero's chiselled bronze "GENZIPHER 2.0" is in `public/brand/` as AVIF (WebP fallback) at 480,
-  800, 1200 and 1600 px wide, served through `<picture>` with `srcset` and `sizes`: 27 KB on a desktop screen,
-  49 KB on a 3× phone, 71 KB on a 2× desktop. To change it, trim the transparent margin of the new PNG and
-  re-encode it at the same widths (AVIF quality 60; WebP quality 82, alpha quality 90).
+- **The logo.** The chiselled bronze "GENZIPHER 2.0" with "Powered by Wealth OS" under it (since 2026-12-13) is in
+  `public/brand/` in two cuts of the same artwork, as AVIF (WebP fallback), served through `<picture>` with
+  `srcset` and `sizes` (`LogoPicture`): the full lockup (`genzipher-logo-*`, 2334×597 trimmed, at 480, 800, 1200
+  and 1600 px wide) for the hero and the preloader, and the name alone (`genzipher-name-*`, its top 392 rows, at
+  320, 480 and 640 px) for the header and the footer, where the sponsor line would be too small to read. To change
+  it, trim the transparent margin of the new PNG, cut the name at the empty band above the sponsor line, and
+  re-encode both at the same widths (AVIF quality 60; WebP quality 82, alpha quality 90). If the lockup's
+  proportions change, update `aspect-ratio` and the half-height factor (0.1279) in globals.css, `LOGO_ASPECT`, and
+  the cuts' sizes in `LogoPicture`; path.test checks the temple's masts still clear the logo.
 - **Components.** The plaque and oval calls to action, the nav link, the timeline item states (done, current,
   upcoming), the prize card and the logo all follow the file.
 
@@ -246,7 +252,7 @@ How it stays light:
   exactly where the hero sets it: a dark, empty mould at first, filling with sand as each load step lands (fonts,
   photos, painted textures, the sphinx, the opening view's first frame, then the rest of the world; weighted in
   `src/lib/loading.ts`). Gusts of sand blow in from every side of the screen and pack the letters from the word's
-  ends and edges inward, in clumps; while a step takes long the sand still creeps on, so the wait never looks
+  ends and edges inward, in clumps, then the sponsor line under it; while a step takes long the sand still creeps on, so the wait never looks
   stuck. Once everything is in, the sand tops the logo up and its grain settles into the bronze as the field fades
   off the live temple: the logo stays, as the hero's. If the page opened scrolled down, away from the hero, the
   logo blows away to the right as sand instead. Safety nets: after 20 s the opening view's first frame is enough

@@ -48,6 +48,20 @@ export function fillRank(nx: number, ny: number, noise: number, grain: number): 
   return 0.55 * (1 - fromCentre) + 0.37 * noise + 0.08 * grain;
 }
 
+/** The share of the order a lockup's name takes; the line under it fills in the rest. */
+const NAME_RANKS = 0.9;
+
+/**
+ * `fillRank` for a lockup whose name takes the top `nameShare` of its box: the name fills first,
+ * from its own ends and edges inward, and the line under it (the sponsor) after, in the same way.
+ * Ranked on the whole box, that line, sitting in a corner, would fill before the name had begun.
+ */
+export function lockupRank(nx: number, ny: number, noise: number, grain: number, nameShare: number): number {
+  const y = clamp01(ny);
+  if (y < nameShare || nameShare >= 1) return NAME_RANKS * fillRank(nx, y / nameShare, noise, grain);
+  return NAME_RANKS + (1 - NAME_RANKS) * fillRank(nx, (y - nameShare) / (1 - nameShare), noise, grain);
+}
+
 /** Indices 0 → n−1 ordered by `rank` (in [0, 1]), by counting sort into `levels` bins: O(n). */
 export function orderByRank(rank: ArrayLike<number>, levels = 4096): Uint32Array {
   const n = rank.length;
@@ -113,6 +127,8 @@ type Options = {
   flying: number;
   /** Grains the logo breaks into if it blows away. */
   grains: number;
+  /** The share of the logo's height its name takes, above the line under it (1: all name). */
+  nameShare?: number;
 };
 
 /** Sand in flight: light, warm and bronze, so the streams read as sand, not snow. */
@@ -212,7 +228,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
       const x = i % bw;
       const y = (i / bw) | 0;
       const n = noise[Math.min(ch - 1, (y / dpr) | 0) * cw + Math.min(cw - 1, (x / dpr) | 0)];
-      rank[k] = fillRank(x / bw, y / bh, n, Math.random());
+      rank[k] = lockupRank(x / bw, y / bh, n, Math.random(), opts.nameShare ?? 1);
     }
     const sorted = orderByRank(rank);
     order = new Uint32Array(ink.length);

@@ -64,11 +64,11 @@ export function SiteHeader() {
         <a
           href="#top"
           aria-label={`${site.event.name}, back to top`}
-          className={`block aspect-[1895/319] h-[18px] shrink-0 transition-opacity duration-300 focus-visible:opacity-100 sm:h-[22px] lg:h-[26px] ${
+          className={`block aspect-[2334/392] h-[18px] shrink-0 transition-opacity duration-300 focus-visible:opacity-100 sm:h-[22px] lg:h-[26px] ${
             pastHero || open ? "opacity-100" : "opacity-0"
           }`}
         >
-          <LogoPicture alt="" sizes={HEADER_LOGO_SIZES} priority={false} />
+          <LogoPicture alt="" kind="name" sizes={HEADER_LOGO_SIZES} priority={false} />
         </a>
 
         <nav aria-label="Sections" className="hidden lg:block">

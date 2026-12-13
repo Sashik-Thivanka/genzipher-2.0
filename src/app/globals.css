@@ -401,19 +401,19 @@
 
 /*
  * Where the logo stands at the top of the page: the hero sets it here, and the preloader fills
- * the same box with sand (both are as tall as the viewport from its top). Centred 42% of the way
- * down a wide screen and a third of the way down a portrait one (HERO_LOGO_CENTRE in
- * scene/layout.ts), the hero shot standing the temple below it; 0.0842 is half the logo's height
+ * the same box with sand (both are as tall as the viewport from its top). Centred 38% of the way
+ * down a wide screen (and no wider than 130svh, so a phone on its side keeps it under the header) and a third of the way down a portrait one (HERO_LOGO_CENTRE in
+ * scene/layout.ts), the hero shot standing the temple below it; 0.1279 is half the logo's height
  * over its width. LogoPicture's `sizes` follows the width.
  */
 :root {
-  --hero-logo-w: min(72vw, 64rem);
-  --hero-logo-top: calc(100svh * 0.42 - var(--hero-logo-w) * 0.0842);
+  --hero-logo-w: min(72vw, 64rem, 130svh);
+  --hero-logo-top: calc(100svh * 0.38 - var(--hero-logo-w) * 0.1279);
 }
 @media (orientation: portrait) {
   :root {
     --hero-logo-w: min(90vw, 64rem);
-    --hero-logo-top: calc(100svh / 3 - var(--hero-logo-w) * 0.0842);
+    --hero-logo-top: calc(100svh / 3 - var(--hero-logo-w) * 0.1279);
   }
 }
 .hero-logo-slot {
@@ -426,7 +426,7 @@
 }
 .hero-logo-box {
   width: var(--hero-logo-w);
-  aspect-ratio: 1895 / 319;
+  aspect-ratio: 2334 / 597;
 }
 
 /*
@@ -450,7 +450,7 @@
 .preloader-veil {
   background:
     radial-gradient(
-      ellipse 60% 42% at 50% calc(var(--hero-logo-top) + var(--hero-logo-w) * 0.0842),
+      ellipse 60% 42% at 50% calc(var(--hero-logo-top) + var(--hero-logo-w) * 0.1279),
       rgb(78 54 34 / 0.5),
       transparent 72%
     ),
