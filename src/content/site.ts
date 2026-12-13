@@ -138,29 +138,29 @@ export const site = {
     milestones: [
       {
         title: "Introductory Session",
-        at: "2026-12-19T19:00:00+05:30",
-        when: "DEC 19, 2026 | 7:00 PM | ONLINE",
+        at: "2026-12-23T19:00:00+05:30",
+        when: "DEC 23, 2026 | 7:00 PM | ONLINE",
         copy: "The gateway to GenZipher 2.0. Get a clear breakdown of the competition format, rules, judging criteria, and practical tips on cybersecurity fundamentals and CTF strategies so your team walks in ready.",
       },
       {
         title: "Workshop 1",
-        heading: "Mastering the Cipher (CTF & Cybersecurity):",
+        heading: "Mastering the Cipher (Cybersecurity & CTF):",
         at: "2027-01-02T19:00:00+05:30",
         when: "JAN 02, 2027 | 7:00 PM | ONLINE",
         copy: "A hands-on workshop diving into Capture the Flag challenges, cryptography, web exploitation, and pwning techniques to prepare you for the selection gauntlet.",
       },
       {
         title: "Registrations Close",
-        at: "2027-01-05T20:00:00+05:30",
-        when: "JAN 05, 2027 | 8:00 PM | ONLINE",
+        at: "2027-01-10T20:00:00+05:30",
+        when: "JAN 10, 2027 | 8:00 PM | ONLINE",
         copy: "The gates seal. Final deadline to submit your team of 3 - 4 undergraduates and complete university verification before Round 1 begins.",
       },
       {
         title: "Workshop 2",
-        heading: "AI Agents & Rapid Engineering:",
+        heading: "FinTech Fundamentals:",
         at: "2027-01-09T19:00:00+05:30",
         when: "JAN 09, 2027 | 7:00 PM | ONLINE",
-        copy: "Learn how to leverage modern AI workflows, intelligent agents, and smart architecture to build and ship functional prototypes under 24-hour hackathon pressure.",
+        copy: "Get a clear overview of financial technology, its key concepts and the trends shaping it, and build the foundation you need to tackle real-world FinTech challenges in the hackathon.",
       },
       {
         title: "Initial Round",
@@ -172,7 +172,7 @@ export const site = {
         title: "Final Round & Awarding Ceremony",
         at: "2027-01-30T08:00:00+05:30",
         when: "JAN 30 & 31, 2027 | 8:00 AM (24 HOURS) | UCSC (ON-SITE)",
-        copy: "The Top 10 teams step into the ultimate chamber at UCSC. The 24-hour finale kicks off with a high-stakes \"pwning phase\" where teams decipher cryptic clues to unlock the real-world development theme - then race to design, build, and pitch a working product using any tech stack, including AI tools.",
+        copy: "The Top 10 teams step into the ultimate chamber at UCSC. The 24-hour finale kicks off with a high- stakes \"pwning phase\" where teams decipher cryptic clues to unlock the real-world development theme - then race to design, build, and pitch a working product using any tech stack, including AI tools.",
       },
     ] satisfies readonly Milestone[],
   },
@@ -182,7 +182,7 @@ export const site = {
     criteriaLabel: "Evaluation Criteria",
     rounds: [
       {
-        name: "Round 1: Online Selection Round",
+        name: "Round 1: Selection Round",
         facts: [
           { label: "Date & Duration", value: "January 16, 2027 | 8 Hours (Starts at 10:00 AM)" },
           { label: "Mode", value: "Online" },
@@ -199,7 +199,7 @@ export const site = {
         ],
       },
       {
-        name: "Round 2: On-Site Grand Finale",
+        name: "Round 2: Grand Finale",
         facts: [
           { label: "Date & Duration", value: "January 30 - 31, 2027 | 24 Hours (Starts at 8:00 AM)" },
           {
@@ -311,15 +311,26 @@ export const site = {
         email: "vimukthikaushalya2114@gmail.com",
         phone: "+94 72 339 0705",
       },
-      { name: "Hasna Mass", role: "Event Secretary" },
+      { name: "Hasna Mass", role: "Event Secretary", email: "hasnamass2003@gmail.com", phone: "+94 76 307 9441" },
+      {
+        name: "Senash Adeesha Ilangamage",
+        role: "Event Treasurer",
+        email: "senashadeeshai@gmail.com",
+        phone: "+94 76 974 2864",
+      },
     ] satisfies readonly Contact[],
-    address: "UCSC Building Complex, 35 Reid Ave, Colombo 00700",
+    address: "UCSC Building Complex,\n35 Reid Avenue,\nColombo 00700,\nSri Lanka",
     mapUrl: "https://maps.app.goo.gl/qRjYcgDzwLcFreSz9",
     socials: [
       {
+        name: "CSSL GenZ Chapter",
+        handle: "ucscgenz.lk",
+        url: "https://www.ucscgenz.lk",
+      },
+      {
         name: "LinkedIn",
-        handle: "@cssl-genz-chapter-of-ucsc",
-        url: "https://www.linkedin.com/company/cssl-genz-chapter-of-ucsc",
+        handle: "@cssl-ucsc",
+        url: "https://www.linkedin.com/company/cssl-ucsc",
       },
       { name: "Instagram", handle: "@cssl_ucsc", url: "https://www.instagram.com/cssl_ucsc" },
       { name: "Facebook", handle: "@cssl.ucsc", url: "https://www.facebook.com/cssl.ucsc" },

@@ -40,7 +40,7 @@ export function SiteFooter() {
           <h2 className="label text-secondary">Find us</h2>
           <ul className="mt-5 flex flex-col gap-3">
             <li>
-              <a href={site.contact.mapUrl} target="_blank" rel="noopener noreferrer" className={`${link} block max-w-[22rem] leading-[22px]`}>
+              <a href={site.contact.mapUrl} target="_blank" rel="noopener noreferrer" className={`${link} block max-w-[22rem] leading-[22px] whitespace-pre-line`}>
                 {site.contact.address}
                 <span className="sr-only"> (opens Google Maps)</span>
               </a>
