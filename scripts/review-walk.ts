@@ -59,7 +59,7 @@ page.on("response", (r: { status: () => number; url: () => string }) => {
 // Open a small file on the same origin first, so the real load doesn't swap renderer processes
 // (which detaches the frame under CPU throttling), and warm the GPU process there: a fresh headless
 // browser can stall its first frames for many seconds, which would otherwise count against the page.
-await page.goto(`${base}/partners/placeholder.svg`, { timeout: 60_000 });
+await page.goto(`${base}/partners/wealthos.svg`, { timeout: 60_000 });
 await page.evaluate(
   () =>
     new Promise<void>((resolve) => {

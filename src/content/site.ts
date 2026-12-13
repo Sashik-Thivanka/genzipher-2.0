@@ -9,7 +9,7 @@
  * - Registration opens (12 Dec 2026, 10:00): `registration.state = "open"` and
  *   `registration.url` = the form. Every action button then reads "Register Now".
  * - Registration closes (5 Jan 2027, 20:00): `registration.state = "closed"`.
- * - Partners: replace a `null` in `partners.sponsors` with `{ name, logo, url }` as each is revealed.
+ * - Partners: add `{ name, logo, width, height }` to `partners.sponsors` (see `Sponsor`).
  */
 
 import { tieAll } from "@/lib/typeset";
@@ -42,10 +42,11 @@ export type Prize = {
 };
 
 /**
- * A sponsor once revealed. `logo`: its logo in public/partners/ (SVG, or PNG/WebP on transparent), in
- * light colours: it is set over the dawn scene.
+ * A sponsor. `name`: as the sponsor writes it in full (it is the logo's alt text). `logo`: its white
+ * monochrome logo in public/partners/, `width` × `height` its proportions. Every logo is set the same
+ * way, after WealthOS's logo guide: white on a black plate, the clear space round it its own height.
  */
-export type Sponsor = { name: string; logo: string; url?: string };
+export type Sponsor = { name: string; logo: string; width: number; height: number; url?: string };
 
 export type Contact = { name: string; role: string; email?: string; phone?: string };
 
@@ -254,12 +255,13 @@ export const site = tieAll({
 
   partners: {
     heading: "OUR PARTNERS",
-    /** The partners' logos, in order; `null` until that sponsor is revealed. */
-    sponsors: [null, null] satisfies readonly (Sponsor | null)[] as readonly (Sponsor | null)[],
-    /** Shown under the placeholder mark for a sponsor not yet revealed. */
-    pending: "To be revealed",
-    /** The mark a slot carries until its sponsor's logo is in (public/partners/). */
-    placeholderLogo: "/partners/placeholder.svg",
+    /** The partners' logos, in order: WealthOS first. */
+    sponsors: [
+      // The supplied horizontal white logo, unaltered; its name in full, as WealthOS's naming guide asks.
+      { name: "WealthOS, a J.P. Morgan company", logo: "/partners/wealthos.svg", width: 271, height: 83 },
+      // Traced from the supplied PNG to a white monochrome vector, to stand beside WealthOS's.
+      { name: "Vitalhub Innovations Lab", logo: "/partners/vitalhub.svg", width: 428, height: 154 },
+    ] satisfies readonly Sponsor[] as readonly Sponsor[],
   },
 
   faq: {

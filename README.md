@@ -35,10 +35,12 @@ carvings read the same file, so the stone and the page never disagree.
   in the corridor; adding or removing one needs a door in `src/components/scene/layout.ts` as well.
 - **Prizes.** `prizes.items`, one per pillar: placement ("Champions", no place in brackets), title and the cash
   amount alone (no trophies, plaques or certificates). The chapter has no participants' footnote.
-- **Partners.** `partners.sponsors`, two for now, in order: `null` until revealed, shown as the placeholder
-  mark (`partners.placeholderLogo`) and "To be revealed". When a sponsor is revealed, replace its `null` with
-  `{ name, logo, url? }`, where `logo` is its file in `public/partners/` (SVG, or PNG/WebP on transparent, in
-  light colours: it sits over the dawn scene). Add or remove entries freely; the row is plain page content.
+- **Partners.** `partners.sponsors`, in order (WealthOS first): `{ name, logo, width, height, url? }`. `name` is
+  the sponsor's name in full (WealthOS's naming guide: "WealthOS, a J.P. Morgan company"); it is the logo's alt
+  text. `logo` is a white monochrome logo in `public/partners/`, `width` × `height` its proportions. Every logo
+  is set the same way, after WealthOS's logo guide: white on a black plate, clear space all round as deep as the
+  logo is tall, no transparency, filter or motion on it, and the plates all the same size. WealthOS's file is
+  its supplied horizontal white logo, unaltered; Vitalhub's is traced from its PNG to a white vector to match.
 - **Line breaks.** Write the copy with ordinary spaces. `site` is passed through `tieAll` (`src/lib/typeset.ts`),
   which puts no-break spaces where a line must not split: dates ("January 16, 2027"), a number and its unit or
   label ("8 Hours", "10:00 AM", "Top 10", "Rs. 50,000"), phone numbers, and before a "|", "&" or spaced dash so
