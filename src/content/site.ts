@@ -171,8 +171,8 @@ export const site = {
       {
         title: "Final Round & Awarding Ceremony",
         at: "2027-01-30T08:00:00+05:30",
-        when: "JAN 30 & 31, 2027 | 8:00 AM (24 HOURS) | UCSC (ON-SITE)",
-        copy: "The Top 10 teams step into the ultimate chamber at UCSC. The 24-hour finale kicks off with a high- stakes \"pwning phase\" where teams decipher cryptic clues to unlock the real-world development theme - then race to design, build, and pitch a working product using any tech stack, including AI tools.",
+        when: "JAN 30 & 31, 2027 | 8:00 AM (24 HOURS) | ON-SITE",
+        copy: "The Top 10 teams step into the ultimate chamber. The 24-hour finale kicks off with a high- stakes \"pwning phase\" where teams decipher cryptic clues to unlock the real-world development theme - then race to design, build, and pitch a working product using any tech stack, including AI tools.",
       },
     ] satisfies readonly Milestone[],
   },
@@ -204,7 +204,7 @@ export const site = {
           { label: "Date & Duration", value: "January 30 - 31, 2027 | 24 Hours (Starts at 8:00 AM)" },
           {
             label: "Mode & Venue",
-            value: "Physical (On-site) at the University of Colombo School of Computing (UCSC)",
+            value: "Physical (On-site) at a venue to be announced.",
           },
           {
             label: "Format",
@@ -296,7 +296,7 @@ export const site = {
       },
       {
         q: "Is there a registration fee?",
-        a: "No, registration is completely free. Meals, refreshments, and workspace facilities will also be provided for all Top 10 finalist teams during the 24-hour physical finale at UCSC.",
+        a: "No, registration is completely free. Meals, refreshments, and workspace facilities will also be provided for all Top 10 finalist teams during the 24-hour physical finale, at a venue to be announced.",
       },
     ],
   },

@@ -22,11 +22,11 @@ Success means teams register and partners get in touch. Until registration opens
 
 ## Positioning
 
-GenZipher hides its development theme behind a cipher hunt. The 8-hour online initial round runs competitive programming (CP) and capture-the-flag (CTF) challenges side by side, and the combined score picks the Top 10 teams. In the 24-hour on-site final at UCSC, those teams first decipher clues to unlock the development theme, then design, build and pitch a working product with any tech stack, AI tools included. The name GenZipher refers to this decipherment.
+GenZipher hides its development theme behind a cipher hunt. The 8-hour online initial round runs competitive programming (CP) and capture-the-flag (CTF) challenges side by side, and the combined score picks the Top 10 teams. In the 24-hour on-site final, at a venue to be announced, those teams first decipher clues to unlock the development theme, then design, build and pitch a working product with any tech stack, AI tools included. The name GenZipher refers to this decipherment.
 
 ## Operating Context
 
-- **Milestones.** The event runs as six milestones, each shown as one door in the corridor: the Introductory Session (19 Dec 2026, online), Workshop 1 (2 Jan 2027, online), Registrations Close (5 Jan 2027, 20:00), Workshop 2 (9 Jan 2027, online), the Initial Round (16 Jan 2027, 8 hours, online) and the Final Round & Awarding Ceremony (30–31 Jan 2027, 24 hours, on-site at UCSC).
+- **Milestones.** The event runs as six milestones, each shown as one door in the corridor: the Introductory Session (19 Dec 2026, online), Workshop 1 (2 Jan 2027, online), Registrations Close (5 Jan 2027, 20:00), Workshop 2 (9 Jan 2027, online), the Initial Round (16 Jan 2027, 8 hours, online) and the Final Round & Awarding Ceremony (30–31 Jan 2027, 24 hours, on-site at a venue to be announced).
 - **Registration.** An external form handles registration. `registration.state` in `src/content/site.ts` moves from `"soon"` to `"open"` (with `registration.url`) on 12 Dec 2026 at 10:00, and to `"closed"` on 5 Jan 2027 at 20:00. The countdown, the Delegate Pack (23 Dec 2026) and partner reveals are also edits on the dates the content file gives; the comment at the top of `site.ts` lists them.
 - **Content editing.** All copy, dates, prizes, partners and contacts live in `src/content/site.ts`, verbatim from the content team's file (`docs/content/genzipher-2.0-website-content.md`). The README explains each field.
 - **Previous edition.** The first edition's site is at https://genzipher.lk. It used a Greek theme.
