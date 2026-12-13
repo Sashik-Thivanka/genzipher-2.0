@@ -5,8 +5,8 @@ one scroll-driven walk through an Egyptian temple. A live 3D camera starts in th
 stone tablets on the avenue, which carry the About and CSSL GenZ copy. It stops at the pylon for the call to
 register, then walks a corridor of six sealed doors, one per milestone, and each door sinks into the floor
 before the visitor walks through. It reads the two rounds on stelae beside Anubis and reaches the prize chamber, where three
-pillars carry the prizes. It leaves through the east door at dawn to the partners' monument, a stepped stack of
-carved blocks under a gilded capstone. The page's text moves and is lit with the camera, and much of it is carved into the stone itself.
+pillars carry the prizes. It leaves through the east door at dawn onto a terrace facing the pyramids, where the
+partners' logos stand over the scene. The page's text moves and is lit with the camera, and much of it is carved into the stone itself.
 
 ## Run
 
@@ -35,19 +35,16 @@ carvings read the same file, so the stone and the page never disagree.
   in the corridor; adding or removing one needs a door in `src/components/scene/layout.ts` as well.
 - **Prizes.** `prizes.items`, one per pillar: placement ("Champions", no place in brackets), title and the cash
   amount alone (no trophies, plaques or certificates). The chapter has no participants' footnote.
-- **Partners.** `partners.slots`, top down, one per block of the monument: one title partner (tier 1), two in
-  tier 2, four categorical partners along the base (tier 3). Tier names and the base's categories are
-  placeholders. When a sponsor is revealed, set its slot's `sponsor` to `{ name, logo, url? }`, where `logo` is
-  an SVG in `public/partners/`, one colour on transparent: only its shape is used, gilded on tiers 1 and 2 and
-  cut and inked on tier 3. Until then a slot carries `partners.placeholderLogo` and its `reveal` line, or "To be
-  revealed". Seven slots are built into the scene (`PARTNER_TIERS` in `scene/layout.ts`); changing the count
-  means changing the monument.
-- **The monument** (`scene/Monument.tsx`, models in `scene/masonry.ts`): dressed sandstone blocks on a low
-  foundation, their arrises worn round and chipped, each carved face framed by a raised bead; the stone is a
-  painted tile (`monumentStoneTextures`: bedding strata, wind-scoured pits, rain streaks, with a matching bump
-  map) mapped in metres, offset and tinted per block, bleached on top and grimy at the ground. The pyramidion
-  is gold leaf laid in squares (`gildTextures`), burnished and tarnished, on a stone plinth. Wind-blown sand
-  lies in the corners of the steps, kept below the carvings.
+- **Partners.** `partners.sponsors`, two for now, in order: `null` until revealed, shown as the placeholder
+  mark (`partners.placeholderLogo`) and "To be revealed". When a sponsor is revealed, replace its `null` with
+  `{ name, logo, url? }`, where `logo` is its file in `public/partners/` (SVG, or PNG/WebP on transparent, in
+  light colours: it sits over the dawn scene). Add or remove entries freely; the row is plain page content.
+- **Line breaks.** Write the copy with ordinary spaces. `site` is passed through `tieAll` (`src/lib/typeset.ts`),
+  which puts no-break spaces where a line must not split: dates ("January 16, 2027"), a number and its unit or
+  label ("8 Hours", "10:00 AM", "Top 10", "Rs. 50,000"), phone numbers, and before a "|", "&" or spaced dash so
+  no line starts with one. The page and the carvings both keep them (`scene/carve/layout.ts`), and a "|" still
+  drops where a carving breaks the line. A `\n` forces a break on both. Headings and labels balance their lines,
+  on the page (`text-wrap: balance`) and on the stone; running text uses `text-wrap: pretty`.
 - **Bold and gilt.** `**words**` in a paragraph are set bold on the page and carved in gilt in the stone, a
   bright gold fill inside a dark rim so it reads on the pale stone.
 - **FAQ and contacts.** `faq.items` and `contact.people` (name, role, optional email and phone).
@@ -65,7 +62,7 @@ carvings read the same file, so the stone and the page never disagree.
 | 4 | Journey (`journey`) | The corridor of doors | Each milestone on its door |
 | 5 | Format (`format`) | Two stelae flanking Anubis | Initial round and final round |
 | 6 | Prizes (`prizes`) | The prize chamber | One prize per pillar (the amounts also on the page, under the heading) |
-| 7 | Partners (`partners`) | The monument outside the east door at dawn | One sponsor slot per block; a stop at each, title down to the base, then out over the capstone |
+| 7 | Partners (`partners`) | Out over the terrace past the east door to the pyramids at dawn | The sponsors' logos over the scene, left of the view |
 | 8 | FAQ (`faq`) | Dawn | — |
 | 9 | Contact (`contact`) | Dawn | — |
 
@@ -96,8 +93,7 @@ reduced motion, without WebGL or the 3D world, and when the carving fonts fail (
   doors are shots of their own on the corridor's axis, so the camera can't drift between them.
 - Carvings are cut in near-black umber ink on light stone. Each carving has a reading light (`scene/reading.ts`): a
   warm white that adds the face's own stone and ink colour, full within 0.15 of its stop and gone by 0.9, so the
-  ink keeps its contrast while both brighten. While the stone carries a veiled chapter's copy (the Partners
-  monument), the veil yields to the reading light. Each inscription is framed by an incised border 6 cm inside its face. At every reading stop the
+  ink keeps its contrast while both brighten. Each inscription is framed by an incised border 6 cm inside its face. At every reading stop the
   ink measures at least 4.5:1 against the stone, and the stone's luminance is at least 0.25 (on 2026-12-08, at
   eight viewports from 360×740 to 2560×1440: 5.4–10.3:1 and 0.32–0.55).
 - Every run of carved text is painted inside the width the layout measured for it (`writeRuns` in
@@ -127,7 +123,7 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 `--gz-text-brand`, `--gz-line-art-strong` and so on), and Tailwind colour names point at them (`text-primary`,
 `text-secondary`, `text-intent`, `bg-accent`, `border-line`).
 
-- **Type.** Cagliostro for display, headings, numbers and the footer's outline wordmark; Cabin for body, labels
+- **Type.** Cagliostro for display, headings and numbers; Cabin for body, labels
   and the accent word (`.label` is the Overline style, `.label-micro` the Label/Micro style); Geist Mono for code
   only. The carvings use the same two faces.
 - **Warm earth palette.** Umber canvas, cream text, bronze and sand in support.
@@ -139,9 +135,7 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
 - **The veil, on the last three chapters only.** Partners, FAQ and Contact sit on one fixed gradient veil
   (`src/components/layout/StageVeil.tsx`) tinted with the scene's light: `veil="left"` on their `Chapter`, and FAQ
   and Contact are marked `deep`, so it darkens further over the sunrise's glare. Phones get one even veil. The
-  stage weights it by how much of that chapter's page text is on screen; copy carved into the stone doesn't count.
-  When the Partners heading shares the view with its monument being read, the wide screens' left veil comes back in
-  full, and a phone's even veil yields while the text's halo widens to make up for it (`--veil-lost`). Every
+  stage weights it by how much of each veiled chapter is on screen. No veiled chapter carries carved copy. Every
   other chapter has no veil and no card or panel: each line of text carries its own dark halo, a tight edge and a
   soft spread (`[data-depth]`, `[data-carved]` and `.display` in globals.css). Register (chapter 03) adds a soft
   radial gradient of the scene's dark behind its copy (`.call-backdrop`), fading out before its box's edge so it
@@ -156,8 +150,9 @@ night scene. Its semantic tokens live in `src/app/globals.css` under their Figma
   straight on the night scene with no glow. Its slot
   (`.hero-logo-slot` in globals.css) is shared with the preloader, whose logo stays on as the hero's. Chapter titles run
   up to 64px (a step smaller on screens under 820px tall). The prizes stand as a podium on wide screens: first
-  place in the middle, wider and taller. The footer ends on the wordmark at the page's width, in outline, cut by
-  its edge; it rises over the chapter rail.
+  place in the middle, wider and taller. The footer opens on the tagline over its columns (quick links, address,
+  socials) and ends on the full bronze lockup, its Wealth OS line included, across 92% of the page; it rises over
+  the chapter rail.
 - **Line art.** Chapters open with the fraction counter (this chapter / all chapters). SVG assets downloaded from the file (the mark and
   the trophies) are in `public/brand/`.
 - **The logo.** The chiselled bronze "GENZIPHER 2.0" with "Powered by Wealth OS" under it (since 2026-12-13) is in
@@ -244,7 +239,7 @@ How it stays light:
   scripts run, with the tier guessed from the device's hints.
 - Hero first: the opening view is built first (sky, desert and sphinxes, temple, avenue stelae as bare stone,
   torches, dust); shaders compile in parallel and textures upload within the budget. After its first frame,
-  everything else (the avenue carvings, doors, hall, Anubis, prize chamber, partners' monument) builds one item at a
+  everything else (the avenue carvings, doors, hall, Anubis, prize chamber) builds one item at a
   time, the stop nearest the visitor first (`src/components/scene/queue.ts`); each part mounts hidden and shows
   only once its shaders are compiled and its textures uploaded. All of it builds under the preloader, which draws
   the world only one frame in ten meanwhile, so the build has the main thread.
@@ -271,7 +266,9 @@ How it stays light:
   one shadow map that re-renders only while the light moves.
 - The visitor's lamp is a light that exists only in the stone shaders. Inside the temple, it sits just in front
   of the surface under the pointer, or under the centre of the view on touch screens. It casts no shadow and needs
-  no extra three.js light.
+  no extra three.js light. The two round stelae in the hall get fixed warm fills of the same kind (`FILL` in
+  `scene/lamp.ts`), 3 m out from each face: the hall's torches light its columns, not the stelae, which would
+  otherwise stand black until the lamp found them.
 - In the corridor, each milestone's door is a camera waypoint where the camera holds while the visitor reads it.
   Every milestone takes the same 95vh of scroll, whatever its copy's length, so the doors come at an even pace;
   its stop holds the camera for 0.56 of the view's height, half to read the door and half to watch it sink.
