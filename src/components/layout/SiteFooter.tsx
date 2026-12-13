@@ -1,26 +1,23 @@
 import { site } from "@/content/site";
 import { LogoPicture } from "@/components/brand/LogoPicture";
 
-/** The footer logo's width on the page (its height is 26 and 32 px; see below). */
-const FOOTER_LOGO_SIZES = "(min-width: 40rem) 190px, 155px";
+/** The sign-off logo's width on the page (see below). */
+const FOOTER_LOGO_SIZES = "92vw";
 
 const link = "text-sm text-primary underline decoration-line-bright underline-offset-4 hover:text-honour hover:decoration-strong";
 
 /**
- * The page's end: the bronze logo (the header's and the hero's), who runs
- * GenZipher, how to reach them, where to follow, and the wordmark set at the
- * width of the page as an outline, cut by its edge.
- * It rises over the chapter rail (z-30) as it scrolls in; the header stays on top.
+ * The page's end: the tagline, how to reach the organisers, where to follow, the
+ * copyright, then the bronze logo across the page as the sign-off, its lower half
+ * cut by the page's edge. It rises over the chapter rail (z-30) as it scrolls in;
+ * the header stays on top.
  */
 export function SiteFooter() {
   return (
     <footer className="relative z-[35] overflow-hidden border-t border-line bg-canvas">
       <div className="shell grid gap-12 pt-20 pb-16 md:grid-cols-12 md:gap-6">
-        <div className="flex flex-col gap-5 md:col-span-5">
-          <span className="block aspect-[2334/392] h-[26px] self-start sm:h-[32px]">
-            <LogoPicture alt={site.event.name} kind="name" sizes={FOOTER_LOGO_SIZES} priority={false} />
-          </span>
-          <p className="max-w-[26rem] text-sm leading-[22px] text-secondary">{site.event.tagline}</p>
+        <div className="md:col-span-5">
+          <p className="display max-w-[22rem] text-xl leading-[1.4] text-balance text-primary">{site.event.tagline}</p>
         </div>
 
         <div className="md:col-span-2 md:col-start-6">
@@ -68,13 +65,14 @@ export function SiteFooter() {
         <p>{site.footer.copyright}</p>
       </div>
 
-      {/* The sign-off: the wordmark across the page in outline, its foot cut by the page's edge. */}
-      <p
-        aria-hidden
-        className="-mb-[0.2em] text-center font-display text-[20vw] leading-[0.9] tracking-[-0.03em] whitespace-nowrap text-transparent select-none [-webkit-text-stroke:1px_var(--color-rule)]"
-      >
-        {site.event.wordmark}
-      </p>
+      {/*
+        The sign-off: the hero's lockup nearly across the page, its lower half below the page's edge
+        (the footer clips it), so the name's foot is cut and its sponsor line falls out of view.
+        The margin is half the box's height: 92vw × 597 / 2334 / 2.
+      */}
+      <div className="mx-auto mt-6 -mb-[11.77vw] aspect-[2334/597] w-[92vw]">
+        <LogoPicture alt={site.event.name} sizes={FOOTER_LOGO_SIZES} priority={false} />
+      </div>
     </footer>
   );
 }

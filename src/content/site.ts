@@ -67,7 +67,6 @@ export const site = {
   /** Names and the share description (page metadata, header and footer). */
   event: {
     name: "GenZipher 2.0",
-    wordmark: "GenZipher",
     edition: "2.0",
     presenter: "CSSL GenZ Chapter of UCSC",
     tagline: "Decode the Ancient Cipher. Harness AI. Build the Future.",
