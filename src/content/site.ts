@@ -272,7 +272,6 @@ export const site = {
     placeholderLogo: "/partners/placeholder.svg",
     preReveal:
       "Interested in partnering with GenZipher 2.0 to support Sri Lanka’s next generation of tech builders? Get in touch with our organizing committee.",
-    contactLabel: "Get in touch",
   },
 
   faq: {

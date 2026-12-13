@@ -44,18 +44,10 @@ export function Partners() {
               </ul>
             ))}
           </div>
-          <p data-depth className="mt-4 max-w-[34rem] text-base leading-[1.6] text-secondary sm:mt-12">
+          {/* It closes the chapter's block, low in its shot: fully risen by 95% of the screen. */}
+          <p data-depth data-depth-enter="0.95" className="mt-4 max-w-[34rem] text-base leading-[1.6] text-secondary sm:mt-12">
             {c.preReveal}
           </p>
-          {/* Fully in by the foot of a phone's view: the stop shows it under the monument and the text. */}
-          <a
-            data-depth
-            data-depth-enter="0.95"
-            href="#contact"
-            className="label-micro mt-4 inline-flex sm:mt-8 rounded-full border border-strong px-8 py-5 text-primary transition-colors duration-150 hover:bg-primary hover:text-canvas"
-          >
-            {c.contactLabel}
-          </a>
         </div>
       </div>
       {/* Scroll room for the camera to stop square to each block in turn, climbing to the title partner. */}
