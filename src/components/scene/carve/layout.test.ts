@@ -28,6 +28,13 @@ describe("layoutCarving", () => {
     expect(value.x - (label.x + label.width)).toBeCloseTo(mono(" ", "body", value.size), 9);
   });
 
+  test("a newline in the copy starts a new line on the stone, even with room to spare", () => {
+    const l = layoutCarving([{ runs: [{ text: "JAN 30 | 8:00 AM\n(24 HOURS) | ON-SITE", style: "label" }], align: "center" }], face, mono, { maxBody: 0.05, minBody: 0.05 });
+    const lines = new Map<number, string>();
+    for (const r of l.runs) lines.set(r.y, `${lines.get(r.y) ?? ""}${r.text}`);
+    expect([...lines.values()].map((s) => s.replace(/\s+/g, " ").trim())).toEqual(["JAN 30 | 8:00 AM", "(24 HOURS) | ON-SITE"]);
+  });
+
   test("a | separator never hangs at the end of a line or opens the next", () => {
     const text = Array.from({ length: 30 }, (_, i) => ["DEC 19, 2026", "7:00 PM", "ONLINE"][i % 3]).join(" | ");
     for (const maxBody of [0.08, 0.1, 0.12, 0.14]) {

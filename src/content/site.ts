@@ -171,7 +171,7 @@ export const site = {
       {
         title: "Final Round & Awarding Ceremony",
         at: "2027-01-30T08:00:00+05:30",
-        when: "JAN 30 & 31, 2027 | 8:00 AM (24 HOURS) | ON-SITE",
+        when: "JAN 30 & 31, 2027 | 8:00 AM\n(24 HOURS) | ON-SITE",
         copy: "The Top 10 teams step into the ultimate chamber. The 24-hour finale kicks off with a high- stakes \"pwning phase\" where teams decipher cryptic clues to unlock the real-world development theme - then race to design, build, and pitch a working product using any tech stack, including AI tools.",
       },
     ] satisfies readonly Milestone[],

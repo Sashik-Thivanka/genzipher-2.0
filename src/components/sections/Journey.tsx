@@ -33,7 +33,8 @@ export function Journey() {
             {c.milestones.map((m, i) => (
               <li key={m.title} data-gate data-hold="0.56" className="group relative min-h-[95vh] last:min-h-0 last:pb-[6vh]">
                 <CarvedCopy id={`door-${i}`}>
-                  <p className="label text-secondary group-[.is-next]:text-intent">
+                  {/* pre-line: a date may carry a line break of its own (site.ts), as its carving does. */}
+                  <p className="label whitespace-pre-line text-secondary group-[.is-next]:text-intent">
                     <time dateTime={m.at}>{m.when}</time>
                   </p>
                   <h3 className="display mt-2 text-[clamp(1.75rem,2.4vw,2.125rem)] leading-[1.15] text-primary">{m.title}</h3>

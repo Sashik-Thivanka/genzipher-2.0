@@ -3,7 +3,7 @@ import { type Face, layoutClass } from "../layout";
 /**
  * Lays carved copy out on a stone face. Units are metres on the face, from
  * its top-left corner; `y` is a run's baseline. Words never split: a line
- * breaks only where the copy has a space. The body size is the largest in
+ * breaks only where the copy has a space, and always where it has a newline. The body size is the largest in
  * [minBody, maxBody] at which everything fits (bisection to 1 mm), and every
  * other size follows from it.
  */
@@ -47,13 +47,15 @@ const PARAGRAPH_GAP = 0.6;
 const BASELINE = 1.15;
 
 type Segment = { text: string; style: CarveStyle; size: number; font: CarveFont; tracking: number; width: number; lead: number };
-type Word = { segments: Segment[]; width: number; space: number };
+/** `breakBefore`: the copy has a newline before this word, so it starts a line. */
+type Word = { segments: Segment[]; width: number; space: number; breakBefore?: boolean };
 type Line = { words: Word[]; width: number; size: number; align: "left" | "center"; gap: number };
 
 /** Split a block into unbreakable words; segments with no space between them stay one word. */
 function words(block: CarveBlock, body: number, headingScale: number, measure: Measure): Word[] {
   const out: Word[] = [];
   let spaced = true;
+  let broken = false;
   for (const run of block.runs) {
     const st = STYLE[run.style];
     const size = body * (run.style === "heading" ? headingScale : st.scale);
@@ -64,6 +66,7 @@ function words(block: CarveBlock, body: number, headingScale: number, measure: M
       if (!part) continue;
       if (/^\s+$/.test(part)) {
         spaced = true;
+        if (part.includes("\n")) broken = true;
         continue;
       }
       const seg: Segment = { text: part, style: run.style, size, font: st.font, tracking, width: lead + width(part), lead };
@@ -73,9 +76,10 @@ function words(block: CarveBlock, body: number, headingScale: number, measure: M
         last.segments.push(seg);
         last.width += seg.width;
       } else {
-        out.push({ segments: [seg], width: seg.width, space: width(" ") });
+        out.push({ segments: [seg], width: seg.width, space: width(" "), ...(broken && out.length ? { breakBefore: true } : {}) });
       }
       spaced = false;
+      broken = false;
     }
   }
   return out;
@@ -107,7 +111,7 @@ function place(blocks: readonly CarveBlock[], face: Face, measure: Measure, body
     for (const w of words(block, body, headingScale, measure)) {
       if (w.width > avail) fits = false;
       const add = line.words.length ? w.space + w.width : w.width;
-      if (line.words.length && line.width + add > avail) {
+      if (line.words.length && (w.breakBefore || line.width + add > avail)) {
         lines.push(trimSeparators(line));
         line = { words: [], width: 0, size: 0, align: line.align, gap: 0 };
       }
