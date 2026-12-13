@@ -17,6 +17,8 @@ type Props = {
   align?: "start" | "center";
   /** Where its blocks start to recede (see lib/stage); by default only as they near the header. */
   exit?: number;
+  /** Where its blocks are fully risen (see lib/stage), for a heading that rests low in its chapter's shot. */
+  enter?: number;
 };
 
 /**
@@ -24,11 +26,11 @@ type Props = {
  * Cagliostro title decoding out of hieroglyphs with one Cabin Italic accent
  * word, then a light lead.
  */
-export function SectionHeading({ id, index, title, lead, className = "", align = "start", exit = HEADING_EXIT }: Props) {
+export function SectionHeading({ id, index, title, lead, className = "", align = "start", exit = HEADING_EXIT, enter }: Props) {
   const center = align === "center";
   return (
     <header className={`${center ? "flex flex-col items-center text-center" : ""} ${className}`}>
-      <div data-depth data-depth-exit={exit} className={center ? "flex flex-col items-center" : ""}>
+      <div data-depth data-depth-exit={exit} data-depth-enter={enter} className={center ? "flex flex-col items-center" : ""}>
         <Fraction current={index} total={CHAPTER_COUNT} />
         <DecodeText
           as="h2"
@@ -39,7 +41,7 @@ export function SectionHeading({ id, index, title, lead, className = "", align =
         />
       </div>
       {lead ? (
-        <p data-depth data-depth-exit={exit} className={`lead mt-6 max-w-[36rem] ${center ? "mx-auto" : ""}`}>
+        <p data-depth data-depth-exit={exit} data-depth-enter={enter} className={`lead mt-6 max-w-[36rem] ${center ? "mx-auto" : ""}`}>
           {lead}
         </p>
       ) : null}

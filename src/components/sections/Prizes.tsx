@@ -6,7 +6,6 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 /** Podium order on wide screens: second, first, third. The list itself stays in rank order. */
 const PODIUM = { 1: "sm:order-2", 2: "sm:order-1", 3: "sm:order-3" } as const;
 const TIER = { gold: "var(--gz-tier-gold)", electrum: "var(--gz-tier-silver)", copper: "var(--gz-tier-bronze)" } as const;
-const RANK = { 1: "1st", 2: "2nd", 3: "3rd" } as const;
 
 /**
  * Chapter 6: the prize chamber. Three pillars rise from the floor, an
@@ -21,20 +20,11 @@ export function Prizes() {
         {/* Centred however tall: its top half is room for the pillars, its text below (lib/journey). */}
         <div data-chapter-anchor="center" className="pt-[50vh]">
           {/* The lead sits over the pale central pillar: primary text, like the heading, holds there. */}
-          <SectionHeading id="prizes" index={6} title={c.heading} lead={<span className="text-primary">{c.subheading}</span>} align="center" />
           {/*
-           * The amounts at a glance, in the hero's facts style: on the podium from sm up, first place in gold.
-           * It rests low in the chapter's shot, so it is fully risen by 95% of the screen. The list below
-           * carries the amounts for assistive tech.
+           * The prizes themselves are carved on the pillars (the list below), not repeated over the scene.
+           * The heading rests low in the chapter's shot, so it is fully risen by 95% of the screen.
            */}
-          <ul aria-hidden data-depth data-depth-enter="0.95" className="mx-auto mt-8 grid max-w-[30rem] grid-cols-3 gap-x-4 text-center sm:gap-x-6">
-            {c.items.map((p) => (
-              <li key={p.place} className={`border-t border-line pt-3 ${PODIUM[p.place]}`}>
-                <span className="label-micro block text-secondary">{RANK[p.place]}</span>
-                <span className={`mt-1 block text-sm leading-[20px] ${p.place === 1 ? "text-intent" : "text-primary/90"}`}>{p.prize}</span>
-              </li>
-            ))}
-          </ul>
+          <SectionHeading id="prizes" index={6} title={c.heading} lead={<span className="text-primary">{c.subheading}</span>} align="center" enter={0.95} />
         </div>
         <ol aria-label="Prizes" className="mx-auto mt-14 grid max-w-[52rem] gap-6 sm:grid-cols-[1fr_1.15fr_1fr] sm:items-end">
           {c.items.map((p) => (
