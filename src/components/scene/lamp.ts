@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AVENUE_TABLETS, CHAMBER, CORRIDOR, HALL, HALL_COLUMN_X, smooth, STELA } from "./layout";
+import { AVENUE_TABLETS, CHAMBER, CORRIDOR, FORMAT_STELAE, HALL, HALL_COLUMN_X, smooth, STELA } from "./layout";
 
 /**
  * The visitor's lamp: a light that exists only in the stone shaders. No
@@ -10,14 +10,28 @@ import { AVENUE_TABLETS, CHAMBER, CORRIDOR, HALL, HALL_COLUMN_X, smooth, STELA }
  *
  * Uniform objects are shared by reference with every patched material.
  */
+/**
+ * The standing lights before the two round stelae in the hall: the hall's torches light its columns,
+ * not the stelae, which would stand black in its dim fill until the lamp found them. Each burns a little
+ * out from its stela's face, toward the aisle and above the carving's centre, so it rakes the stone.
+ * Fixed, so they live in the shaders with the lamp: no three.js lights, no program changes.
+ */
+export const FILL = { out: 3, up: 1.2, range: 8, color: new THREE.Color(1.0, 0.62, 0.34).multiplyScalar(1.7) } as const;
+export const FILL_AT = FORMAT_STELAE.map(
+  (t) => new THREE.Vector3(t.x + Math.sin(t.rotY) * FILL.out, STELA.faceY + FILL.up, t.z + Math.cos(t.rotY) * FILL.out),
+);
+
 export const LAMP = {
   gzLampPos: { value: new THREE.Vector3(0, -100, 0) },
   gzLampColor: { value: new THREE.Color(0, 0, 0) },
   /** Range in metres: the light fades to nothing at this distance. */
   gzLampRange: { value: 9 },
+  gzFillPos: { value: FILL_AT },
+  gzFillColor: { value: FILL.color },
+  gzFillRange: { value: FILL.range },
 };
 
-/** Fragment code for a Lambert shader with `vGzWorld`, `normal` and `diffuseColor` in scope. */
+/** Fragment code for a Lambert shader with `vGzWorld`, `normal` and `diffuseColor` in scope: the lamp, then the fills. */
 export const LAMP_GLSL = /* glsl */ `
   {
     vec3 toLamp = gzLampPos - vGzWorld;
@@ -25,6 +39,12 @@ export const LAMP_GLSL = /* glsl */ `
     float atten = pow(clamp(1.0 - d / gzLampRange, 0.0, 1.0), 2.0);
     vec3 lv = normalize((viewMatrix * vec4(toLamp, 0.0)).xyz);
     outgoingLight += diffuseColor.rgb * gzLampColor * max(dot(normal, lv), 0.0) * atten;
+    for (int i = 0; i < ${FILL_AT.length}; i++) {
+      vec3 toFill = gzFillPos[i] - vGzWorld;
+      float fa = pow(clamp(1.0 - length(toFill) / gzFillRange, 0.0, 1.0), 2.0);
+      vec3 fv = normalize((viewMatrix * vec4(toFill, 0.0)).xyz);
+      outgoingLight += diffuseColor.rgb * gzFillColor * max(dot(normal, fv), 0.0) * fa;
+    }
   }
 `;
 
@@ -32,6 +52,9 @@ export const LAMP_UNIFORMS_GLSL = /* glsl */ `
   uniform vec3 gzLampPos;
   uniform vec3 gzLampColor;
   uniform float gzLampRange;
+  uniform vec3 gzFillPos[${FILL_AT.length}];
+  uniform vec3 gzFillColor;
+  uniform float gzFillRange;
 `;
 
 /** `outdoor`: how strongly the lamp burns out here (0–1); absent indoors, where the temple sets it. */
