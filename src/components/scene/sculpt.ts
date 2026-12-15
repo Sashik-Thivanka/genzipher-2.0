@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 /**
  * Sculpted solids for the statues. A form is a signed distance field built
- * from a few primitives (ellipsoids, round cones, rounded boxes, tori), each
+ * from a few primitives (ellipsoids, round cones, rounded boxes, tori, turned
+ * profiles), each
  * blended into what came before with a smooth union or carved out of it with
  * a smooth cut, so joins flow like dressed stone instead of showing where one
  * primitive meets the next. `sculptMesh` meshes the field with surface nets,
@@ -31,6 +32,15 @@ const ELL = 0;
 const CONE = 1;
 const BOX = 2;
 const TORUS = 3;
+const LATHE = 4;
+
+/**
+ * A band of petals worked in relief round a turned solid, from height y0 up to y1: n petals, each
+ * swelling `depth` proud of the profile, `width` (0–1) of its share of the round at its widest,
+ * narrowing to a point at the top; every other petal reaches `short` of the way up (1: all alike).
+ * A groove outlines each petal and a rib runs up its middle.
+ */
+export type Petals = { n: number; y0: number; y1: number; depth: number; width: number; short?: number; phase?: number };
 
 type Prim = {
   shape: number;
@@ -60,6 +70,10 @@ type Prim = {
   il2: number;
   lo: [number, number, number];
   hi: [number, number, number];
+  /** A turned solid's profile, (radius, height) pairs, and the height span of each edge. */
+  poly: Float64Array | null;
+  span: Float64Array | null;
+  petals: readonly Required<Petals>[] | null;
 };
 
 function rotation(rot?: V3) {
@@ -100,6 +114,9 @@ export class Sculpt {
       il2: 0,
       lo: [Infinity, Infinity, Infinity],
       hi: [-Infinity, -Infinity, -Infinity],
+      poly: null,
+      span: null,
+      petals: null,
       ...params,
     };
     // World bounds: the eight corners of the local box, scaled, rotated back and moved.
@@ -153,6 +170,37 @@ export class Sculpt {
   /** A torus centred at c, lying in its local xz plane: ring radius R, tube radius r. */
   torus(c: V3, R: number, r: number, o: PrimOpts = {}) {
     return this.push(TORUS, c, o, { a: R, b: r }, [-R - r, -r, -R - r], [R + r, r, R + r]);
+  }
+
+  /**
+   * A solid turned about the vertical axis through c: the closed profile `pts`, (radius, height)
+   * pairs with radius ≥ 0 (run it along the axis to close a solid), revolved. Optionally with bands
+   * of petals in relief.
+   */
+  lathe(c: V3, pts: readonly (readonly [number, number])[], o: Omit<PrimOpts, "rot" | "squash"> & { petals?: readonly Petals[] } = {}) {
+    if (pts.length < 3) throw new Error("lathe: a profile needs three points");
+    const poly = new Float64Array(pts.length * 2);
+    const span = new Float64Array(pts.length * 2);
+    let rMax = 0;
+    let yLo = Infinity;
+    let yHi = -Infinity;
+    pts.forEach(([r, y], i) => {
+      if (r < 0) throw new Error("lathe: a radius below zero");
+      poly[i * 2] = r;
+      poly[i * 2 + 1] = y;
+      rMax = Math.max(rMax, r);
+      yLo = Math.min(yLo, y);
+      yHi = Math.max(yHi, y);
+    });
+    // Each edge (from point i-1 to point i) and the heights it spans, so a far edge is skipped cheaply.
+    for (let i = 0; i < pts.length; i++) {
+      const j = (i + pts.length - 1) % pts.length;
+      span[i * 2] = Math.min(poly[i * 2 + 1], poly[j * 2 + 1]);
+      span[i * 2 + 1] = Math.max(poly[i * 2 + 1], poly[j * 2 + 1]);
+    }
+    const petals = o.petals?.map((b) => ({ short: 1, phase: 0, ...b })) ?? null;
+    const out = rMax + Math.max(0, ...(petals ?? []).map((b) => b.depth));
+    return this.push(LATHE, c, o, { poly, span, petals }, [-out, yLo, -out], [out, yHi, out]);
   }
 
   /** Move everything sculpted so far by d. */
@@ -293,9 +341,56 @@ function field(prims: Prim[], list: Int32Array, x: number, y: number, z: number)
       const oz = qz > 0 ? qz : 0;
       const inner = Math.max(qx, qy, qz);
       d = Math.sqrt(ox * ox + oy * oy + oz * oz) + (inner < 0 ? inner : 0) - r;
-    } else {
+    } else if (q.shape === TORUS) {
       const t = Math.sqrt(px * px + pz * pz) - q.a;
       d = Math.sqrt(t * t + py * py) - q.b;
+    } else {
+      // A turned solid: the distance, in the (radius, height) plane, to its profile polygon (Quilez),
+      // the radius first pushed in where a petal stands proud.
+      let r = Math.sqrt(px * px + pz * pz);
+      const bands = q.petals;
+      if (bands)
+        for (let b = 0; b < bands.length; b++) {
+          const B = bands[b];
+          if (py <= B.y0 || py >= B.y1) continue;
+          const u = (Math.atan2(px, pz) / (2 * Math.PI)) * B.n + B.phase;
+          const idx = Math.round(u);
+          const f = Math.abs(u - idx);
+          const t = (py - B.y0) / ((B.y1 - B.y0) * (idx % 2 === 0 ? 1 : B.short));
+          if (t >= 1) continue;
+          // Rounded at the foot, pointed at the tip.
+          const w = 0.5 * B.width * Math.pow(1 - t, 0.75) * Math.sqrt(Math.min(1, t / 0.12));
+          const a = w > 1e-6 ? f / w : 2;
+          const swell = a < 1 ? 1 - a * a : 0;
+          const groove = Math.exp(-((a - 1) * (a - 1)) / 0.02);
+          const rib = a < 0.14 ? (1 - a / 0.14) * (1 - t) : 0;
+          r -= B.depth * (swell - 0.35 * groove + 0.18 * rib);
+        }
+      const P = q.poly!;
+      const S = q.span!;
+      const nP = P.length / 2;
+      let best = (r - P[0]) * (r - P[0]) + (py - P[1]) * (py - P[1]);
+      let inside = false;
+      for (let i = 0, j = nP - 1; i < nP; j = i++) {
+        const vx = P[i * 2];
+        const vy = P[i * 2 + 1];
+        const ux = P[j * 2];
+        const uy = P[j * 2 + 1];
+        if (vy > py !== uy > py && r < ((ux - vx) * (py - vy)) / (uy - vy) + vx) inside = !inside;
+        const dy = py < S[i * 2] ? S[i * 2] - py : py > S[i * 2 + 1] ? py - S[i * 2 + 1] : 0;
+        if (dy * dy >= best) continue;
+        const ex = ux - vx;
+        const ey = uy - vy;
+        const wx = r - vx;
+        const wy = py - vy;
+        const e2 = ex * ex + ey * ey;
+        const h = e2 > 0 ? Math.max(0, Math.min(1, (wx * ex + wy * ey) / e2)) : 0;
+        const bx = wx - ex * h;
+        const by = wy - ey * h;
+        const dd = bx * bx + by * by;
+        if (dd < best) best = dd;
+      }
+      d = inside ? -Math.sqrt(best) : Math.sqrt(best);
     }
     d *= q.sMin;
     // Smooth union, or smooth cut: a polynomial fillet of radius about k where the surfaces meet.

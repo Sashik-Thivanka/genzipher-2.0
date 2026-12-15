@@ -62,3 +62,22 @@ test("each material gets its own geometry, and a cut can paint what it carves", 
   const { p, count } = faces(carved!);
   for (let v = 0; v < count * 3; v++) expect(p[v * 3 + 1]).toBeLessThan(0.52);
 });
+
+test("a turned profile meshes onto its surface; petals stand proud of it", () => {
+  // A cylinder, radius 0.5 and 1 tall, turned from its half section.
+  const section: [number, number][] = [[0, 0], [0.5, 0], [0.5, 1], [0, 1]];
+  const [plain] = sculptMesh(new Sculpt().lathe([0, 0, 0], section), 0.04, [1]);
+  const { p, count } = faces(plain!);
+  expect(count).toBeGreaterThan(300);
+  for (let v = 0; v < p.length; v += 3) {
+    const r = Math.hypot(p[v], p[v + 2]);
+    const y = p[v + 1];
+    // On the side, on the top or on the bottom (the edges are a cell's width soft).
+    expect(Math.min(Math.abs(r - 0.5), Math.abs(y), Math.abs(y - 1))).toBeLessThan(0.03);
+  }
+  const petals = new Sculpt().lathe([0, 0, 0], section, { petals: [{ n: 8, y0: 0.1, y1: 0.9, depth: 0.05, width: 0.8 }] });
+  // At a petal's middle the surface stands out by its depth; between two petals it does not.
+  const out = (a: number) => petals.hit([Math.sin(a), 0.3, Math.cos(a)], [-Math.sin(a), 0, -Math.cos(a)])!;
+  expect(Math.hypot(out(0)[0], out(0)[2])).toBeGreaterThan(0.53);
+  expect(Math.hypot(out(Math.PI / 8)[0], out(Math.PI / 8)[2])).toBeLessThan(0.505);
+});
