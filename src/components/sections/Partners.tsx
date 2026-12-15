@@ -22,7 +22,7 @@ export function Partners() {
     <Chapter id="partners" index={7} veil="left" className="flex min-h-[110svh] flex-col justify-center py-[18vh]">
       <div data-chapter-anchor className="shell relative">
         <SectionHeading id="partners" index={7} title={c.heading} />
-        <ul className="mt-10 grid max-w-[40rem] grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2">
+        <ul className="mt-10 grid max-w-[40rem] grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 lg:max-w-[60rem] lg:grid-cols-3">
           {sponsors.map((s) => {
             // eslint-disable-next-line @next/next/no-img-element -- a sponsor's own SVG, served as supplied
             const logo = <img src={s.logo} alt={s.name} width={s.width} height={s.height} className="h-full w-full object-contain" />;

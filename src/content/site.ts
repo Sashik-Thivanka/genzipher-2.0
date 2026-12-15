@@ -254,12 +254,14 @@ export const site = tieAll({
 
   partners: {
     heading: "OUR PARTNERS",
-    /** The partners' logos, in order: WealthOS first. */
+    /** The partners' logos, in order: WealthOS first, then Vitalhub and HackSL. */
     sponsors: [
       // The supplied horizontal white logo, unaltered; its name in full, as WealthOS's naming guide asks.
       { name: "WealthOS, a J.P. Morgan company", logo: "/partners/wealthos.svg", width: 271, height: 83 },
       // Traced from the supplied PNG to a white monochrome vector, to stand beside WealthOS's.
       { name: "Vitalhub Innovations Lab", logo: "/partners/vitalhub.svg", width: 428, height: 154 },
+      // Traced from the supplied PNG the same way; the circle redrawn true, the H knocked out of it.
+      { name: "HackSL", logo: "/partners/hacksl.svg", width: 1230, height: 1536 },
     ] satisfies readonly Sponsor[] as readonly Sponsor[],
   },
 
