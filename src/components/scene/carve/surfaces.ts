@@ -20,7 +20,7 @@ import {
   type Vec3,
 } from "../layout";
 import { STELA_RIM } from "../stela";
-import { ARTIFACT_HEIGHT } from "../artifacts";
+import { TROPHY_HEIGHT } from "../trophies";
 import { aboutBlocks, chapterBlocks, milestoneBlocks, pillarBlocks, roundBlocks } from "./blocks";
 import type { CarveBlock, CarveOptions } from "./layout";
 
@@ -43,7 +43,7 @@ export type CarvedSurface = {
   read: () => number;
   /**
    * The stone a reading shot keeps in frame where it can, in face metres: its size, and its centre's
-   * height above the face's centre. `whole`: it must always be in frame (a pillar's artifact).
+   * height above the face's centre. `whole`: it must always be in frame (a pillar's trophy).
    */
   frame?: Record<LayoutClass, StoneFrame>;
   blocks: () => CarveBlock[];
@@ -65,9 +65,9 @@ const stelaFrame = (f: Face): StoneFrame => {
  * standoff (see openAt), so it is read from no nearer than that.
  */
 const doorFrame = (f: Face): StoneFrame => ({ w: f.w + 0.4, h: f.h + 0.4, cy: 0, nearest: DOOR.standoff });
-/** A pillar: its face up to the top of its artifact, which must stay in frame. */
+/** A pillar: its face up to the top of its trophy, which must stay in frame. */
 const pillarFrame = (p: (typeof PILLARS)[number], f: Face): StoneFrame => {
-  const top = p.height - p.faceY + PILLAR_TOP.cap + PILLAR_TOP.plinth + ARTIFACT_HEIGHT;
+  const top = p.height - p.faceY + PILLAR_TOP.cap + PILLAR_TOP.plinth + TROPHY_HEIGHT;
   const bottom = -f.h / 2;
   return { w: Math.max(f.w, 2 * p.radius), h: top - bottom, cy: (top + bottom) / 2, whole: true };
 };

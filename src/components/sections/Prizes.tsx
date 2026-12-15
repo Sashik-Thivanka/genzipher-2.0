@@ -9,7 +9,7 @@ const TIER = { gold: "var(--gz-tier-gold)", electrum: "var(--gz-tier-silver)", c
 
 /**
  * Chapter 6: the prize chamber. Three pillars rise from the floor, an
- * artifact on each, the prize carved down its shaft. This is the pillars' copy.
+ * trophy on each, the prize carved down its shaft. This is the pillars' copy.
  */
 export function Prizes() {
   const c = site.prizes;

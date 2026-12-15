@@ -84,7 +84,7 @@ const solids: Solid[] = [
   { name: "Anubis", x: ANUBIS.x, z: ANUBIS.z, halfX: ANUBIS.halfX, halfZ: ANUBIS.halfZ, height: ANUBIS.height },
   // A stela: its slab (the wider face and its rim, by its depth), turned toward the road or the hall's axis.
   ...[...AVENUE_TABLETS, ...FORMAT_STELAE].map((t) => ({ name: `stela ${t.id}`, x: t.x, z: t.z, halfX: STELA_FACE.wide.w / 2 + STELA_RIM, halfZ: STELA.depth / 2, height: 6, rotY: t.rotY })),
-  // A pillar, its artifact included.
+  // A pillar, its trophy included.
   ...PILLARS.map((p) => ({ name: `pillar ${p.place}`, x: p.x, z: p.z, halfX: p.radius, halfZ: p.radius, height: p.height + 1.4 })),
   // A sphinx runs 2.6 m behind its mark to 2.9 m in front of it (its head toward the road), 0.7 m either side.
   ...SPHINX_Z.flatMap((z) => [-1, 1].map((s) => ({ name: `sphinx ${z}`, x: s * (SPHINX_X - 0.15), z, halfX: 2.8, halfZ: 0.8, height: 3 }))),

@@ -20,7 +20,7 @@ test("a pillar's cap is three stepped courses over a capital band, within 600 tr
   expect(groups).toContain(1);
   g.computeBoundingBox();
   const box = g.boundingBox!;
-  // As tall as the cap the artifact stands on, and as wide as the old slab.
+  // As tall as the cap the trophy stands on, and as wide as the old slab.
   expect(box.min.y).toBeCloseTo(0, 6);
   expect(box.max.y).toBeCloseTo(PILLAR_TOP.cap, 6);
   expect(box.max.x).toBeCloseTo(r + 0.12, 6);
