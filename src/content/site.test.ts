@@ -49,7 +49,7 @@ test("nav and chapters agree", () => {
   expect(site.nav.map((n) => n.href)).toEqual(["#top", "#about", "#call", "#journey", "#format", "#prizes", "#partners", "#faq", "#contact"]);
   expect(site.faq.items).toHaveLength(5);
   expect(site.format.rounds[0].criteria).toHaveLength(3);
-  expect(site.format.rounds[1].criteria).toHaveLength(5);
+  expect(site.format.rounds[1].criteria).toHaveLength(4);
 });
 
 test("every prize line is its amount alone, for the pillars and the chapter's amounts line", () => {

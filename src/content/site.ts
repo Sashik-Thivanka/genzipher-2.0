@@ -215,7 +215,6 @@ export const site = tieAll({
           },
         ],
         criteria: [
-          { name: "Pwning / Flag Score", text: "Points for solved clues/flags (early completion earns higher marks)." },
           { name: "Product Architecture & Tech Stack", text: "System design quality and suitability of chosen technologies." },
           { name: "Innovativeness & Creativity", text: "Originality in approaching the problem." },
           { name: "Theme Alignment", text: "How effectively the solution addresses the unlocked theme." },
