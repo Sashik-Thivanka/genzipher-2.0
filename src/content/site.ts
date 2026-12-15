@@ -8,7 +8,7 @@
  * to this file, made by hand on the dates the content file gives:
  * - Registration opens (12 Dec 2026, 10:00): `registration.state = "open"` and
  *   `registration.url` = the form. Every action button then reads "Register Now".
- * - Registration closes (5 Jan 2027, 20:00): `registration.state = "closed"`.
+ * - Registration closes (10 Jan 2027, 20:00): `registration.state = "closed"`.
  * - Partners: add `{ name, logo, width, height }` to `partners.sponsors` (see `Sponsor`).
  */
 
