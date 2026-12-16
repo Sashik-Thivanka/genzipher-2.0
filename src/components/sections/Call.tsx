@@ -20,7 +20,7 @@ export function Call() {
           {c.copy}
         </p>
         <div data-depth className="mt-10">
-          <ActionButton variant="oval" label={c.button} />
+          <ActionButton variant="oval" />
         </div>
       </div>
     </Chapter>

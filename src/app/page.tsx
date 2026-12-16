@@ -10,7 +10,7 @@ import { Call } from "@/components/sections/Call";
 import { Contact } from "@/components/sections/Contact";
 import { Faq } from "@/components/sections/Faq";
 import { Format } from "@/components/sections/Format";
-import { Hero } from "@/components/sections/Hero";
+import { Hero, SponsorIntro } from "@/components/sections/Hero";
 import { Journey } from "@/components/sections/Journey";
 import { Partners } from "@/components/sections/Partners";
 import { Prizes } from "@/components/sections/Prizes";
@@ -30,6 +30,7 @@ export default function Home() {
       <SiteHeader />
       <ChapterRail />
       <main id="main" className="relative overflow-x-clip">
+        <SponsorIntro />
         <Hero />
         <About />
         <ChapterInfo />

@@ -33,7 +33,7 @@ export function SiteHeader() {
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setPastHero(window.scrollY > window.innerHeight * 0.55));
+      frame = requestAnimationFrame(() => setPastHero((document.getElementById("top")?.getBoundingClientRect().top ?? 0) < -window.innerHeight * 0.55));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });

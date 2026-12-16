@@ -2,9 +2,10 @@ import { expect, test } from "bun:test";
 import { tie, tieAll } from "@/lib/typeset";
 import { chapters, site } from "./site";
 
-test("current state reads Coming Soon", () => {
-  expect(site.registration.state).toBe("soon");
-  expect(site.registration.labels.soon).toBe("Coming Soon");
+test("registration opens the team form", () => {
+  expect(site.registration.state).toBe("open");
+  expect(site.registration.labels.open).toBe("Register");
+  expect(site.registration.url).toBe("/register");
 });
 
 test("the hero is the logo alone", () => {

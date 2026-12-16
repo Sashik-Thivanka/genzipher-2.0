@@ -125,7 +125,7 @@ export function Preloader() {
 
 /** Whether the hero's logo lies exactly under the preloader's (the page is at its top), so it can stay. */
 function heroLogoUnder(box: HTMLElement | null): boolean {
-  const hero = document.querySelector("#top-title img")?.getBoundingClientRect();
+  const hero = document.querySelector("#splash-lockup img")?.getBoundingClientRect();
   const own = box?.getBoundingClientRect();
   if (!hero || !own) return false;
   return Math.abs(hero.left - own.left) < 2 && Math.abs(hero.top - own.top) < 2 && Math.abs(hero.width - own.width) < 2;

@@ -35,7 +35,7 @@ export function computeAnchors(sections: SectionBox[], viewport: number, maxScro
   const room = viewport - inset;
   const anchors = sections.map((s, i) =>
     i === 0
-      ? 0
+      ? clamp(s.top, 0, maxScroll)
       : clamp(
           s.height <= room || s.center ? s.top + s.height / 2 - (inset + room / 2) : s.top - inset - READ_GAP * viewport,
           0,

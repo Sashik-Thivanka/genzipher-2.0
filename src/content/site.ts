@@ -4,10 +4,6 @@
  * verbatim (docs/content/genzipher-2.0-website-content.md). `**words**` in a
  * paragraph are set bold on the page and carved in gilt in the 3D world.
  *
- * The page shows its state before registration opens. Later states are edits
- * to this file, made by hand on the dates the content file gives:
- * - Registration opens (12 Dec 2026, 10:00): `registration.state = "open"` and
- *   `registration.url` = the form. Every action button then reads "Register Now".
  * - Registration closes (10 Jan 2027, 20:00): `registration.state = "closed"`.
  * - Partners: add `{ name, logo, width, height }` to `partners.sponsors` (see `Sponsor`).
  */
@@ -70,7 +66,11 @@ export type ChapterId = (typeof chapters)[number]["id"];
  * Write the copy with ordinary spaces: on its way out it is tied (lib/typeset), so dates, times,
  * "Top 10" and the like never split across a line, on the page or on the stone.
  */
+const wealthOS = { name: "WealthOS, a J.P. Morgan company", logo: "/partners/wealthos.svg", width: 271, height: 83 };
+
 export const site = tieAll({
+  titleSponsor: { ...wealthOS, logo: "/partners/wealthos%20main.svg", width: 578, height: 177 },
+  titleSponsorLabel: "Powered by",
   /** Names and the share description (page metadata, header and footer). */
   event: {
     name: "GenZipher 2.0",
@@ -95,10 +95,9 @@ export const site = tieAll({
   ] satisfies readonly { label: string; href: `#${ChapterId}` }[],
 
   registration: {
-    state: "soon" as RegistrationState,
-    labels: { soon: "Coming Soon", open: "Register Now", closed: "Registrations Closed" },
-    /** The registration form. Empty until registration opens. */
-    url: "",
+    state: "open" as RegistrationState,
+    labels: { soon: "Coming Soon", open: "Register", closed: "Registrations Closed" },
+    url: "/register",
     /** Read to screen readers on a button that is not active yet. */
     note: "Registration opens 12 Dec, 10:00",
   },
@@ -129,8 +128,6 @@ export const site = tieAll({
   call: {
     heading: "ANSWER THE CALL OF ANUBIS",
     copy: "Don’t miss your chance to carve your name into digital history! Enter the sacred arena of GenZipher 2.0, the flagship hackathon adventure of the CSSL GenZ Chapter of UCSC. Gather your team, decipher the ancient clues, and build solutions that leave a real impact. Claim your spot in this legendary expedition today!",
-    /** The button's text once registration opens. */
-    button: "Assemble Your Team",
   },
 
   journey: {
@@ -257,7 +254,7 @@ export const site = tieAll({
     /** The partners' logos, in order: WealthOS first, then Vitalhub and HackSL. */
     sponsors: [
       // The supplied horizontal white logo, unaltered; its name in full, as WealthOS's naming guide asks.
-      { name: "WealthOS, a J.P. Morgan company", logo: "/partners/wealthos.svg", width: 271, height: 83 },
+      wealthOS,
       // Traced from the supplied PNG to a white monochrome vector, to stand beside WealthOS's.
       { name: "Vitalhub Innovations Lab", logo: "/partners/vitalhub.svg", width: 428, height: 154 },
       // Traced from the supplied PNG the same way; the circle redrawn true, the H knocked out of it.

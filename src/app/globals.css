@@ -109,6 +109,75 @@
   --ease-glide: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* Chapter markers share a centre line with the camera progress track. */
+.chapter-rail {
+  --rail-step: clamp(1.75rem, 6.5svh, 3rem);
+  right: max(0.75rem, calc(var(--shell-pad) * 0.3 - 1rem));
+}
+.rail-track {
+  position: absolute;
+  inset-block: calc(var(--rail-step) / 2);
+  right: 1.5rem;
+  width: 1px;
+  background: rgb(205 163 111 / 0.55);
+}
+.rail-link {
+  height: var(--rail-step);
+}
+.rail-label {
+  font-size: 1rem;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  color: var(--gz-text-primary);
+  text-shadow: 0 1px 3px var(--gz-bg-sunken), 0 0 10px var(--gz-bg-sunken);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.rail-marker {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 100%;
+  color: var(--gz-tier-gold);
+  background: linear-gradient(90deg, transparent, currentColor 40% 60%, transparent) center / 75% 1px no-repeat;
+}
+.rail-marker::before,
+.rail-marker::after {
+  content: "";
+  grid-area: 1 / 1;
+  border-radius: 50%;
+}
+.rail-marker::before {
+  width: 1.125rem;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  background: var(--gz-bg-sunken);
+}
+.rail-marker::after {
+  width: 0.5rem;
+  aspect-ratio: 1;
+  background: linear-gradient(#f1dbad, var(--gz-tier-gold));
+}
+.rail-link:is([aria-current], :hover, :focus-visible) .rail-label {
+  opacity: 1;
+}
+.rail-link:is([aria-current], :hover, :focus-visible) .rail-marker {
+  color: #f1dbad;
+  background-size: 100% 1px;
+}
+.rail-link:is([aria-current], :hover, :focus-visible) .rail-marker::before {
+  width: 1.5rem;
+  box-shadow: 0 0 6px rgb(205 163 111 / 0.3);
+}
+.rail-link:is([aria-current], :hover, :focus-visible) .rail-marker::after {
+  width: 0.6875rem;
+}
+@media (max-height: 27rem) {
+  .chapter-rail {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;

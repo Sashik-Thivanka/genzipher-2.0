@@ -4,7 +4,7 @@ type Props = {
   href: string;
   children: ReactNode;
   /**
-   * Design system CTA. "plaque" is the small inverted rectangle for the main
+   * Design system CTA. "plaque" is the compact filled pill for the main
    * action (nav and hero); "oval" is the hairline ellipse with micro caps that
    * sits under statement type. Both invert on hover.
    */
@@ -19,7 +19,7 @@ type Props = {
 export function Cta({ href, children, variant = "oval", size = "md", external, className = "", srSuffix }: Props) {
   const plaque = variant === "plaque";
   const shape = plaque
-    ? `rounded-xs bg-primary font-medium text-canvas hover:bg-accent hover:text-on-accent ${
+    ? `rounded-full bg-primary font-medium text-canvas hover:bg-accent hover:text-on-accent ${
         size === "md" ? "px-5 py-3 text-sm leading-5" : "px-3.5 py-2 text-[0.8125rem] leading-5"
       }`
     : `label-micro rounded-full border border-strong text-primary hover:bg-primary hover:text-canvas ${

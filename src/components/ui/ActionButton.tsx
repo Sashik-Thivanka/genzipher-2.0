@@ -4,8 +4,6 @@ import { Cta } from "./Cta";
 type Props = {
   variant?: "plaque" | "oval";
   size?: "md" | "sm";
-  /** The button's text once registration is open (each place has its own). */
-  label?: string;
   className?: string;
 };
 
@@ -17,18 +15,18 @@ const OVAL = { md: "px-8 py-5", sm: "px-6 py-3.5" };
  * the state's label ("Coming Soon") in the button's shape, quieter, with a
  * note for screen readers on when it opens. Once open it links to the form.
  */
-export function ActionButton({ variant = "plaque", size = "md", label, className = "" }: Props) {
+export function ActionButton({ variant = "plaque", size = "md", className = "" }: Props) {
   const r = site.registration;
   if (r.state === "open" && r.url) {
     return (
-      <Cta href={r.url} external variant={variant} size={size} className={className} srSuffix="(opens the registration form)">
-        {label ?? r.labels.open}
+      <Cta href={r.url} external={r.url.startsWith("https://")} variant={variant} size={size} className={className} srSuffix="(opens the registration form)">
+        {r.labels.open}
       </Cta>
     );
   }
   const shape =
     variant === "plaque"
-      ? `rounded-xs border border-strong font-medium text-primary ${PLAQUE[size]}`
+      ? `rounded-full border border-strong font-medium text-primary ${PLAQUE[size]}`
       : `label-micro rounded-full border border-line-bright text-primary ${OVAL[size]}`;
   return (
     <span

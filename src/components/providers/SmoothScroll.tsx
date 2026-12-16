@@ -69,6 +69,8 @@ export function SmoothScroll() {
       const reflows = reflowsChapters(size, next, touch);
       size = next;
       if (!reflows) return;
+      // The intro spans several scroll positions with the same camera shot.
+      if (window.scrollY < journey.anchors[0]) return;
       kept ??= journey.target;
       window.clearTimeout(expire);
       // A resize that never brings a refresh is forgotten.
