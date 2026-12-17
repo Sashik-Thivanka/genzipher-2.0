@@ -16,9 +16,9 @@ import { fbmField } from "@/lib/noise";
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Once everything is in, the sand tops the logo up in this long. */
-export const TOP_UP_MS = 300;
+export const TOP_UP_MS = 220;
 /** Then its grain settles into the bronze, as the field fades off the temple. */
-export const SETTLE_MS = 900;
+export const SETTLE_MS = 400;
 /** Or (the logo not staying) the front sweeps across it, then each grain flies. */
 export const FRONT_MS = 850;
 export const LIFE_MIN_MS = 600;
@@ -198,7 +198,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
   let target = 0;
 
   const layout = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     cv.width = Math.max(1, Math.round(window.innerWidth * dpr));
     cv.height = Math.max(1, Math.round(window.innerHeight * dpr));
     const r = box.getBoundingClientRect();
@@ -301,7 +301,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
     const cy = by + ((i / bw) | 0);
     const a = Math.random() * Math.PI * 2;
     const d = (0.3 + Math.random() * 0.45) * Math.hypot(cv.width, cv.height);
-    const span = (0.6 + Math.random() * 0.6) * 1000;
+    const span = 450 + Math.random() * 350;
     const bend = (Math.random() - 0.5) * 0.45;
     const n = GUST_MIN + Math.floor(Math.random() * (GUST_MAX - GUST_MIN));
     let made = 0;
@@ -337,9 +337,9 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
     return [ox[g] + dx * e - dy * side, oy[g] + dy * e + dx * side];
   };
 
-  /** Advance and draw the grains in flight; returns how many are still flying. */
+  /** Advance and draw the grains in flight. */
   const drawFlight = (now: number, dt: number, spawning: boolean) => {
-    if (!M) return 0;
+    if (!M) return;
     if (spawning) {
       // Keep about M in the air: each lives a second or so.
       spawnDebt = Math.min(M / 3, spawnDebt + (M * dt) / 1.0);
@@ -352,7 +352,6 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
     const dots = Array.from({ length: TONES.length * ALPHAS }, () => new Path2D());
     const tails = Array.from({ length: TONES.length }, () => new Path2D());
     const tail = TAIL_PX * dpr;
-    let flying = 0;
     for (let g = 0; g < M; g++) {
       if (!live[g]) continue;
       const k = (now - t0[g]) / dur[g];
@@ -360,7 +359,6 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
         live[g] = 0;
         continue;
       }
-      flying++;
       if (k <= 0) continue;
       const [x, y] = at(g, k);
       const [px, py] = at(g, Math.max(0, k - 0.02));
@@ -389,7 +387,6 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
       }
     }
     ctx.globalAlpha = 1;
-    return flying;
   };
 
   layout();
@@ -419,7 +416,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
   };
 
   const step = (now: number) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     ctx.clearRect(0, 0, cv.width, cv.height);
 
@@ -454,6 +451,12 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
     fr.globalCompositeOperation = "source-over";
     fr.globalAlpha = 1;
 
+    // Keep the faint outline and the incoming grains on one canvas.
+    if (level < 1) {
+      ctx.globalAlpha = 0.16;
+      ctx.drawImage(art.c, bx, by);
+      ctx.globalAlpha = 1;
+    }
     if (grain < 1) {
       ctx.drawImage(art.c, bx, by);
       ctx.globalAlpha = grain;
@@ -461,7 +464,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
     ctx.drawImage(filled.c, bx, by);
     if (!opts.still) ctx.drawImage(fresh.c, bx, by);
     ctx.globalAlpha = 1;
-    const flying = drawFlight(now, dt, settle === null && shown < order.length);
+    drawFlight(now, dt, !leaving && shown < order.length);
 
     if (leaving && level >= 1 && settle === null) {
       if (leaving.exit === "blow" && !opts.still) {
@@ -473,7 +476,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
       settle = now;
       leaving.onReveal();
     }
-    if (leaving && settle !== null && now - settle >= SETTLE_MS && flying === 0) {
+    if (leaving && settle !== null && now - settle >= SETTLE_MS) {
       // The canvas now shows the plain bronze logo, exactly over the hero's.
       leaving.done();
       leaving = null;
@@ -602,7 +605,7 @@ export function createSandLogo(cv: HTMLCanvasElement, box: HTMLElement, img: HTM
       leaving ??= { exit, onReveal, done };
     },
     resize() {
-      if (dissolve || settle !== null) return;
+      if (disposed || dissolve) return;
       live.fill(0);
       layout();
     },

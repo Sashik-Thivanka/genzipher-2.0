@@ -69,7 +69,7 @@ export type ChapterId = (typeof chapters)[number]["id"];
 const wealthOS = { name: "WealthOS, a J.P. Morgan company", logo: "/partners/wealthos.svg", width: 271, height: 83 };
 
 export const site = tieAll({
-  titleSponsor: { ...wealthOS, logo: "/partners/wealthos%20main.svg", width: 578, height: 177 },
+  titleSponsor: { ...wealthOS, logo: "/partners/wealthos_white.svg", width: 504, height: 155 },
   titleSponsorLabel: "Powered by",
   /** Names and the share description (page metadata, header and footer). */
   event: {
@@ -229,21 +229,21 @@ export const site = tieAll({
         place: 1,
         placement: "Champions",
         title: "THE CROWN OF RA",
-        prize: "Rs. 50,000",
+        prize: "TBD",
         metal: "gold",
       },
       {
         place: 2,
         placement: "1st Runners-Up",
         title: "THE EYE OF HORUS",
-        prize: "Rs. 30,000",
+        prize: "TBD",
         metal: "electrum",
       },
       {
         place: 3,
         placement: "2nd Runners-Up",
         title: "THE SCROLL OF THOTH",
-        prize: "Rs. 20,000",
+        prize: "TBD",
         metal: "copper",
       },
     ] satisfies readonly Prize[],

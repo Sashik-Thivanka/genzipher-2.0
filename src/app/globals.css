@@ -480,8 +480,7 @@
 }
 
 /*
- * Where the logo stands at the top of the page: the hero sets it here, and the preloader fills
- * the same box with sand (both are as tall as the viewport from its top). Centred 38% of the way
+ * The temple hero is centred 38% of the way
  * down a wide screen (and no wider than 130svh, so a phone on its side keeps it under the header) and a third of the way down a portrait one (HERO_LOGO_CENTRE in
  * scene/layout.ts), the hero shot standing the temple below it; 0.1279 is half the logo's height
  * over its width. LogoPicture's `sizes` follows the width.
@@ -515,42 +514,46 @@
  * first parses within a second of the cap (.js-late). If the bundle never takes
  * over, it gives up on its own at the cap; normally React removes it.
  */
+.splash-screen {
+  height: 100dvh;
+}
+.preloader .hero-logo-box,
+.splash-screen .hero-logo-box {
+  aspect-ratio: 2536 / 437;
+}
+.preloader .hero-logo-slot,
+.splash-screen .hero-logo-slot {
+  top: 50%;
+  transform: translateY(-50%);
+}
 .preloader {
   display: none;
 }
 .js .preloader {
   display: block;
   /* --preloader-left: what is left of the cap, counted from navigation start (the head script sets it). */
-  animation: preloader-cap 0.4s linear var(--preloader-left, 45s) forwards;
+  animation: preloader-cap 0.4s linear var(--preloader-left, 4.2s) forwards;
 }
 .js-late .preloader {
   display: none;
 }
-/* A plain umber field, a little warmer behind the logo (its centre: the slot's top plus half its height). */
 .preloader-veil {
   background:
     radial-gradient(
-      ellipse 60% 42% at 50% calc(var(--hero-logo-top) + var(--hero-logo-w) * 0.1279),
+      ellipse 60% 42% at 50% 50%,
       rgb(78 54 34 / 0.5),
       transparent 72%
     ),
     radial-gradient(ellipse 130% 100% at 50% 50%, var(--gz-bg-canvas) 0%, var(--gz-bg-sunken) 100%);
 }
-/* The empty mould: the logo's own shape, dark and dull, until the sand fills it. */
-.preloader-mould {
-  filter: brightness(0.26) saturate(0.45);
-  opacity: 0.9;
+.sponsor-art {
+  width: min(98vw, 40rem, 100svh);
 }
-/*
- * Leaving: as the sand settles into the bronze (or starts to blow away) the field fades off the
- * temple, and the logo stays on the canvas, over the hero's own, until the preloader goes.
- */
-.preloader[data-revealing] .preloader-veil {
+/* Crossfade the canvas and background together so the two logos never stack. */
+.preloader[data-revealing="stay"],
+.preloader[data-revealing="blow"] .preloader-veil {
   opacity: 0;
-  transition: opacity 0.9s ease-out;
-}
-.preloader[data-revealing] .preloader-mould {
-  visibility: hidden;
+  transition: opacity 0.4s ease-out;
 }
 /* No sand (no 2D canvas, or the logo never loaded): the whole preloader fades. */
 .preloader[data-phase="leaving"]:not([data-sand]) {

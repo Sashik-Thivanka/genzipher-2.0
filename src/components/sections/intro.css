@@ -1,0 +1,36 @@
+/* Keep the chapter anchors in flow. Only the artwork stays pinned during the intro. */
+.intro-brand {
+  position: absolute;
+  inset: 0;
+}
+.stage-live #title-sponsor,
+.stage-live #top {
+  scroll-margin-top: 0;
+}
+.stage-live .splash-screen,
+.stage-live #title-sponsor {
+  background: none;
+}
+.stage-live .intro-field,
+.stage-live .intro-brand,
+.stage-live .intro-sponsor {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+}
+.stage-live .intro-field,
+.stage-live .intro-sponsor {
+  pointer-events: none;
+}
+.stage-live .intro-brand {
+  z-index: 3;
+}
+.stage-live:not(.stage-measuring) .intro-temple[data-pinned] {
+  position: fixed;
+  bottom: auto;
+  height: 100svh;
+}
+.intro-temple[data-pinned] [data-depth] {
+  --d-in: 1 !important;
+  --d-out: 0 !important;
+}

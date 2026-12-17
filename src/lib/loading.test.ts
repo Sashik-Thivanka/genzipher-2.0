@@ -60,7 +60,7 @@ test("the preloader waits for the whole world, settles for the opening view afte
   expect(shouldLeave(opening, PRELOADER_SOFT_CAP_MS - 1)).toBe(false);
   expect(shouldLeave(opening, PRELOADER_SOFT_CAP_MS)).toBe(true);
   // No live view yet: keep covering until the hard cap.
-  expect(shouldLeave(early, PRELOADER_SOFT_CAP_MS + 5000)).toBe(false);
+  expect(shouldLeave(early, PRELOADER_CAP_MS - 1)).toBe(false);
   expect(shouldLeave(early, PRELOADER_CAP_MS)).toBe(true);
   expect(PRELOADER_CAP_MS).toBeGreaterThan(PRELOADER_SOFT_CAP_MS);
 });

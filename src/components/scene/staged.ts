@@ -1,7 +1,7 @@
 import { preloaderShowing } from "@/lib/loading";
 
-/** Main-thread work allowed per frame while the preloader covers the page (nothing to keep smooth). */
-export const PRELOADER_BUDGET_MS = 40;
+/** Leave time for the splash canvas to draw between batches of scene work. */
+export const PRELOADER_BUDGET_MS = 10;
 /** Work allowed per frame once the page shows: enough headroom left for a 60 fps scroll. */
 export const BUDGET_MS = 8;
 

@@ -1,5 +1,3 @@
-import type { Ref } from "react";
-
 /**
  * The bronze logo, pre-encoded per width (AVIF, with WebP for older browsers), in two cuts of the
  * same artwork: the full lockup, its "Powered by Wealth OS" line under the name, and the name
@@ -10,29 +8,20 @@ const CUTS = {
   name: { file: "genzipher-name", widths: [320, 480, 640], fallback: 480, w: 2334, h: 392 },
 } as const;
 export type LogoKind = keyof typeof CUTS;
-/** The share of the lockup's height its name takes, above the sponsor line (the name cut is that band). */
-export const LOGO_NAME_SHARE = CUTS.name.h / CUTS.lockup.h;
 
 const srcSet = (kind: LogoKind, ext: string) => CUTS[kind].widths.map((w) => `/brand/${CUTS[kind].file}-${w}.${ext} ${w}w`).join(", ");
 /** The logo's width on the page: `--hero-logo-w` in globals.css, which the hero and the preloader share. */
 const LOGO_SIZES = "(orientation: portrait) min(90vw, 64rem), min(72vw, 64rem, 130vh)";
-/**
- * The bronze GENZIPHER 2.0 logo, filling its box. The hero and the preloader set the lockup in the
- * same slot (`.hero-logo-slot`), so the preloader's logo is the hero's when it lets go, and the
- * browser picks the same file for both. The header and the footer set the name alone, small: they
- * pass their own `sizes` and let the browser fetch it at normal priority.
- */
+/** The temple uses the full lockup. The header and footer use the name alone. */
 export function LogoPicture({
   alt,
   className = "",
-  imgRef,
   kind = "lockup",
   sizes = LOGO_SIZES,
   priority = true,
 }: {
   alt: string;
   className?: string;
-  imgRef?: Ref<HTMLImageElement>;
   kind?: LogoKind;
   sizes?: string;
   priority?: boolean;
@@ -43,7 +32,6 @@ export function LogoPicture({
       <source type="image/avif" srcSet={srcSet(kind, "avif")} sizes={sizes} />
       {/* Already encoded per width and format, so it skips next/image's on-request optimizer. */}
       <img
-        ref={imgRef}
         src={`/brand/${cut.file}-${cut.fallback}.webp`}
         srcSet={srcSet(kind, "webp")}
         sizes={sizes}

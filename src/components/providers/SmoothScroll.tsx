@@ -46,9 +46,29 @@ export function SmoothScroll() {
       lenis.on("scroll", ScrollTrigger.update);
     }
 
+    // One scroll viewport per transition. Keep a pause around the sponsor anchor.
+    const temple = document.querySelector<HTMLElement>(".intro-temple");
+    const intro = gsap.timeline({ paused: true, defaults: { ease: "power1.inOut" } })
+      .to(".intro-brand", { autoAlpha: 0, duration: 0.38 }, 0)
+      .fromTo(".intro-sponsor", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.37 }, 0.38)
+      .to(".intro-sponsor", { autoAlpha: 0, duration: 0.35 }, 1.1)
+      .to(".intro-field", { autoAlpha: 0, duration: 0.55 }, 1.45)
+      .fromTo(".intro-temple", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45 }, 1.55);
+    let lastPosition = -1;
+    const updateIntro = () => {
+      const heroTop = journey.anchors[0];
+      if (!heroTop) return;
+      const position = Math.max(0, Math.min(2, (2 * window.scrollY) / heroTop));
+      if (position === lastPosition) return;
+      lastPosition = position;
+      temple?.toggleAttribute("data-pinned", position < 2);
+      intro.time(motion ? position : Math.round(position));
+    };
+
     const tick = (time: number) => {
       lenis?.raf(time * 1000);
       updateJourney(window.scrollY);
+      updateIntro();
       updateStage(window.scrollY, journey.target);
     };
     gsap.ticker.add(tick);
@@ -93,6 +113,7 @@ export function SmoothScroll() {
     ScrollTrigger.addEventListener("refresh", restore);
     measureJourney();
     initStage(motion);
+    updateIntro();
     // Webfonts change section heights; re-measure once they're in.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
     // So does anything else that changes the page's height without a resize: re-measure once it settles.
@@ -107,6 +128,8 @@ export function SmoothScroll() {
     heights.observe(document.body);
 
     return () => {
+      intro.revert();
+      temple?.removeAttribute("data-pinned");
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
       ScrollTrigger.removeEventListener("refresh", measureJourney);

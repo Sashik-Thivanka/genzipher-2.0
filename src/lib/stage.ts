@@ -170,16 +170,19 @@ export function measureStage() {
   // Measure without the depth transforms, or receding blocks would report shifted boxes.
   html.classList.add("stage-measuring");
   const vh = window.innerHeight;
+  const hero = document.getElementById("top");
+  const heroTop = (hero?.getBoundingClientRect().top ?? 0) + y;
   blocks = depthOn
     ? Array.from(document.querySelectorAll<HTMLElement>("[data-depth]")).map((el) => {
         const r = el.getBoundingClientRect();
         const top = r.top + y;
+        const restingTop = hero?.contains(el) ? top - heroTop : top;
         return {
           el,
           top,
           height: r.height,
-          enter: restingEnter(num(el.dataset.depthEnter, ENTER_LINE), top, vh),
-          exit: restingExit(num(el.dataset.depthExit, EXIT_LINE), top + r.height, vh),
+          enter: restingEnter(num(el.dataset.depthEnter, ENTER_LINE), restingTop, vh),
+          exit: restingExit(num(el.dataset.depthExit, EXIT_LINE), restingTop + r.height, vh),
           lag: num(el.dataset.depthLag, 0),
           inV: "",
           outV: "",

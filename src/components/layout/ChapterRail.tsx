@@ -14,11 +14,19 @@ import { useActiveChapter } from "@/lib/useActiveChapter";
  */
 export function ChapterRail() {
   const active = useActiveChapter();
+  const rail = useRef<HTMLElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    const nav = rail.current;
+    if (!nav) return;
     const set = gsap.quickSetter(fill.current, "scaleY");
     const tick = () => {
+      // Chapter zero also covers the intro, so use the hero's measured position.
+      const heroTop = journey.anchors[0];
+      const atHero = heroTop > 0 && journey.scroll >= heroTop - 1;
+      nav.classList.toggle("invisible", !atHero);
+      if (!atHero) return;
       set(journey.target / Math.max(1, lastShot()));
     };
     gsap.ticker.add(tick);
@@ -26,7 +34,7 @@ export function ChapterRail() {
   }, []);
 
   return (
-    <nav aria-label="Journey" className="chapter-rail fixed top-1/2 z-30 hidden -translate-y-1/2 xl:block">
+    <nav ref={rail} aria-label="Journey" className="chapter-rail invisible fixed top-1/2 z-30 hidden -translate-y-1/2 xl:block">
       <span aria-hidden className="rail-track">
         <span ref={fill} className="absolute inset-0 origin-top scale-y-0 bg-accent" />
       </span>

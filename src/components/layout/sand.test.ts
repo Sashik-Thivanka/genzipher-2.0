@@ -84,14 +84,16 @@ test("no painted poster: the scene layer only ever shows the live world over a p
   expect(quality).not.toMatch(/forced === "off"/);
 });
 
-test("the preloader sets its logo in the hero's slot, so the logo stays on as the hero's", () => {
+test("the canvas samples one plain splash image and shares its layout", () => {
   const pre = readFileSync("src/components/layout/Preloader.tsx", "utf8");
   const hero = readFileSync("src/components/sections/Hero.tsx", "utf8");
   for (const src of [pre, hero]) {
     expect(src).toMatch(/className="hero-logo-slot"/);
     expect(src).toMatch(/className="hero-logo-box"/);
-    expect(src).toMatch(/<LogoPicture /);
   }
+  expect(hero.match(/genzipherplain\.svg/g)).toHaveLength(1);
+  expect(pre).toContain("#splash-lockup img");
+  expect(pre).not.toMatch(/<LogoPicture |<img /);
 });
 
 test("the hero is the logo and a scroll cue: no countdown, no copy", () => {

@@ -1,36 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "@/lib/gsap";
+import { prefersReducedMotion } from "@/lib/gsap";
 import { fillTarget, lastStepTime, loadedFraction, markLoaded, markPreloaderGone, subscribeLoading, timeToLeave } from "@/lib/loading";
-import { LOGO_NAME_SHARE, LogoPicture } from "@/components/brand/LogoPicture";
 import { createSandLogo, type SandLogo } from "./sand";
 
 const FADE_MS = 400;
 
 type Phase = "loading" | "leaving" | "gone";
 
-/**
- * The screen the page opens on: a plain umber field with the bronze logo where the hero sets it
- * (`.hero-logo-slot`), an empty mould at first, filling with sand streaming in from every side
- * as the world loads (lib/loading: the photos, the stone, the statues, the first live frame and
- * then every model behind the hero). When all is in, the sand settles into the bronze and the
- * field fades off the live temple, drawn beneath it all along: the logo stays on as the hero's.
- * If the page opened scrolled down, away from the hero, the logo blows away as sand instead.
- * Reduced motion: the sand appears in place, with no grains in flight.
- * Without JS it never shows (globals.css: .js .preloader).
- */
+/** Unmount the canvas and its listeners together when the splash finishes. */
 export function Preloader() {
-  const still = useReducedMotion();
   const [phase, setPhase] = useState<Phase>("loading");
+  return phase === "gone" ? null : <ParticleSplash phase={phase} setPhase={setPhase} />;
+}
+
+function ParticleSplash({ phase, setPhase }: {
+  phase: Phase;
+  setPhase: React.Dispatch<React.SetStateAction<Phase>>;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const logo = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const sand = useRef<SandLogo | null>(null);
 
   // What has loaded, and when to let go.
   useEffect(() => {
+    if (phase !== "loading") return;
     void document.fonts.ready.then(() => markLoaded("fonts"));
     const update = () => {
       const now = performance.now();
@@ -40,51 +36,56 @@ export function Preloader() {
     const off = subscribeLoading(update);
     update();
     // The creep, and the caps, move on with time alone.
-    const id = window.setInterval(update, 200);
+    const id = window.setInterval(update, 100);
     return () => {
       off();
       window.clearInterval(id);
     };
-  }, []);
+  }, [phase, setPhase]);
 
-  // The sand, once the logo has decoded (until then the empty mould shows on its own).
+  // Sample the settled image directly. The fixed box supplies only its viewport coordinates.
   useEffect(() => {
     const cv = canvas.current;
     const el = box.current;
-    const img = logo.current;
-    if (!cv || !el || !img) return;
+    const img = document.querySelector<HTMLImageElement>("#splash-lockup img");
+    if (!cv || !el || !img || !el.getClientRects().length) return;
+    const still = prefersReducedMotion();
     let alive = true;
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     const start = () => {
-      if (!alive || sand.current || !img.naturalWidth) return;
+      if (!alive || sand.current || !img.naturalWidth || root.current?.dataset.phase !== "loading") return;
       try {
         sand.current = createSandLogo(cv, el, img, {
           still,
           flying: coarse ? 300 : 600,
           grains: coarse ? 4500 : 9000,
-          nameShare: LOGO_NAME_SHARE,
         });
         sand.current.setTarget(fillTarget(loadedFraction(), performance.now() - lastStepTime()));
         root.current?.setAttribute("data-sand", "");
       } catch {
-        // No 2D canvas: the mould stays, and the preloader fades when it leaves.
+        // A failed canvas falls back to the static image.
       }
     };
     if (img.complete) start();
     else void img.decode().then(start, () => undefined);
     img.addEventListener("load", start);
-    const resize = () => sand.current?.resize();
+    let frame = 0;
+    const resize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => sand.current?.resize());
+    };
     window.addEventListener("resize", resize);
     return () => {
       alive = false;
+      cancelAnimationFrame(frame);
       img.removeEventListener("load", start);
       window.removeEventListener("resize", resize);
       sand.current?.dispose();
       sand.current = null;
     };
-  }, [still]);
+  }, []);
 
-  // Leaving: the page's held work starts, and the logo becomes the hero's (or blows away).
+  // Release the page as the grains settle into the splash image.
   useEffect(() => {
     if (phase !== "leaving") return;
     markPreloaderGone();
@@ -96,14 +97,18 @@ export function Preloader() {
       const t = window.setTimeout(() => setPhase("gone"), hidden ? 0 : FADE_MS);
       return () => window.clearTimeout(t);
     }
+    const exit = splashLogoUnder(box.current) ? "stay" : "blow";
     engine.leave(
-      heroLogoUnder(box.current) ? "stay" : "blow",
-      () => el?.setAttribute("data-revealing", ""),
+      exit,
+      () => el.setAttribute("data-revealing", exit),
       () => setPhase("gone"),
     );
-  }, [phase]);
+    // Scrolling during the crossfade would separate the fixed canvas from the logo.
+    const finish = () => setPhase("gone");
+    if (exit === "stay") window.addEventListener("scroll", finish, { once: true });
+    return () => window.removeEventListener("scroll", finish);
+  }, [phase, setPhase]);
 
-  if (phase === "gone") return null;
   return (
     <div
       ref={root}
@@ -114,19 +119,17 @@ export function Preloader() {
     >
       <div className="preloader-veil absolute inset-0" />
       <div className="hero-logo-slot">
-        <div ref={box} className="hero-logo-box">
-          <LogoPicture alt="" imgRef={logo} className="preloader-mould" />
-        </div>
+        <div ref={box} className="hero-logo-box" />
       </div>
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
     </div>
   );
 }
 
-/** Whether the hero's logo lies exactly under the preloader's (the page is at its top), so it can stay. */
-function heroLogoUnder(box: HTMLElement | null): boolean {
+/** Whether the settled splash logo lies exactly under the preloader's (the page is at its top), so it can stay. */
+function splashLogoUnder(box: HTMLElement | null): boolean {
   const hero = document.querySelector("#splash-lockup img")?.getBoundingClientRect();
   const own = box?.getBoundingClientRect();
-  if (!hero || !own) return false;
+  if (!hero || !own || Math.abs(hero.height - own.height) >= 2) return false;
   return Math.abs(hero.left - own.left) < 2 && Math.abs(hero.top - own.top) < 2 && Math.abs(hero.width - own.width) < 2;
 }

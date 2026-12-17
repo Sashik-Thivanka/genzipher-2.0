@@ -23,16 +23,16 @@ export const STEP_WEIGHT: Readonly<Record<LoadStep, number>> = {
  * go once the first live frame is drawn, and the rest of the world finishes building behind the
  * page as the visitor reads.
  */
-export const PRELOADER_SOFT_CAP_MS = 20000;
+export const PRELOADER_SOFT_CAP_MS = 1700;
 /**
  * The preloader never covers the page for longer than this: only a safety net for a world that
  * cannot draw at all (or a script that never runs; globals.css hides it on the same clock).
  */
-export const PRELOADER_CAP_MS = 45000;
+export const PRELOADER_CAP_MS = 4200;
 
 /** While a step takes long, the sand still creeps up toward (never reaching) the next step's line. */
 export const CREEP_SHARE = 0.6;
-export const CREEP_MS = 4000;
+export const CREEP_MS = 1500;
 /** The fill never shows full until everything is in. */
 export const FILL_HOLD = 0.97;
 

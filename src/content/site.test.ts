@@ -27,12 +27,12 @@ test("six milestones in date order", () => {
   for (let i = 1; i < t.length; i++) expect(t[i]).toBeGreaterThan(t[i - 1]);
 });
 
-test("prizes are final: a placement without its place in brackets, a title, and the cash amount alone", () => {
+test("prize pillars show the placement, title and TBD", () => {
   expect(site.prizes.items.map((p) => [p.placement, p.title, p.prize])).toEqual(
     tieAll([
-      ["Champions", "THE CROWN OF RA", "Rs. 50,000"],
-      ["1st Runners-Up", "THE EYE OF HORUS", "Rs. 30,000"],
-      ["2nd Runners-Up", "THE SCROLL OF THOTH", "Rs. 20,000"],
+      ["Champions", "THE CROWN OF RA", "TBD"],
+      ["1st Runners-Up", "THE EYE OF HORUS", "TBD"],
+      ["2nd Runners-Up", "THE SCROLL OF THOTH", "TBD"],
     ]),
   );
   // No trophies, plaques or certificates on the pillars, and no participants' footnote.
@@ -51,8 +51,4 @@ test("nav and chapters agree", () => {
   expect(site.faq.items).toHaveLength(5);
   expect(site.format.rounds[0].criteria).toHaveLength(3);
   expect(site.format.rounds[1].criteria).toHaveLength(4);
-});
-
-test("every prize line is its amount alone, for the pillars and the chapter's amounts line", () => {
-  for (const p of site.prizes.items) expect(p.prize).toMatch(/^Rs\.\u00a0[\d,]+$/);
 });
