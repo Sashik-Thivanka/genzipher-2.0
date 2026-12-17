@@ -1,4 +1,6 @@
-export const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwhpx5TjIOgU8PTCvbHf9czRvlGkZrSb_ewgLu4JJZI8j_kvuvrn8LMcSDzeoDLvIKZ/exec';
+// Public submission endpoint. Preview builds can point to a separate deployment.
+export const SCRIPT_URL = process.env.NEXT_PUBLIC_REGISTRATION_URL?.trim() ??
+  "https://script.google.com/macros/s/AKfycbzmJBsSI-kmwzHy2sraNK9NXaEgBVHJ4bMl8P0Hos7qoAVQKqaDryudzOEbTgA4haCT/exec";
 export const MAX_CV_MB = 5;
 
 export const UNIVERSITIES = [

@@ -5,7 +5,7 @@
  * paragraph are set bold on the page and carved in gilt in the 3D world.
  *
  * - Registration closes (10 Jan 2027, 20:00): `registration.state = "closed"`.
- * - Partners: add `{ name, logo, width, height }` to `partners.sponsors` (see `Sponsor`).
+ * - Partners: add `{ name, role, logo, width, height }` to `partners.sponsors` (see `Sponsor`).
  */
 
 import { tieAll } from "@/lib/typeset";
@@ -39,10 +39,9 @@ export type Prize = {
 
 /**
  * A sponsor. `name`: as the sponsor writes it in full (it is the logo's alt text). `logo`: its white
- * monochrome logo in public/partners/, `width` × `height` its proportions. Every logo is set the same
- * way, after WealthOS's logo guide: white on a black plate, the clear space round it its own height.
+ * monochrome logo in public/partners/, `width` × `height` its proportions. The title partner occupies the top row.
  */
-export type Sponsor = { name: string; logo: string; width: number; height: number; url?: string };
+export type Sponsor = { role: string; name: string; logo: string; width: number; height: number; url?: string };
 
 export type Contact = { name: string; role: string; email?: string; phone?: string };
 
@@ -254,11 +253,11 @@ export const site = tieAll({
     /** The partners' logos, in order: WealthOS first, then Vitalhub and HackSL. */
     sponsors: [
       // The supplied horizontal white logo, unaltered; its name in full, as WealthOS's naming guide asks.
-      wealthOS,
+      { ...wealthOS, role: "Title Partner" },
       // Traced from the supplied PNG to a white monochrome vector, to stand beside WealthOS's.
-      { name: "Vitalhub Innovations Lab", logo: "/partners/vitalhub.svg", width: 428, height: 154 },
+      { role: "Knowledge Partner", name: "Vitalhub Innovations Lab", logo: "/partners/vitalhub.svg", width: 428, height: 154 },
       // Traced from the supplied PNG the same way; the circle redrawn true, the H knocked out of it.
-      { name: "HackSL", logo: "/partners/hacksl.svg", width: 1230, height: 1536 },
+      { role: "Media Partner", name: "HackSL", logo: "/partners/hacksl.svg", width: 1230, height: 1536 },
     ] satisfies readonly Sponsor[] as readonly Sponsor[],
   },
 

@@ -110,7 +110,6 @@ export default function RegistrationForm() {
   const [error, setError] = useState("");
   const started = useRef(0);
   const panel = useRef<HTMLDivElement>(null);
-  const confirmation = step === 3;
   const scene = Math.min(step, 2);
 
   useEffect(() => {
@@ -121,7 +120,7 @@ export default function RegistrationForm() {
     setError("");
     setStep(next);
     requestAnimationFrame(() => {
-      const target = panel.current?.querySelector<HTMLElement>("section:not([hidden]) h2, .success h2, .code-box input");
+      const target = panel.current?.querySelector<HTMLElement>("section:not([hidden]) h2, .success h2");
       target?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     });
@@ -141,6 +140,10 @@ export default function RegistrationForm() {
     setBusy(true);
     setError("");
     try {
+      if (!SCRIPT_URL || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(SCRIPT_URL)) {
+        setError("Registration is temporarily unavailable. Please try again later.");
+        return;
+      }
       const [leader, ...members] = await Promise.all(Array.from({ length: size }, (_, i) => readPerson(data, i)));
       const payload = {
         website: data.get("website"),
@@ -149,18 +152,19 @@ export default function RegistrationForm() {
         team_size: size,
         leader,
         members,
-        code: confirmation ? data.get("code") : undefined,
       };
       const response = await fetch(SCRIPT_URL, {
         method: "POST",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(120000),
       });
       if (!response.ok) throw new Error("Registration service unavailable");
       const result = await response.json();
-      if (result.ok === true) {
-        goTo(result.needsCode ? 3 : 4);
+      if (result.ok === true && !result.needsCode) {
+        goTo(3);
       } else {
         setError(typeof result.error === "string" && result.error || "Registration failed. Please try again.");
       }
@@ -178,7 +182,7 @@ export default function RegistrationForm() {
           <Image key={file} src={"/registration/" + file} alt="" fill unoptimized className={scene === i ? "on" : ""} />
         ))}
       </div>
-      {step === 4 ? (
+      {step === 3 ? (
         <div className="success" role="status">
           <h2 tabIndex={-1}>Your names are written in the Hall of Records</h2>
           <p>The gods have heard your team. Go forth and prove your wisdom.</p>
@@ -226,18 +230,11 @@ export default function RegistrationForm() {
                 {Array.from({ length: Math.max(0, size - 1) }, (_, i) => <Person key={i} index={i + 1} />)}
               </section>
               <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] opacity-0" />
-              {confirmation && (
-                <section className="code-box">
-                  <label>We sent a 6-digit code to the Pharaoh’s Gmail. Enter it below to confirm the registration.
-                    <input name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="000000" autoComplete="one-time-code" readOnly={busy} />
-                  </label>
-                </section>
-              )}
               {error && <div className="error" role="alert">{error}</div>}
               <div className="nav">
                 {step > 0 && <button type="button" className="btn-back" disabled={busy} onClick={() => goTo(step - 1)}>Back</button>}
                 <button type="submit" disabled={!ready || busy}>
-                  {busy ? "The gods are reviewing…" : ["Next · Pharaoh", "Next · Scribes", "Offer Your Names to Ra", "Confirm with the code"][step]}
+                  {busy ? "The gods are reviewing…" : ["Next · Pharaoh", "Next · Scribes", "Offer Your Names to Ra"][step]}
                 </button>
               </div>
               {step === 2 && <p className="hint privacy">We use registration details to run GenZipher 2.0 and contact your team. We only share your CV with industry partners if you choose to upload it.</p>}
