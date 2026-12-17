@@ -184,9 +184,18 @@ export default function RegistrationForm() {
       </div>
       {step === 3 ? (
         <div className="success" role="status">
-          <h2 tabIndex={-1}>Your names are written in the Hall of Records</h2>
-          <p>The gods have heard your team. Go forth and prove your wisdom.</p>
-          <p className="blessing">“May Ra light your path and Ma’at guide your hand.”</p>
+          <h2 tabIndex={-1}>Team successfully registered</h2>
+          <p>Join the delegates group for event updates.</p>
+          <a
+            className="delegates-link"
+            href="https://chat.whatsapp.com/LcbwRAchs0C8KxvyEARyBV?s=cl&p=a&iam=2"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Join WhatsApp group
+            <span aria-hidden="true"> ↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         </div>
       ) : (
         <>
