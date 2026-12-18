@@ -1,5 +1,6 @@
 .registration {
   isolation: isolate;
+  overflow-x: clip;
   min-height: 100svh;
   color: var(--gz-text-primary);
   background: var(--gz-bg-sunken);
@@ -41,7 +42,20 @@
     padding: clamp(1.5rem, 4vw, 3rem) clamp(.875rem, 3vw, 1.5rem) 3rem;
   }
   .title, .success, footer { text-align: center; }
-  .logo { width: min(100%, 32rem); height: auto; margin: auto; }
+  .title { isolation: isolate; }
+  .title h1 { position: relative; }
+  .title h1::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: -5rem calc(50% - 50vw) -4rem;
+    background: linear-gradient(#120d0b, #1c1411 calc(100% - 4rem), transparent);
+  }
+  .wrap:has(.success) .title h1::before {
+    background: linear-gradient(transparent, #120d0b 5rem, #1c1411 calc(100% - 4rem), transparent);
+  }
+  .logo { display: block; width: min(100%, 30rem); height: auto; margin: auto; }
   .title p { margin: 1rem auto 0; max-width: 35rem; text-wrap: balance; }
   .steps {
     display: flex;

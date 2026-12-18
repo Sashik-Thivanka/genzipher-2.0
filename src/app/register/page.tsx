@@ -33,7 +33,7 @@ export default function RegisterPage() {
         <header className="title">
           <h1>
             <Link href="/" aria-label="GenZipher 2.0 home">
-              <Image className="logo" src="/registration/genzipher-logo-new.png" alt="GENZIPHER 2.0" width={1533} height={274} sizes="(max-width: 760px) 92vw, 728px" priority />
+              <Image className="logo" src="/brand/genzipher-logo-480.webp" alt="GenZipher 2.0" width={480} height={123} unoptimized priority />
             </Link>
             <span className="sr-only">Team registration</span>
           </h1>
